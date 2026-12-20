@@ -1,0 +1,25 @@
+import type { SVGProps } from "react";
+
+const paths = {
+  logo: "M4 19V5m0 14h16M8 15l4-5 4 2 4-7",
+  panel: "M4 4h16v16H4zM9 4v16",
+  home: "M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6",
+  file: "M5 3h9l5 5v13H5zM14 3v5h5M8 12h8M8 16h8",
+  table: "M3 5h18v14H3zM3 10h18M9 10v9M15 10v9",
+  chat: "M20 11a7 7 0 0 1-7 7H8l-5 3 2-6a7 7 0 0 1 6-11h2a7 7 0 0 1 7 7z",
+  history: "M3 12a9 9 0 1 1 3 7M3 5v7h7M12 7v5l3 2",
+  plus: "M12 5v14M5 12h14",
+  download: "M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4",
+  close: "M6 6l12 12M18 6 6 18",
+  arrow: "M5 12h14m-6-6 6 6-6 6",
+  check: "m5 12 4 4L19 6",
+  spark: "M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z",
+  chevron: "m9 5 7 7-7 7",
+  search: "M10 4a6 6 0 1 0 0 12 6 6 0 0 0 0-12zm5 11 5 5",
+} as const;
+
+export type WorkspaceIconName = keyof typeof paths;
+
+export function WorkspaceIcon({ name, ...props }: SVGProps<SVGSVGElement> & { name: WorkspaceIconName }) {
+  return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}><path d={paths[name]}/></svg>;
+}

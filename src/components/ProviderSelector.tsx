@@ -51,7 +51,7 @@ export function ProviderSelector({ value, onChange, disabled = false }: Provider
         <span className="text-[var(--color-text-muted)] text-[10px]">▾</span>
       </summary>
 
-      <div className="clay absolute right-0 top-full mt-2 z-30 w-64 p-1.5 flex flex-col gap-1">
+      <div className="provider-menu clay absolute left-0 top-full mt-2 z-30 w-64 p-1.5 flex flex-col gap-1">
         {PROVIDER_OPTIONS.map((option) => {
           const active = option.id === value;
           return (

@@ -1,5 +1,4 @@
-import { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useCsvData } from "../hooks/useCsvData";
 import { useDuckDb } from "../hooks/useDuckDb";
 import { useAskQuestion } from "../hooks/useAskQuestion";
@@ -17,193 +16,171 @@ import { AnswerCard } from "../components/AnswerCard";
 import { SampleQuestions } from "../components/SampleQuestions";
 import { FollowUpChips } from "../components/FollowUpChips";
 import { WelcomeSummary } from "../components/WelcomeSummary";
-import { Navbar } from "../components/Navbar";
-import { Footer } from "../components/Footer";
+import { WorkspaceHeader } from "../components/WorkspaceHeader";
+import { WorkspaceSidebar } from "../components/WorkspaceSidebar";
+import { WorkspaceIcon } from "../components/WorkspaceIcon";
 
 export function ToolPage() {
-  const navigate = useNavigate();
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
   const [isSampleData, setIsSampleData] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(() => window.matchMedia("(min-width: 1024px)").matches);
+  const [view, setView] = useState<"analysis" | "preview">("analysis");
+  const [jumpTarget, setJumpTarget] = useState<number | null>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   const csv = useCsvData();
   const duckDb = useDuckDb();
   const ask = useAskQuestion(csv.data, uploadedFile);
   const devMode = useDevMode();
   const welcome = useWelcomeSummary(csv.data, duckDb.isTableReady);
 
-  function handleNavigate(id: string) {
-    if (id === "top") {
-      navigate("/");
-      return;
-    }
-    // Features/Architecture only exist on the home page — navigate there
-    // with a hash; HomePage scrolls to it once mounted.
-    navigate(`/#${id}`);
-  }
-
   function loadFile(file: File, isSample: boolean) {
     setUploadedFile(file);
     setIsSampleData(isSample);
+    setView("analysis");
     csv.loadFile(file);
     duckDb.loadTable(file);
     ask.reset();
-    // Phase 25: start downloading Pyodide + loading this file into pandas
-    // now, in the background, instead of waiting for the first question
-    // that actually routes to Python. Fire-and-forget by design.
     warmUpPyodide(file);
   }
 
-  function handleFileSelected(file: File) {
-    loadFile(file, false);
-  }
-
-  function handleSampleSelected(file: File) {
-    loadFile(file, true);
-  }
-
   function handleReset() {
+    if (ask.isBusy || csv.isLoading || duckDb.isLoadingTable) return;
+    if (ask.turns.length && !window.confirm("Replace the dataset and clear this analysis session? Export your conversation first if you want to keep it.")) return;
     setUploadedFile(null);
     setIsSampleData(false);
+    setView("analysis");
+    setJumpTarget(null);
     csv.reset();
     duckDb.resetTable();
     ask.reset();
   }
 
   const isBusy = ask.isBusy || duckDb.isLoadingTable || !duckDb.isTableReady;
-
+  const resetDisabled = ask.isBusy || csv.isLoading || duckDb.isLoadingTable;
   const askedQuestions = useMemo(() => ask.turns.map((t) => t.question), [ask.turns]);
-
-  const latestTurn = ask.turns.length > 0 ? ask.turns[ask.turns.length - 1] : null;
+  const latestTurn = ask.turns.length ? ask.turns[ask.turns.length - 1] : null;
+  const latestTurnId = latestTurn?.id;
+  const latestStage = latestTurn?.stage;
   const followUps = useMemo(() => {
     if (!csv.data || !latestTurn || latestTurn.stage !== "done") return [];
     return suggestFollowUps(csv.data, askedQuestions);
   }, [csv.data, latestTurn, askedQuestions]);
 
+  useEffect(() => {
+    if (view !== "analysis" || latestTurnId === undefined || jumpTarget !== null) return;
+    const list = listRef.current;
+    if (!list) return;
+    // Follow a newly submitted question; never pull readers down when its output grows.
+    list.scrollTop = list.scrollHeight;
+  }, [latestTurnId, view, jumpTarget]);
+
+  useEffect(() => {
+    if (view !== "analysis" || jumpTarget === null) return;
+    const target = document.getElementById(`workspace-turn-${jumpTarget}`);
+    target?.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+  }, [view, jumpTarget]);
+
+  useEffect(() => {
+    if (!sidebarOpen) return;
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === "Escape" && !window.matchMedia("(min-width: 1024px)").matches) setSidebarOpen(false);
+    }
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [sidebarOpen]);
+
+  function handleAsk(question: string) {
+    setJumpTarget(null);
+    return ask.ask(question);
+  }
+
+  function handleJump(id: number) {
+    setView("analysis");
+    setJumpTarget(id);
+    if (view === "analysis" && jumpTarget === id) {
+      document.getElementById(`workspace-turn-${id}`)?.scrollIntoView({ block: "start" });
+    }
+    if (!window.matchMedia("(min-width: 1024px)").matches) setSidebarOpen(false);
+  }
+
   function handleExportConversation() {
-    if (!csv.data) return;
-    downloadConversationReport(ask.turns, csv.data.fileName);
+    if (csv.data) downloadConversationReport(ask.turns, csv.data.fileName);
   }
 
   return (
-    <div className="min-h-screen flex flex-col items-center px-4 py-4 gap-6">
-      <Navbar onNavigate={handleNavigate} variant="tool" />
-
-      <div className="w-full max-w-6xl flex flex-col gap-5">
-        <div className={csv.data ? "text-left" : "text-center py-6 sm:py-10"}>
-          <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-[var(--color-text)]">
-            {csv.data ? "Analysis workspace" : "Start an analysis"}
-          </h1>
-          <p className="mt-1 text-sm text-[var(--color-text-muted)]">
-            Ask questions about your data in plain English
-          </p>
-        </div>
-
-        {!csv.data && (
-          <FileUpload
-            onFileSelected={handleFileSelected}
-            onSampleSelected={handleSampleSelected}
-            isLoading={csv.isLoading}
-          />
-        )}
-
-        {csv.error && (
-          <div className="rounded-2xl bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 px-4 py-3 text-sm text-red-700 dark:text-red-300">
-            {csv.error}
-          </div>
-        )}
-
-        <div className={csv.data ? "grid lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_350px] gap-5 items-start" : ""}>
-        <section className="min-w-0 flex flex-col gap-5" aria-label="Analysis">
-
-
-        {duckDb.tableError && (
-          <div className="rounded-2xl bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 px-4 py-3 text-sm text-red-700 dark:text-red-300">
-            DuckDB error: {duckDb.tableError}
-          </div>
-        )}
-
-        {csv.data && ask.turns.length === 0 && (
-          <>
-            {welcome.text && <WelcomeSummary text={welcome.text} />}
-            {welcome.loading && !welcome.text && (
-              <p className="text-xs text-[var(--color-text-muted)] text-center">
-                Looking at your data…
-              </p>
-            )}
-          </>
-        )}
-
-        {csv.data && (
-          <div className="flex flex-wrap items-center justify-end gap-2">
-            <DevModeToggle devMode={devMode.devMode} onChange={devMode.setDevMode} />
-            <span className="text-xs text-[var(--color-text-muted)]">Model:</span>
-            <ProviderSelector value={ask.provider} onChange={ask.setProvider} disabled={isBusy} />
-          </div>
-        )}
-
-        {csv.data && (
-          <div className="sticky top-24 z-10 rounded-xl bg-[var(--color-surface-muted)] py-1">
-            <AskBar onAsk={ask.ask} isBusy={isBusy} cooldownUntil={ask.cooldownUntil} />
-          </div>
-        )}
-
-        {/* Follow-up suggestions always live right below the prompt box —
-            never buried at the bottom of an answer card. SampleQuestions
-            (before anything's been asked) and FollowUpChips (after the
-            latest answer) occupy the exact same slot, one replacing the
-            other as the conversation progresses. */}
-        {csv.data && isSampleData && ask.turns.length === 0 && (
-          <SampleQuestions onAsk={ask.ask} isBusy={isBusy} cooldownUntil={ask.cooldownUntil} />
-        )}
-        {csv.data && ask.turns.length > 0 && (
-          <FollowUpChips
-            suggestions={followUps}
-            onAsk={ask.ask}
-            isBusy={isBusy}
-            cooldownUntil={ask.cooldownUntil}
-          />
-        )}
-
-        {csv.data && duckDb.isLoadingTable && (
-          <p className="text-xs text-[var(--color-text-muted)] text-center">
-            Loading table into DuckDB…
-          </p>
-        )}
-
-        {ask.turns.length > 0 && (
-          <div className="flex justify-end">
-            <button
-              onClick={handleExportConversation}
-              className="text-xs font-medium text-[var(--color-accent)] hover:underline"
-            >
-              Export conversation
-            </button>
-          </div>
-        )}
-
-        {ask.turns
-          .map((turn, i) => ({ turn, number: i + 1 }))
-          .reverse()
-          .map(({ turn, number }) => (
-            <AnswerCard
-              key={turn.id}
-              turn={turn}
-              number={number}
-              devMode={devMode.devMode}
-              disableActions={isBusy}
-              selectedProvider={ask.provider}
-              onRegenerate={ask.regenerate}
-            />
-          ))}
-        </section>
-        {csv.data && (
-          <aside className="lg:sticky lg:top-24 min-w-0 order-first lg:order-last" aria-label="Dataset preview">
-            <DataTable data={csv.data} onReset={handleReset} />
+    <div className="workspace-shell" data-sidebar={sidebarOpen ? "open" : "closed"}>
+      <WorkspaceHeader onToggle={() => setSidebarOpen((open) => !open)} sidebarExpanded={sidebarOpen}/>
+      <div className="workspace-body">
+        {sidebarOpen && <button className="workspace-backdrop" aria-label="Close sidebar" onClick={() => setSidebarOpen(false)}/>}
+        {sidebarOpen && (
+          <aside id="workspace-dataset-sidebar" className="workspace-sidebar" aria-label="Dataset navigation">
+            <WorkspaceSidebar key={uploadedFile ? `${uploadedFile.name}-${uploadedFile.lastModified}` : "empty"} data={csv.data} turns={ask.turns} isSample={isSampleData} onReset={handleReset} onPreview={() => { setView("preview"); if (!window.matchMedia("(min-width: 1024px)").matches) setSidebarOpen(false); }} onJump={handleJump} busy={resetDisabled}/>
           </aside>
         )}
-        </div>
+        <main className="workspace-main">
+          <div className="workspace-toolbar">
+            <div className="flex items-center gap-1 min-w-0" role="group" aria-label="Workspace view">
+              <button aria-pressed={view === "analysis"} className="workspace-tab" onClick={() => setView("analysis")}><WorkspaceIcon name="chat" width={16}/><span>Analysis</span></button>
+              <button aria-pressed={view === "preview"} className="workspace-tab" disabled={!csv.data} onClick={() => setView("preview")}><WorkspaceIcon name="table" width={16}/><span>Data preview</span></button>
+            </div>
+            {csv.data && <div className="flex gap-2 items-center shrink-0 text-xs text-[var(--color-text-muted)]" role="status">
+              <span className={`workspace-status-dot ${duckDb.isTableReady ? "ready" : ""}`}/>
+              {duckDb.tableError ? "Engine unavailable" : duckDb.isTableReady ? "Ready" : "Preparing"}
+            </div>}
+          </div>
+          <div className="workspace-scroll" ref={listRef}>
+            <div className="workspace-content">
+              {!csv.data && (
+                <section className="workspace-welcome hero-enter">
+                  <div className="workspace-welcome-icon"><WorkspaceIcon name="spark" width={32} height={32}/></div>
+                  <h1 className="text-3xl sm:text-5xl tracking-tight font-semibold">Explore your data.</h1>
+                  <p className="mt-3 text-sm sm:text-base text-[var(--color-text-muted)] max-w-md text-center">Upload a dataset, ask a question and get answers backed by real computation.</p>
+                  <div className="w-full mt-7"><FileUpload onFileSelected={(file) => loadFile(file, false)} onSampleSelected={(file) => loadFile(file, true)} isLoading={csv.isLoading || duckDb.isLoadingTable}/></div>
+                </section>
+              )}
+              {csv.error && <div role="alert" className="workspace-error">{csv.error}</div>}
+              {duckDb.tableError && <div role="alert" className="workspace-error">DuckDB error: {duckDb.tableError}</div>}
+              {csv.data && view === "preview" && <div className="hero-enter"><DataTable data={csv.data} onReset={handleReset} resetDisabled={resetDisabled} expanded/></div>}
+              {csv.data && view === "analysis" && csv.data.warnings.length > 0 && (
+                <details className="workspace-warning"><summary>Dataset warnings ({csv.data.warnings.length})</summary><ul className="list-disc pl-5 mt-2 space-y-1">{csv.data.warnings.map((warning, index) => <li key={index}>{warning}</li>)}</ul></details>
+              )}
+              {csv.data && view === "analysis" && (
+                <>
+                  {ask.turns.length === 0 && <div className="workspace-analysis-welcome hero-enter">
+                    <div className="workspace-welcome-icon"><WorkspaceIcon name="spark" width={28} height={28}/></div>
+                    <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight mt-4">What would you like to discover?</h1>
+                    <p className="text-sm text-[var(--color-text-muted)] mt-2">Ask a question about <span className="font-medium break-all">{csv.data.fileName}</span>.</p>
+                    {welcome.text && <div className="mt-5"><WelcomeSummary text={welcome.text}/></div>}
+                    {welcome.loading && !welcome.text && <p className="text-xs text-[var(--color-text-muted)] mt-4">Inspecting your dataset…</p>}
+                    {isSampleData && <div className="mt-5"><SampleQuestions onAsk={handleAsk} isBusy={isBusy} cooldownUntil={ask.cooldownUntil}/></div>}
+                  </div>}
+                  {ask.turns.map((turn, i) => (
+                    <div key={turn.id} id={`workspace-turn-${turn.id}`} className="workspace-turn-anchor">
+                      <AnswerCard turn={turn} number={i + 1} devMode={devMode.devMode} disableActions={isBusy} selectedProvider={ask.provider} onRegenerate={ask.regenerate}/>
+                    </div>
+                  ))}
+                  {ask.turns.length > 0 && latestStage === "done" && <FollowUpChips suggestions={followUps} onAsk={handleAsk} isBusy={isBusy} cooldownUntil={ask.cooldownUntil}/>}
+                </>
+              )}
+            </div>
+          </div>
+          {csv.data && (
+            <div className="workspace-composer" hidden={view !== "analysis"}>
+              <div className="workspace-composer-inner">
+                <div className="flex items-center gap-x-2 gap-y-2 flex-wrap justify-between mb-2.5">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <ProviderSelector value={ask.provider} onChange={ask.setProvider} disabled={isBusy}/>
+                    <DevModeToggle devMode={devMode.devMode} onChange={devMode.setDevMode}/>
+                  </div>
+                  {ask.turns.some((t) => t.stage === "done") && <button type="button" onClick={handleExportConversation} className="workspace-small-button flex items-center gap-1.5"><WorkspaceIcon name="download" width={14} height={14}/> Export</button>}
+                </div>
+                <AskBar key={uploadedFile ? `${uploadedFile.name}-${uploadedFile.lastModified}` : "empty"} onAsk={handleAsk} isBusy={isBusy} cooldownUntil={ask.cooldownUntil}/>
+                <p className="text-[10px] text-center text-[var(--color-text-muted)] mt-2">Files are processed locally. Selected data context may be sent to the AI provider.</p>
+              </div>
+            </div>
+          )}
+        </main>
       </div>
-
-      <Footer onBackToTop={() => navigate("/")} />
     </div>
   );
 }

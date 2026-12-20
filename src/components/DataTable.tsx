@@ -4,6 +4,8 @@ interface DataTableProps {
   data: ParsedCsv;
   onReset: () => void;
   previewRowCount?: number;
+  expanded?: boolean;
+  resetDisabled?: boolean;
 }
 
 const TYPE_BADGE_STYLES: Record<ColumnType, string> = {
@@ -14,21 +16,22 @@ const TYPE_BADGE_STYLES: Record<ColumnType, string> = {
   empty: "bg-red-100 text-red-600 dark:bg-red-950 dark:text-red-300",
 };
 
-export function DataTable({ data, onReset, previewRowCount = 50 }: DataTableProps) {
+export function DataTable({ data, onReset, previewRowCount = 50, expanded = false, resetDisabled = false }: DataTableProps) {
   const previewRows = data.rows.slice(0, previewRowCount);
 
   return (
     <div className="clay p-4 w-full min-w-0">
       <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
         <div>
-          <h2 className="font-semibold text-[var(--color-text)]">{data.fileName}</h2>
+          <h2 className="font-semibold text-[var(--color-text)] break-all">{data.fileName}</h2>
           <p className="text-sm text-[var(--color-text-muted)]">
             {data.totalRows.toLocaleString("en-US")} rows · {data.columns.length} columns
           </p>
         </div>
         <button
           onClick={onReset}
-          className="text-sm font-medium text-[var(--color-accent)] hover:underline"
+          disabled={resetDisabled}
+          className="text-sm font-medium text-[var(--color-accent)] hover:underline disabled:opacity-50"
         >
           Upload a different file
         </button>
@@ -42,7 +45,7 @@ export function DataTable({ data, onReset, previewRowCount = 50 }: DataTableProp
         </div>
       )}
 
-      <div className="clay-inset overflow-auto max-h-[140px] lg:max-h-[260px]">
+      <div className={expanded ? "clay-inset overflow-auto max-h-[55dvh]" : "clay-inset overflow-auto max-h-[140px] lg:max-h-[260px]"}>
         <table className="min-w-full text-sm text-left">
           <thead className="bg-[var(--color-surface-muted)] sticky top-0 z-10">
             <tr>
