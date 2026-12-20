@@ -25,6 +25,9 @@ describe("flagship homepage hero", () => {
   it("switches from sample regional revenue to product and weekly trend views", () => {
     render();
     expect(host.textContent).toContain("361,540.22");
+    expect(host.querySelector(".hero-prism .prism-card")).not.toBeNull();
+    expect(host.querySelectorAll(".prism-column")).toHaveLength(4);
+    expect(host.querySelector(".hero-dashboard")).toBeNull();
     click("By product");
     expect(host.textContent).toContain("527,752.65");
     expect(host.querySelector('[aria-pressed="true"]')?.textContent).toBe("By product");

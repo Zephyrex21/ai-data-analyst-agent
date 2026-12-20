@@ -14,4 +14,6 @@ This changelog covers the UI V2 redesign.
 
 - Phase 9: workspace typography and surfaces, schema-based starter questions, actual execution-stage animation, copy explanation, latest-response navigation, session statuses, improved chart feedback, a wider conversation canvas, ambient analytics motion, and an interactive architecture walkthrough.
 
+- Phase 10: completely rebuilt compact data-flow hero, restrained headline transitions and balanced responsive typography across the landing page and workspace.
+
 See [README.md](README.md) for current functionality and setup. Historical implementation notes are preserved in [ENGINEERING_JOURNAL.md](ENGINEERING_JOURNAL.md).

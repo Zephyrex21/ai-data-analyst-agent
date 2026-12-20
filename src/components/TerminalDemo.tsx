@@ -54,32 +54,35 @@ export function TerminalDemo({ onViewChange }: { onViewChange?: (index: number) 
   const view = DEMO_VIEWS[index];
 
   return (
-    <div className="hero-demo-stage" ref={stageRef} data-playing={playing} onMouseEnter={() => { pausedByPointer.current = true; }} onMouseLeave={() => { pausedByPointer.current = false; }} onFocusCapture={() => { pausedByFocus.current = true; }} onBlurCapture={e => { if (!e.currentTarget.contains(e.relatedTarget)) pausedByFocus.current = false; }}>
-      <div className="hero-demo-halo" aria-hidden="true"/><div className="hero-demo-orbit orbit-one" aria-hidden="true"/><div className="hero-demo-orbit orbit-two" aria-hidden="true"/>
-      <div className="hero-signal-field" aria-hidden="true"><div className="hero-signal-ring ring-inner"><i/><i/><i/></div><div className="hero-signal-ring ring-outer"><i/><i/><i/></div><div className="hero-signal-ring ring-cross"><i/><i/></div><span className="hero-signal-core"/></div>
-      <div className="hero-data-stream" aria-hidden="true">{Array.from({length:12}, (_,i) => <i key={i} style={{ animationDelay: `${i*-.31}s` }}/>)}</div>
-      <div className="hero-float hero-float-file" aria-hidden="true"><span className="hero-float-icon"><WorkspaceIcon name="file" width={17} height={17}/></span><span><strong>sales.csv</strong><small>{DEMO_ROWS.toLocaleString("en-US")} rows</small></span></div>
-      <div className="hero-dashboard">
-        <header className="hero-dashboard-header">
-          <span className="hero-dashboard-brand"><span className="hero-dashboard-logo"><WorkspaceIcon name="logo" width={19} height={19}/></span><span><strong>Analysis workspace</strong><small>Sample sales data</small></span></span>
-          <span className="hero-demo-label"><span/> Demo preview</span>
-        </header>
-        <div className="hero-dashboard-body">
-          <div className="hero-query-row"><span className="hero-query-icon"><WorkspaceIcon name="spark" width={17} height={17}/></span><p key={view.id} className="hero-query-text">{view.question}</p></div>
-          <div className="hero-demo-tabs" role="group" aria-label="Sample analysis views">
-            {DEMO_VIEWS.map((item,i) => <button type="button" key={item.id} aria-pressed={index === i} onClick={() => { setIndex(i); setPlaying(false); }}>{item.title}</button>)}
-            <button type="button" className="hero-demo-play" aria-label={playing ? "Pause automatic demo" : "Play automatic demo"} title={playing ? "Pause charts and headline" : "Play charts and headline"} onClick={() => setPlaying(p => !p)}><WorkspaceIcon name={playing ? "pause" : "play"} width={14} height={14}/></button>
-          </div>
-          <div className="hero-preview-result" key={view.id}>
-            <div className="hero-metric-row"><div><p>{view.caption}</p><strong>{amount.format(view.metric)}</strong></div><span className="hero-metric-icon"><WorkspaceIcon name={view.id === "trend" ? "line" : "bar"} width={22} height={22}/></span></div>
-            {view.id === "trend" ? <TrendChart/> : <div className="hero-demo-bars" aria-label={`Revenue ${view.title.toLowerCase()}`}>{view.rows.map((row,i) => <div className="hero-bar-row" key={row.label} aria-label={`${row.label}: ${amount.format(row.value)}`}>
-              <span>{row.label}</span><div className="hero-bar-track"><div className="hero-bar-fill" style={{ width: `${row.value / view.rows[0].value*100}%`, animationDelay: `${i*80}ms`, opacity: 1-i*.12 }}/></div><strong title={amount.format(row.value)}>{compact.format(row.value)}</strong>
-            </div>)}</div>}
-          </div>
+    <div className="hero-demo-stage hero-prism" ref={stageRef} data-playing={playing} onMouseEnter={() => { pausedByPointer.current = true; }} onMouseLeave={() => { pausedByPointer.current = false; }} onFocusCapture={() => { pausedByFocus.current = true; }} onBlurCapture={e => { if (!e.currentTarget.contains(e.relatedTarget)) pausedByFocus.current = false; }}>
+      <div className="prism-aura" aria-hidden="true"/>
+      <div className="prism-surface">
+        <div className="prism-source-row">
+          <div className="prism-source"><span className="prism-node-icon"><WorkspaceIcon name="file" width={17} height={17}/></span><span><strong>sales.csv</strong><small>{DEMO_ROWS.toLocaleString("en-US")} rows</small></span></div>
+          <div className="prism-connection" aria-hidden="true"><span/></div>
+          <div className="prism-source prism-engine"><span className="prism-node-icon"><WorkspaceIcon name="cpu" width={17} height={17}/></span><span><strong>SQL</strong><small>DuckDB</small></span></div>
         </div>
-        <footer className="hero-dashboard-footer"><span><WorkspaceIcon name="code" width={14} height={14}/> SQL / DuckDB</span><span className="hero-data-source"><WorkspaceIcon name="check" width={14} height={14}/> From bundled dataset</span></footer>
+        <div className="prism-beam" aria-hidden="true"><i/></div>
+        <div className="prism-card">
+          <div className="prism-card-header"><span><WorkspaceIcon name="spark" width={15} height={15}/> {view.question}</span><span className="prism-preview-label">Sample</span></div>
+          <div className="prism-result" key={view.id}>
+            <div className="prism-metric"><span>{view.caption}</span><strong>{amount.format(view.metric)}</strong></div>
+            {view.id === "trend" ? <TrendChart/> : <div className="prism-chart" role="img" aria-label={`Revenue ${view.title.toLowerCase()}`}>
+              <div className="prism-chart-grid" aria-hidden="true"/>
+              {view.rows.map((row,i) => <div className="prism-column" key={row.label} aria-label={`${row.label}: ${amount.format(row.value)}`} title={`${row.label}: ${amount.format(row.value)}`}>
+                <span className="prism-column-value">{compact.format(row.value)}</span>
+                <div className="prism-column-area"><div className="prism-column-fill" style={{height:`${row.value / view.rows[0].value*100}%`,animationDelay:`${i*100}ms`,opacity:1-i*.16}}/></div>
+                <span className="prism-column-label">{row.label}</span>
+              </div>)}
+            </div>}
+          </div>
+          <div className="prism-card-footer"><span><WorkspaceIcon name="check" width={14} height={14}/> From bundled dataset</span><span>Revenue analysis</span></div>
+        </div>
+        <div className="prism-controls" role="group" aria-label="Sample analysis views">
+          {DEMO_VIEWS.map((item,i) => <button type="button" key={item.id} aria-pressed={index === i} onClick={() => { setIndex(i); setPlaying(false); }}>{item.title}</button>)}
+          <button type="button" className="prism-play" aria-label={playing ? "Pause automatic demo" : "Play automatic demo"} title={playing ? "Pause charts and headline" : "Play charts and headline"} onClick={() => setPlaying(p => !p)}><WorkspaceIcon name={playing ? "pause" : "play"} width={15} height={15}/></button>
+        </div>
       </div>
-      <div className="hero-float hero-float-proof" aria-hidden="true"><span className="hero-proof-icon"><WorkspaceIcon name="check" width={18} height={18}/></span><span><strong>Data-backed answer</strong><small>Actual sample totals</small></span></div>
     </div>
   );
 }
