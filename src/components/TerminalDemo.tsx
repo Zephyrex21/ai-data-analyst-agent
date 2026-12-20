@@ -56,6 +56,8 @@ export function TerminalDemo({ onViewChange }: { onViewChange?: (index: number) 
   return (
     <div className="hero-demo-stage" ref={stageRef} data-playing={playing} onMouseEnter={() => { pausedByPointer.current = true; }} onMouseLeave={() => { pausedByPointer.current = false; }} onFocusCapture={() => { pausedByFocus.current = true; }} onBlurCapture={e => { if (!e.currentTarget.contains(e.relatedTarget)) pausedByFocus.current = false; }}>
       <div className="hero-demo-halo" aria-hidden="true"/><div className="hero-demo-orbit orbit-one" aria-hidden="true"/><div className="hero-demo-orbit orbit-two" aria-hidden="true"/>
+      <div className="hero-signal-field" aria-hidden="true"><div className="hero-signal-ring ring-inner"><i/><i/><i/></div><div className="hero-signal-ring ring-outer"><i/><i/><i/></div><div className="hero-signal-ring ring-cross"><i/><i/></div><span className="hero-signal-core"/></div>
+      <div className="hero-data-stream" aria-hidden="true">{Array.from({length:12}, (_,i) => <i key={i} style={{ animationDelay: `${i*-.31}s` }}/>)}</div>
       <div className="hero-float hero-float-file" aria-hidden="true"><span className="hero-float-icon"><WorkspaceIcon name="file" width={17} height={17}/></span><span><strong>sales.csv</strong><small>{DEMO_ROWS.toLocaleString("en-US")} rows</small></span></div>
       <div className="hero-dashboard">
         <header className="hero-dashboard-header">

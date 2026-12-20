@@ -12,4 +12,6 @@ This changelog covers the UI V2 redesign.
 
 - Phase 8: larger responsive homepage typography, word-by-word gradient headline motion, animated ambient hero, interactive feature spotlights, more readable demo and pipeline, and keyboard-aware autoplay.
 
+- Phase 9: workspace typography and surfaces, schema-based starter questions, actual execution-stage animation, copy explanation, latest-response navigation, session statuses, improved chart feedback, a wider conversation canvas, ambient analytics motion, and an interactive architecture walkthrough.
+
 See [README.md](README.md) for current functionality and setup. Historical implementation notes are preserved in [ENGINEERING_JOURNAL.md](ENGINEERING_JOURNAL.md).

@@ -65,6 +65,22 @@ describe("conversation controls", () => {
     expect(host.textContent).toContain("Answered by Gemini instead of the requested provider");
     expect(host.querySelector("pre")?.textContent).toBe("SELECT 1");
   });
+  it("copies the actual explanation without regenerating the answer", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    const previous = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+    try {
+      const regenerate = vi.fn();
+      act(() => root.render(createElement(AnswerCard, { turn: complete, number: 1, disableActions: false, onRegenerate: regenerate })));
+      await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="Copy explanation"]')!.click());
+      expect(writeText).toHaveBeenCalledWith("Revenue is 1.");
+      expect(host.querySelector('[aria-label="Copy explanation"]')?.textContent).toContain("Copied");
+      expect(regenerate).not.toHaveBeenCalled();
+    } finally {
+      if (previous) Object.defineProperty(navigator, "clipboard", previous);
+      else Reflect.deleteProperty(navigator, "clipboard");
+    }
+  });
   it("offers retry on failed analysis without changing the original question", () => {
     const retry = vi.fn();
     act(() => root.render(createElement(AnswerCard, { turn: { ...complete, stage: "error", error: "Query failed", summary: null }, number: 1, disableActions: false, onRegenerate: retry })));

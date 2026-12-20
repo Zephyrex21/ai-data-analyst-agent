@@ -54,7 +54,7 @@ export function WorkspaceSidebar({ data, turns, isSample, onReset, onPreview, on
       <section aria-label="Session questions" className="flex flex-col gap-2">
         <h2 className="workspace-section-label">Session questions</h2>
         {turns.length === 0 ? <p className="text-xs text-[var(--color-text-muted)] leading-relaxed">Your questions will appear here.</p> : (
-          <ul className="space-y-1">{turns.map((turn) => <li key={turn.id}><button className="workspace-sidebar-action w-full text-left" onClick={() => onJump(turn.id)}><WorkspaceIcon name="chat" width={15} height={15}/><span className="truncate" title={turn.question}>{turn.question}</span></button></li>)}</ul>
+          <ul className="space-y-1">{turns.map((turn) => <li key={turn.id}><button className="workspace-sidebar-action w-full text-left" onClick={() => onJump(turn.id)}><WorkspaceIcon name="chat" width={15} height={15}/><span className="truncate flex-1" title={turn.question}>{turn.question}</span><span className="workspace-turn-state" data-state={turn.stage} title={turn.stage === "done" ? "Complete" : turn.stage === "error" ? "Failed" : "In progress"} aria-label={turn.stage === "done" ? "Complete" : turn.stage === "error" ? "Failed" : "In progress"}/></button></li>)}</ul>
         )}
       </section>
     </div>

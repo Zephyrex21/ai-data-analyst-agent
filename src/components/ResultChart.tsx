@@ -38,12 +38,12 @@ export function ResultChart({ spec, result }: { spec: ChartSpec; result: QueryRe
   const total = data.reduce((sum, item) => sum + (item.value ?? 0), 0);
   const tooltip = {
     formatter: (value: unknown) => formatDisplayValue(value),
-    contentStyle: { backgroundColor: surface, border: `1px solid ${grid}`, borderRadius: 10, fontSize: 12, color: foreground, boxShadow: "0 6px 24px #00000012" },
+    contentStyle: { backgroundColor: surface, border: `1px solid ${grid}`, borderRadius: 10, fontSize: 13, color: foreground, boxShadow: "0 6px 24px #00000012" },
     labelStyle: { color: foreground, fontWeight: 600 },
     itemStyle: { color: foreground },
     cursor: { fill: dark ? "#ffffff08" : "#5353c709" },
   };
-  const axis = { tick: { fontSize: 11, fill: text }, axisLine: false, tickLine: false };
+  const axis = { tick: { fontSize: 12, fill: text }, axisLine: false, tickLine: false };
   const shorten = (value: unknown) => String(value).length > 12 ? String(value).slice(0, 11) + "…" : String(value);
   const margin = { top: 16, right: 16, left: 0, bottom: 8 };
   return (
@@ -56,23 +56,23 @@ export function ResultChart({ spec, result }: { spec: ChartSpec; result: QueryRe
               <defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={accent}/><stop offset="100%" stopColor={accent} stopOpacity={.62}/></linearGradient></defs>
               <CartesianGrid vertical={false} strokeDasharray="3 5" stroke={grid}/>
               <XAxis dataKey="label" {...axis} tickFormatter={shorten} minTickGap={18}/>
-              <YAxis {...axis} width={52} tickFormatter={v => compact.format(v)}/>
+              <YAxis {...axis} width={60} tickFormatter={v => compact.format(v)}/>
               <Tooltip {...tooltip}/>
-              <Bar dataKey="value" name={spec.valueKey} fill={`url(#${id})`} radius={[5, 5, 5, 5]} maxBarSize={52} isAnimationActive={motion} animationDuration={520}/>
+              <Bar dataKey="value" name={spec.valueKey} fill={`url(#${id})`} radius={[5, 5, 5, 5]} maxBarSize={60} activeBar={{ stroke: accent, strokeWidth: 1.5, fillOpacity: .85 }} isAnimationActive={motion} animationDuration={650}/>
             </BarChart>
           ) : spec.type === "line" ? (
             <LineChart data={data} margin={margin}>
               <CartesianGrid vertical={false} strokeDasharray="3 5" stroke={grid}/>
               <XAxis dataKey="label" {...axis} tickFormatter={shorten} minTickGap={18}/>
-              <YAxis {...axis} width={52} tickFormatter={v => compact.format(v)}/>
+              <YAxis {...axis} width={60} tickFormatter={v => compact.format(v)}/>
               <Tooltip {...tooltip}/>
-              <Line type="linear" dataKey="value" name={spec.valueKey} stroke={accent} strokeWidth={2.5} dot={data.length <= 20 ? { r: 3, fill: surface, strokeWidth: 2 } : false} activeDot={{ r: 5 }} connectNulls={false} isAnimationActive={motion} animationDuration={520}/>
+              <Line type="linear" dataKey="value" name={spec.valueKey} stroke={accent} strokeWidth={2.5} dot={data.length <= 20 ? { r: 3, fill: surface, strokeWidth: 2 } : false} activeDot={{ r: 5 }} connectNulls={false} isAnimationActive={motion} animationDuration={650}/>
             </LineChart>
           ) : (
             <PieChart>
               <Tooltip {...tooltip}/>
-              <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 11, paddingTop: 12 }} formatter={value => <span style={{ color: text }}>{value}</span>}/>
-              <Pie data={data} dataKey="value" nameKey="label" innerRadius="59%" outerRadius="88%" paddingAngle={2} stroke={surface} strokeWidth={2} isAnimationActive={motion} animationDuration={520}>
+              <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 13, paddingTop: 12 }} formatter={value => <span style={{ color: text }}>{value}</span>}/>
+              <Pie data={data} dataKey="value" nameKey="label" innerRadius="59%" outerRadius="88%" paddingAngle={2} stroke={surface} strokeWidth={2} isAnimationActive={motion} animationDuration={650}>
                 {data.map((_, i) => <Cell key={i} fill={palette[i % palette.length]}/>)}
                 <Label value={compact.format(total)} position="center" fill={foreground} fontSize={22} fontWeight={650}/>
               </Pie>

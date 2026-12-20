@@ -57,6 +57,19 @@ export function AnswerCard({
 }: AnswerCardProps) {
   const { stage, question, sql, engine, provider, result, narrative, statsSummary, error, attemptsUsed, summary } = turn;
   const [copyState, setCopyState] = useState<"idle" | "copied" | "error">("idle");
+  const [explanationCopied, setExplanationCopied] = useState("");
+  const [explanationError, setExplanationError] = useState(false);
+  const explanation = [narrative, summary].filter(Boolean).join("\n\n");
+  async function copyExplanation() {
+    try {
+      await navigator.clipboard.writeText(explanation);
+      setExplanationCopied(explanation);
+      setExplanationError(false);
+    } catch {
+      setExplanationCopied("");
+      setExplanationError(true);
+    }
+  }
 
   const isBusy =
     stage === "generating-sql" ||
@@ -100,14 +113,14 @@ export function AnswerCard({
   const displayedResult = displayResult ?? result;
 
   return (
-    <article className="analysis-turn turn-enter" aria-label={`Analysis ${number}`}>
+    <article className="analysis-turn turn-enter" data-stage={stage} aria-label={`Analysis ${number}`}>
       <div className="analysis-user-row"><div className="analysis-question"><span className="analysis-question-label">You</span><p>{question}</p></div></div>
       <div className="analysis-answer-row">
         <div className="analysis-avatar"><WorkspaceIcon name="spark" width={18} height={18}/></div>
         <div className="analysis-answer min-w-0">
           <header className="analysis-answer-header">
             <div className="min-w-0 flex items-center gap-2 flex-wrap">
-              <span className="text-sm font-semibold">Data Analyst</span>
+              <span className="analysis-agent-name">Data Analyst</span>
               {engine && <span className={`analysis-engine-tag ${ENGINE_BADGE_STYLES[engine]}`}>{ENGINE_LABELS[engine]}</span>}
               {engine && <span className="analysis-provider-tag">{providerLabel}</span>}
             </div>
@@ -117,8 +130,8 @@ export function AnswerCard({
           {stage === "done" && attemptsUsed > 1 && <p className="analysis-retry-note"><WorkspaceIcon name="check" width={13} height={13}/> Completed after {attemptsUsed} attempts</p>}
 
           {isBusy && <div className="analysis-execution" role="status" aria-live="polite">
-            <span className="analysis-spinner" aria-hidden="true"/>
-            <div className="min-w-0"><p className="text-sm font-medium">{STAGE_LABELS[stage]}</p><div className="analysis-indeterminate" aria-hidden="true"><span/></div></div>
+            <span className="analysis-execution-orb" aria-hidden="true"><WorkspaceIcon name={stage === "validating" ? "shield" : stage === "running-query" || stage === "loading-python" ? "cpu" : stage === "computing-stats" ? "bar" : "spark"} width={22} height={22}/></span>
+            <div className="min-w-0"><p className="analysis-stage-text" key={stage}>{STAGE_LABELS[stage]}</p><div className="analysis-indeterminate" aria-hidden="true"><span/></div></div>
           </div>}
 
           {error && <div className="analysis-error" role="alert"><WorkspaceIcon name="warning" width={20} height={20}/><div className="min-w-0"><p className="font-medium text-sm">Analysis could not complete</p><p className="text-sm mt-1 break-words">{error}</p></div></div>}
@@ -142,6 +155,8 @@ export function AnswerCard({
           </details>}
 
           {(stage === "done" || stage === "error") && <footer className="analysis-answer-footer">
+            {stage === "done" && explanation && <button type="button" className="analysis-action" onClick={copyExplanation} aria-label="Copy explanation"><WorkspaceIcon name={explanationCopied === explanation ? "check" : "copy"} width={15} height={15}/>{explanationCopied === explanation ? "Copied" : "Copy explanation"}</button>}
+            {explanationError && <span role="status" className="analysis-copy-error">Clipboard unavailable.</span>}
             <button type="button" onClick={() => onRegenerate(turn.id)} disabled={disableActions} className="analysis-action" aria-label={stage === "error" ? "Retry analysis" : "Regenerate this answer"}><WorkspaceIcon name="refresh" width={15} height={15}/>{stage === "error" ? "Retry" : "Regenerate"}</button>
           </footer>}
         </div>

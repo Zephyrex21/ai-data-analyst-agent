@@ -15,6 +15,7 @@ import { AskBar } from "../components/AskBar";
 import { ProviderSelector } from "../components/ProviderSelector";
 import { DevModeToggle } from "../components/DevModeToggle";
 import { AnswerCard } from "../components/AnswerCard";
+import { QuestionSuggestions } from "../components/QuestionSuggestions";
 import { SampleQuestions } from "../components/SampleQuestions";
 import { FollowUpChips } from "../components/FollowUpChips";
 import { WelcomeSummary } from "../components/WelcomeSummary";
@@ -29,6 +30,8 @@ export function ToolPage() {
   const [view, setView] = useState<"analysis" | "preview">("analysis");
   const [jumpTarget, setJumpTarget] = useState<number | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const [showLatest, setShowLatest] = useState(false);
   const csv = useCsvData();
   const duckDb = useDuckDb();
   const ask = useAskQuestion(csv.data, uploadedFile);
@@ -65,6 +68,7 @@ export function ToolPage() {
   const isBusy = ask.isBusy || duckDb.isLoadingTable || !duckDb.isTableReady;
   const resetDisabled = ask.isBusy || csv.isLoading || duckDb.isLoadingTable;
   const askedQuestions = useMemo(() => ask.turns.map((t) => t.question), [ask.turns]);
+  const starters = useMemo(() => csv.data ? suggestFollowUps(csv.data, []) : [], [csv.data]);
   const latestTurn = ask.turns.length ? ask.turns[ask.turns.length - 1] : null;
   const latestTurnId = latestTurn?.id;
   const latestStage = latestTurn?.stage;
@@ -72,6 +76,28 @@ export function ToolPage() {
     if (!csv.data || !latestTurn || latestTurn.stage !== "done") return [];
     return suggestFollowUps(csv.data, askedQuestions);
   }, [csv.data, latestTurn, askedQuestions]);
+
+  function updateLatestVisibility() {
+    const list = listRef.current;
+    if (list) setShowLatest(list.scrollHeight - list.clientHeight - list.scrollTop > 180);
+  }
+
+  useEffect(() => {
+    if (typeof ResizeObserver === "undefined" || !contentRef.current || !listRef.current) return;
+    const observer = new ResizeObserver(updateLatestVisibility);
+    observer.observe(contentRef.current);
+    observer.observe(listRef.current);
+    return () => observer.disconnect();
+  }, []);
+
+  function scrollToLatest() {
+    const list = listRef.current;
+    if (!list) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (typeof list.scrollTo === "function") list.scrollTo({ top: list.scrollHeight, behavior: reduce ? "instant" : "smooth" });
+    else list.scrollTop = list.scrollHeight;
+    setShowLatest(false);
+  }
 
   useEffect(() => {
     if (view !== "analysis" || latestTurnId === undefined || jumpTarget !== null) return;
@@ -135,13 +161,14 @@ export function ToolPage() {
               {duckDb.tableError ? "Engine unavailable" : duckDb.isTableReady ? "Ready" : "Preparing"}
             </div>}
           </div>
-          <div className="workspace-scroll" ref={listRef}>
-            <div className="workspace-content">
+          <div className="workspace-scroll-region">
+          <div className="workspace-scroll" ref={listRef} onScroll={updateLatestVisibility}>
+            <div className="workspace-content" ref={contentRef}>
               {!csv.data && (
                 <section className="workspace-welcome hero-enter upload-welcome">
                   <div className="workspace-welcome-icon"><WorkspaceIcon name="spark" width={32} height={32}/></div>
-                  <h1 className="text-3xl sm:text-5xl tracking-tight font-semibold">Explore your data.</h1>
-                  <p className="mt-3 text-sm sm:text-base text-[var(--color-text-muted)] max-w-md text-center">Upload a dataset, ask a question and get answers backed by real computation.</p>
+                  <h1 className="workspace-welcome-heading">Explore your <span>data.</span></h1>
+                  <p className="workspace-welcome-description">Upload a dataset, ask a question and get answers backed by real computation.</p>
                   <div className="w-full mt-7"><FileUpload onFileSelected={(file) => loadFile(file, false)} onSampleSelected={(file) => loadFile(file, true)} isLoading={csv.isLoading || duckDb.isLoadingTable}/></div>
                 </section>
               )}
@@ -155,11 +182,11 @@ export function ToolPage() {
                 <>
                   {ask.turns.length === 0 && <div className="workspace-analysis-welcome hero-enter">
                     <div className="workspace-welcome-icon"><WorkspaceIcon name="spark" width={28} height={28}/></div>
-                    <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight mt-4">What would you like to discover?</h1>
-                    <p className="text-sm text-[var(--color-text-muted)] mt-2">Ask a question about <span className="font-medium break-all">{csv.data.fileName}</span>.</p>
+                    <h1 className="workspace-ready-heading">What would you like to discover?</h1>
+                    <p className="workspace-ready-description">Ask a question about <span className="font-medium break-all">{csv.data.fileName}</span>.</p>
                     {welcome.text && <div className="mt-5"><WelcomeSummary text={welcome.text}/></div>}
                     {welcome.loading && !welcome.text && <p className="text-xs text-[var(--color-text-muted)] mt-4">Inspecting your dataset…</p>}
-                    {isSampleData && <div className="mt-5"><SampleQuestions onAsk={handleAsk} isBusy={isBusy} cooldownUntil={ask.cooldownUntil}/></div>}
+                    <div className="mt-6">{isSampleData ? <SampleQuestions onAsk={handleAsk} isBusy={isBusy} cooldownUntil={ask.cooldownUntil}/> : <QuestionSuggestions title="Suggested questions for your dataset" questions={starters} onAsk={handleAsk} isBusy={isBusy} cooldownUntil={ask.cooldownUntil} initial/>}</div>
                   </div>}
                   {ask.turns.map((turn, i) => (
                     <div key={turn.id} id={`workspace-turn-${turn.id}`} className="workspace-turn-anchor">
@@ -170,6 +197,8 @@ export function ToolPage() {
                 </>
               )}
             </div>
+          </div>
+          {view === "analysis" && ask.turns.length > 0 && showLatest && <button type="button" className="workspace-latest-button" onClick={scrollToLatest}><WorkspaceIcon name="chevron" width={16} height={16}/> Latest response</button>}
           </div>
           {csv.data && (
             <div className="workspace-composer" hidden={view !== "analysis"}>
@@ -182,7 +211,7 @@ export function ToolPage() {
                   {ask.turns.some((t) => t.stage === "done") && <button type="button" onClick={handleExportConversation} className="workspace-small-button flex items-center gap-1.5"><WorkspaceIcon name="download" width={14} height={14}/> Export</button>}
                 </div>
                 <AskBar key={uploadedFile ? `${uploadedFile.name}-${uploadedFile.lastModified}` : "empty"} onAsk={handleAsk} isBusy={isBusy} cooldownUntil={ask.cooldownUntil}/>
-                <p className="text-[10px] text-center text-[var(--color-text-muted)] mt-2">Files are processed locally. Selected data context may be sent to the AI provider.</p>
+                <p className="workspace-privacy-note">Files are processed locally. Selected data context may be sent to the AI provider.</p>
               </div>
             </div>
           )}

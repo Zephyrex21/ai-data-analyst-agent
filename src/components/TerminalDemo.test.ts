@@ -1,6 +1,7 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ArchitectureVisual } from "./ArchitectureVisual";
 import { Landing } from "./Landing";
 import { TerminalDemo } from "./TerminalDemo";
 
@@ -70,6 +71,22 @@ describe("flagship homepage hero", () => {
     render();
     expect(host.querySelector('[aria-label="Play automatic demo"]')).not.toBeNull();
     expect(host.querySelector(".hero-demo-stage")?.getAttribute("data-playing")).toBe("false");
+  });
+  it("animates the illustrative pipeline and allows manual selection", () => {
+    const spy = vi.spyOn(document, "hidden", "get").mockReturnValue(false);
+    try {
+      act(() => root.render(createElement(ArchitectureVisual)));
+      expect(host.querySelector(".pipeline-detail")?.textContent).toContain("sales.csv");
+      act(() => vi.advanceTimersByTime(3200));
+      expect(host.querySelector(".pipeline-detail")?.textContent).toContain("Which region leads in revenue?");
+      const selected = Array.from(host.querySelectorAll<HTMLButtonElement>(".pipeline-step")).find(b => b.textContent?.includes("Route & validate"))!;
+      act(() => selected.click());
+      expect(selected.getAttribute("aria-pressed")).toBe("true");
+      expect(host.querySelector(".pipeline-detail")?.textContent).toContain("SELECT region");
+      expect(host.querySelector('[aria-label="Play pipeline walkthrough"]')).not.toBeNull();
+      act(() => vi.advanceTimersByTime(6400));
+      expect(selected.getAttribute("aria-pressed")).toBe("true");
+    } finally { spy.mockRestore(); }
   });
   it("rotates automatically when the demo is visible", () => {
     const spy = vi.spyOn(document, "hidden", "get").mockReturnValue(false);

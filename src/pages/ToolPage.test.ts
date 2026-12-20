@@ -54,6 +54,27 @@ describe("analytics workspace", () => {
     expect(host.querySelector(".workspace-scroll .workspace-composer")).toBeNull();
     expect(host.querySelector('[aria-label="Column schema"]')?.textContent).toContain("revenue");
   });
+  it("suggests questions based on the uploaded schema without an extra AI call", () => {
+    render();
+    const starter = Array.from(host.querySelectorAll("button")).find(b => b.textContent?.includes("which region has the highest revenue"));
+    expect(starter).toBeDefined();
+    expect(mocks.ask).not.toHaveBeenCalled();
+    click(starter ?? null);
+    expect(mocks.ask).toHaveBeenCalledWith("which region has the highest revenue");
+  });
+  it("offers a latest-response shortcut when reading older turns", () => {
+    mocks.turns.push({ id: 1, question: "First question", stage: "done" }, { id: 2, question: "Second question", stage: "done" });
+    render();
+    const panel = host.querySelector<HTMLElement>(".workspace-scroll")!;
+    Object.defineProperties(panel, { scrollHeight: { value: 1400 }, clientHeight: { value: 400 } });
+    panel.scrollTop = 200;
+    act(() => panel.dispatchEvent(new Event("scroll", { bubbles: true })));
+    const button = host.querySelector(".workspace-latest-button");
+    expect(button).not.toBeNull();
+    click(button);
+    expect(panel.scrollTop).toBe(1400);
+    expect(host.querySelector(".workspace-latest-button")).toBeNull();
+  });
   it("switches between data preview and analysis without unmounting the composer", () => {
     render();
     const input = host.querySelector(".workspace-composer textarea");
