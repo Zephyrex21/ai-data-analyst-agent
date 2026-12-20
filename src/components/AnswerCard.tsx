@@ -1,11 +1,12 @@
 import { lazy, Suspense, useMemo, useRef, useState } from "react";
 import type { AskStage, ConversationTurn } from "../hooks/useAskQuestion";
 import type { Engine } from "../lib/llm";
-import { PROVIDER_OPTIONS, type ProviderId } from "../lib/providers";
+import { PROVIDER_OPTIONS } from "../lib/providers";
 import { chooseChartType, isSingleScalar, type ChartSpec } from "../lib/chartSelection";
 import { downloadSvgAsPng } from "../lib/downloadChartPng";
 import { BigNumberDisplay } from "./BigNumberDisplay";
 import { ResultTable } from "./ResultTable";
+import { WorkspaceIcon } from "./WorkspaceIcon";
 
 // Recharts is a sizeable dependency only needed once a chart-worthy result
 // actually appears — most single-answer/table-only questions never need it,
@@ -19,8 +20,6 @@ interface AnswerCardProps {
   number: number;
   devMode?: boolean;
   disableActions: boolean;
-  /** Currently-selected provider — compared against turn.provider to show a fallback note if they differ (Phase 30). */
-  selectedProvider: ProviderId;
   onRegenerate: (turnId: number) => void;
 }
 
@@ -63,11 +62,11 @@ export function AnswerCard({
   number,
   devMode = false,
   disableActions,
-  selectedProvider,
   onRegenerate,
 }: AnswerCardProps) {
   const { stage, question, sql, engine, provider, result, narrative, statsSummary, error, attemptsUsed, summary } = turn;
-  const [copied, setCopied] = useState(false);
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "error">("idle");
+  const [exportError, setExportError] = useState(false);
   const chartContainerRef = useRef<HTMLDivElement>(null);
 
   const isBusy =
@@ -81,7 +80,7 @@ export function AnswerCard({
   const { spec: chartSpec, forceTable } = applyChartOverride(rawChartSpec, turn.displayOverride);
   const showBigNumber = result ? isSingleScalar(result) : false;
   const providerLabel = PROVIDER_OPTIONS.find((p) => p.id === provider)?.label ?? provider;
-  const usedFallback = stage === "done" && provider !== selectedProvider;
+  const usedFallback = stage === "done" && Boolean(turn.requestedProvider) && provider !== turn.requestedProvider;
 
   // Sort tweaks only apply when the result fits the classic "one label +
   // one numeric value" shape chooseChartType already detects — for wider,
@@ -102,178 +101,81 @@ export function AnswerCard({
     if (!sql) return;
     try {
       await navigator.clipboard.writeText(sql);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
+      setCopyState("copied");
     } catch {
-      // Clipboard access can fail in locked-down contexts — silently no-op
-      // rather than showing an error for a non-critical convenience action.
+      setCopyState("error");
     }
   }
 
   async function handleExportPng() {
     const svg = chartContainerRef.current?.querySelector("svg");
-    if (!svg) return;
+    if (!svg) { setExportError(true); return; }
+    setExportError(false);
     try {
       await downloadSvgAsPng(svg, question);
     } catch {
-      // Best-effort — chart export failing shouldn't feel like a broken app.
+      setExportError(true);
     }
   }
 
   const displayedResult = displayResult ?? result;
 
   return (
-    <div className="turn-enter flex gap-3 w-full min-w-0">
-      <div className="flex-shrink-0 hidden sm:flex items-start justify-center pt-6">
-        <span
-          className="clay flex items-center justify-center h-8 w-8 text-xs font-semibold text-[var(--color-accent)]"
-          style={{ borderRadius: 9999 }}
-        >
-          {number}
-        </span>
-      </div>
-
-      <div className="clay p-4 sm:p-5 flex-1 min-w-0">
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <p className="text-sm text-[var(--color-text-muted)]">You asked</p>
-            <div className="flex items-center gap-2 mb-4 flex-wrap">
-              <p className="font-medium text-[var(--color-text)]">{question}</p>
-              {engine && (
-                <span
-                  className={`text-[10px] uppercase font-semibold px-2 py-0.5 rounded-full ${ENGINE_BADGE_STYLES[engine]}`}
-                >
-                  {ENGINE_LABELS[engine]}
-                </span>
-              )}
-              {engine && (
-                <span className="text-[10px] uppercase font-semibold px-2 py-0.5 rounded-full bg-[var(--color-surface-muted)] text-[var(--color-text-muted)]">
-                  {providerLabel}
-                </span>
-              )}
-              {usedFallback && (
-                <span
-                  className="text-[10px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300"
-                  title="Your selected provider was busy, so this answer came from a different one automatically"
-                >
-                  auto-switched
-                </span>
-              )}
-              {stage === "done" && attemptsUsed > 1 && (
-                <span className="text-[10px] uppercase font-semibold px-2 py-0.5 rounded-full bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300">
-                  Self-corrected after {attemptsUsed} attempts
-                </span>
-              )}
+    <article className="analysis-turn turn-enter" aria-label={`Analysis ${number}`}>
+      <div className="analysis-user-row"><div className="analysis-question"><span className="analysis-question-label">You</span><p>{question}</p></div></div>
+      <div className="analysis-answer-row">
+        <div className="analysis-avatar"><WorkspaceIcon name="spark" width={18} height={18}/></div>
+        <div className="analysis-answer min-w-0">
+          <header className="analysis-answer-header">
+            <div className="min-w-0 flex items-center gap-2 flex-wrap">
+              <span className="text-sm font-semibold">Data Analyst</span>
+              {engine && <span className={`analysis-engine-tag ${ENGINE_BADGE_STYLES[engine]}`}>{ENGINE_LABELS[engine]}</span>}
+              {engine && <span className="analysis-provider-tag">{providerLabel}</span>}
             </div>
-          </div>
+            {stage === "done" && <span className="analysis-complete"><WorkspaceIcon name="check" width={13} height={13}/> Complete</span>}
+          </header>
+          {usedFallback && <p className="text-xs text-[var(--color-text-muted)] mb-3">Answered by {providerLabel} instead of the requested provider.</p>}
+          {stage === "done" && attemptsUsed > 1 && <p className="analysis-retry-note"><WorkspaceIcon name="check" width={13} height={13}/> Completed after {attemptsUsed} attempts</p>}
 
-          {stage === "done" && (
-            <button
-              onClick={() => onRegenerate(turn.id)}
-              disabled={disableActions}
-              title="Ask this again, replacing this answer with a fresh attempt"
-              aria-label="Regenerate this answer"
-              className="flex-shrink-0 text-xs text-[var(--color-text-muted)] hover:text-[var(--color-accent)] disabled:opacity-40 disabled:pointer-events-none"
-            >
-              ↻ Regenerate
-            </button>
+          {isBusy && <div className="analysis-execution" role="status" aria-live="polite">
+            <span className="analysis-spinner" aria-hidden="true"/>
+            <div className="min-w-0"><p className="text-sm font-medium">{STAGE_LABELS[stage]}</p><div className="analysis-indeterminate" aria-hidden="true"><span/></div></div>
+          </div>}
+
+          {error && <div className="analysis-error" role="alert"><WorkspaceIcon name="warning" width={20} height={20}/><div className="min-w-0"><p className="font-medium text-sm">Analysis could not complete</p><p className="text-sm mt-1 break-words">{error}</p></div></div>}
+
+          {narrative && <div className="analysis-narrative">
+            <p className="whitespace-pre-wrap leading-relaxed break-words">{narrative}</p>
+            {statsSummary && <details className="analysis-code mt-3"><summary><WorkspaceIcon name="table" width={16} height={16}/> Computed statistics <WorkspaceIcon name="chevron" width={14} height={14} className="ml-auto"/></summary><pre>{statsSummary}</pre></details>}
+          </div>}
+
+          {summary && (engine === "sql" || engine === "python") && (
+            <div className="analysis-insight"><WorkspaceIcon name="spark" width={16} height={16}/><p>{summary}</p></div>
           )}
+
+          {result && showBigNumber && <BigNumberDisplay result={result}/>}
+          {result && !showBigNumber && chartSpec && !forceTable && (
+            <div className="analysis-visual">
+              <div className="analysis-section-heading"><h3>Visualization</h3><button onClick={handleExportPng} className="analysis-action" title="Download chart as PNG"><WorkspaceIcon name="download" width={14} height={14}/> PNG</button></div>
+              {exportError && <p className="text-xs text-[var(--color-text-muted)] mb-2" role="status">Chart download unavailable. Try again after it loads.</p>}
+              <div ref={chartContainerRef}><Suspense fallback={<div className="analysis-chart-placeholder" role="status">Loading visualization…</div>}><ResultChart spec={chartSpec} result={displayedResult ?? result}/></Suspense></div>
+            </div>
+          )}
+
+          {result && <div className="analysis-visual"><div className="analysis-section-heading"><h3>Query result</h3><span className="text-xs text-[var(--color-text-muted)]">{result.rows.length.toLocaleString("en-US")} rows</span></div><ResultTable result={displayedResult ?? result} questionForFilename={question}/></div>}
+
+          {devMode && sql && <details className="analysis-code">
+            <summary><WorkspaceIcon name="code" width={16} height={16}/> Generated {engine === "python" ? "Python" : "SQL"} <WorkspaceIcon name="chevron" className="ml-auto" width={14} height={14}/></summary>
+            <div className="analysis-code-toolbar"><span>{engine === "python" ? "python" : "sql"}</span><button className="analysis-action" onClick={handleCopyCode}><WorkspaceIcon name="copy" width={14} height={14}/>{copyState === "copied" ? "Copied" : "Copy code"}</button></div>
+            <pre>{sql}</pre>
+            {copyState === "error" && <p role="status" className="px-3 pb-3 text-xs">Clipboard unavailable. Select and copy the code manually.</p>}
+          </details>}
+
+          {(stage === "done" || stage === "error") && <footer className="analysis-answer-footer">
+            <button type="button" onClick={() => onRegenerate(turn.id)} disabled={disableActions} className="analysis-action" aria-label={stage === "error" ? "Retry analysis" : "Regenerate this answer"}><WorkspaceIcon name="refresh" width={15} height={15}/>{stage === "error" ? "Retry" : "Regenerate"}</button>
+          </footer>}
         </div>
-
-        {isBusy && (
-          <div className="flex items-center gap-2 text-sm text-[var(--color-text-muted)]">
-            <span className="flex items-center gap-1">
-              <span className="thinking-dot h-1.5 w-1.5 rounded-full bg-[var(--color-accent)]" />
-              <span
-                className="thinking-dot h-1.5 w-1.5 rounded-full bg-[var(--color-accent)]"
-                style={{ animationDelay: "0.15s" }}
-              />
-              <span
-                className="thinking-dot h-1.5 w-1.5 rounded-full bg-[var(--color-accent)]"
-                style={{ animationDelay: "0.3s" }}
-              />
-            </span>
-            {STAGE_LABELS[stage]}
-          </div>
-        )}
-
-        {error && (
-          <div className="rounded-2xl bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 px-4 py-3 text-sm text-red-700 dark:text-red-300">
-            {error}
-          </div>
-        )}
-
-        {narrative && (
-          <div className="mb-4">
-            <p className="text-[var(--color-text)] leading-relaxed">{narrative}</p>
-            {statsSummary && (
-              <details className="mt-3 group">
-                <summary className="text-xs text-[var(--color-text-muted)] cursor-pointer hover:text-[var(--color-text)] select-none">
-                  Show the real numbers behind this
-                </summary>
-                <pre className="mt-2 clay-inset p-3 text-xs text-[var(--color-text-muted)] whitespace-pre-wrap font-mono">
-                  {statsSummary}
-                </pre>
-              </details>
-            )}
-          </div>
-        )}
-
-        {devMode && sql && (
-          <details className="mb-4 group">
-            <summary className="text-xs text-[var(--color-text-muted)] cursor-pointer hover:text-[var(--color-text)] select-none">
-              Show code ({engine === "python" ? "Python" : "SQL"})
-            </summary>
-            <div className="relative mt-2">
-              <pre className="clay-inset p-3 pr-16 text-xs text-[var(--color-text)] whitespace-pre-wrap font-mono overflow-x-auto">
-                {sql}
-              </pre>
-              <button
-                onClick={handleCopyCode}
-                className="absolute top-2 right-2 text-[10px] font-medium px-2 py-1 rounded-full clay clay-pressable text-[var(--color-text-muted)] hover:text-[var(--color-accent)]"
-              >
-                {copied ? "Copied!" : "Copy"}
-              </button>
-            </div>
-          </details>
-        )}
-
-        {summary && (engine === "sql" || engine === "python") && (
-          <p className="mb-4 text-sm text-[var(--color-text)] leading-relaxed bg-[var(--color-surface-muted)] rounded-lg p-3">{summary}</p>
-        )}
-
-        {result && showBigNumber && (
-          <div className="mb-4">
-            <BigNumberDisplay result={result} />
-          </div>
-        )}
-
-        {result && !showBigNumber && chartSpec && !forceTable && (
-          <div className="mb-4">
-            <div className="flex justify-end mb-1">
-              <button
-                onClick={handleExportPng}
-                className="text-xs font-medium text-[var(--color-accent)] hover:underline"
-              >
-                Download chart as PNG
-              </button>
-            </div>
-            <div ref={chartContainerRef}>
-              <Suspense
-                fallback={
-                  <div className="h-[320px] rounded-[28px] bg-[var(--color-surface-muted)] animate-pulse" />
-                }
-              >
-                <ResultChart spec={chartSpec} result={displayedResult ?? result} />
-              </Suspense>
-            </div>
-          </div>
-        )}
-
-        {result && <ResultTable result={displayedResult ?? result} questionForFilename={question} />}
-
-
       </div>
-    </div>
+    </article>
   );
 }

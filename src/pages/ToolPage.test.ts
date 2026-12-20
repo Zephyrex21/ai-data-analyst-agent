@@ -50,18 +50,18 @@ describe("analytics workspace", () => {
 
   it("keeps the composer in a separate persistent workspace pane", () => {
     render();
-    expect(host.querySelector(".workspace-composer input")).not.toBeNull();
+    expect(host.querySelector(".workspace-composer textarea")).not.toBeNull();
     expect(host.querySelector(".workspace-scroll .workspace-composer")).toBeNull();
     expect(host.querySelector('[aria-label="Column schema"]')?.textContent).toContain("revenue");
   });
   it("switches between data preview and analysis without unmounting the composer", () => {
     render();
-    const input = host.querySelector(".workspace-composer input");
+    const input = host.querySelector(".workspace-composer textarea");
     click(host.querySelectorAll(".workspace-tab")[1]);
     expect(host.querySelector("table")?.textContent).toContain("North");
     expect((host.querySelector(".workspace-composer") as HTMLElement).hidden).toBe(true);
     click(host.querySelectorAll(".workspace-tab")[0]);
-    expect(host.querySelector(".workspace-composer input")).toBe(input);
+    expect(host.querySelector(".workspace-composer textarea")).toBe(input);
     expect((host.querySelector(".workspace-composer") as HTMLElement).hidden).toBe(false);
   });
   it("collapses and restores the dataset sidebar", () => {

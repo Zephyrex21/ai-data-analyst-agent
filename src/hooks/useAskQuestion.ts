@@ -61,6 +61,7 @@ export interface ConversationTurn {
   sql: string | null;
   engine: Engine | null;
   provider: ProviderId;
+  requestedProvider?: ProviderId;
   result: QueryResult | null;
   narrative: string | null;
   statsSummary: string | null;
@@ -252,6 +253,7 @@ export function useAskQuestion(csvData: ParsedCsv | null, file: File | null) {
             // The truth of who actually answered, not necessarily who was
             // requested — see CachedAnswer.actualProvider's doc comment.
             provider: cached.actualProvider,
+            requestedProvider: provider,
           },
         ]);
         const resultText =
@@ -290,6 +292,7 @@ export function useAskQuestion(csvData: ParsedCsv | null, file: File | null) {
         sql: null,
         engine: null,
         provider,
+        requestedProvider: provider,
         result: null,
         narrative: null,
         statsSummary: null,
@@ -320,6 +323,8 @@ export function useAskQuestion(csvData: ParsedCsv | null, file: File | null) {
 
       const resetTurn: ConversationTurn = {
         ...target,
+        provider,
+        requestedProvider: provider,
         stage: "generating-sql",
         sql: null,
         engine: null,
@@ -334,7 +339,7 @@ export function useAskQuestion(csvData: ParsedCsv | null, file: File | null) {
 
       await executeTurn(resetTurn, false, turnId);
     },
-    [csvData, file, isBusy, turns, cooldownUntil, executeTurn]
+    [csvData, file, isBusy, turns, cooldownUntil, executeTurn, provider]
   );
 
   const reset = useCallback(() => {

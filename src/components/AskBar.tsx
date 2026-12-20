@@ -1,4 +1,6 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useCooldown } from "../hooks/useCooldown";
+import { WorkspaceIcon } from "./WorkspaceIcon";
 
 interface AskBarProps {
   onAsk: (question: string) => void;
@@ -8,41 +10,37 @@ interface AskBarProps {
 
 export function AskBar({ onAsk, isBusy, cooldownUntil = 0 }: AskBarProps) {
   const [value, setValue] = useState("");
-  const [now, setNow] = useState(() => Date.now());
+  const { cooling, remaining } = useCooldown(cooldownUntil);
+  const canSend = Boolean(value.trim()) && !isBusy && !cooling;
 
-  useEffect(() => {
-    if (cooldownUntil <= Date.now()) return;
-    const id = setInterval(() => setNow(Date.now()), 250);
-    return () => clearInterval(id);
-  }, [cooldownUntil]);
-
-  const cooling = cooldownUntil > now;
-  const secondsLeft = cooling ? Math.max(1, Math.ceil((cooldownUntil - now) / 1000)) : 0;
-
-  function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!value.trim() || isBusy || cooling) return;
+  function submit() {
+    if (!canSend) return;
     onAsk(value.trim());
     setValue("");
   }
 
   return (
-    <form onSubmit={handleSubmit} className="clay p-2.5 w-full flex flex-col sm:flex-row gap-3">
-      <input
+    <form onSubmit={(e) => { e.preventDefault(); submit(); }} className="analysis-composer-form">
+      <textarea
+        rows={2}
         aria-label="Ask a question about your data"
         value={value}
         onChange={(e) => setValue(e.target.value)}
-        placeholder="Ask a question about your data, e.g. “what's total revenue by region?”"
-        disabled={isBusy || cooling}
-        className="clay-inset flex-1 min-w-0 px-4 py-3 text-sm text-[var(--color-text)] disabled:opacity-50"
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+            e.preventDefault();
+            submit();
+          }
+        }}
+        placeholder="Ask anything about your dataset…"
+        className="analysis-composer-input"
       />
-      <button
-        type="submit"
-        disabled={isBusy || cooling || !value.trim()}
-        className="clay clay-pressable clay-solid-accent text-white text-sm font-medium px-5 py-3 whitespace-nowrap disabled:opacity-40 disabled:pointer-events-none"
-      >
-        {isBusy ? "Thinking…" : cooling ? `Wait ${secondsLeft}s` : "Ask"}
-      </button>
+      <div className="analysis-composer-bottom">
+        <span className="text-xs text-[var(--color-text-muted)]" aria-live="polite">{isBusy ? "Analysis in progress" : cooling ? `Available in ${remaining}s` : <><span className="hidden sm:inline">Shift + Enter for a new line</span><span className="sm:hidden">Ask about your data</span></>}</span>
+        <button type="submit" disabled={!canSend} className="analysis-send" aria-label="Send question" title="Send question">
+          {isBusy ? <span className="analysis-spinner" aria-hidden="true"/> : <WorkspaceIcon name="send" width={20} height={20}/>}
+        </button>
+      </div>
     </form>
   );
 }

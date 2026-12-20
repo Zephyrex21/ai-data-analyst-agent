@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useCsvData } from "../hooks/useCsvData";
 import { useDuckDb } from "../hooks/useDuckDb";
 import { useAskQuestion } from "../hooks/useAskQuestion";
+import { useCooldown } from "../hooks/useCooldown";
 import { useDevMode } from "../hooks/useDevMode";
 import { useWelcomeSummary } from "../hooks/useWelcomeSummary";
 import { warmUpPyodide } from "../lib/pyodide";
@@ -55,6 +56,7 @@ export function ToolPage() {
     ask.reset();
   }
 
+  const { cooling } = useCooldown(ask.cooldownUntil);
   const isBusy = ask.isBusy || duckDb.isLoadingTable || !duckDb.isTableReady;
   const resetDisabled = ask.isBusy || csv.isLoading || duckDb.isLoadingTable;
   const askedQuestions = useMemo(() => ask.turns.map((t) => t.question), [ask.turns]);
@@ -156,7 +158,7 @@ export function ToolPage() {
                   </div>}
                   {ask.turns.map((turn, i) => (
                     <div key={turn.id} id={`workspace-turn-${turn.id}`} className="workspace-turn-anchor">
-                      <AnswerCard turn={turn} number={i + 1} devMode={devMode.devMode} disableActions={isBusy} selectedProvider={ask.provider} onRegenerate={ask.regenerate}/>
+                      <AnswerCard turn={turn} number={i + 1} devMode={devMode.devMode} disableActions={isBusy || cooling} onRegenerate={ask.regenerate}/>
                     </div>
                   ))}
                   {ask.turns.length > 0 && latestStage === "done" && <FollowUpChips suggestions={followUps} onAsk={handleAsk} isBusy={isBusy} cooldownUntil={ask.cooldownUntil}/>}

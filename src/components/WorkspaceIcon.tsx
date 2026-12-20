@@ -15,6 +15,12 @@ const paths = {
   check: "m5 12 4 4L19 6",
   spark: "M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z",
   chevron: "m9 5 7 7-7 7",
+  send: "M12 19V5m-6 6 6-6 6 6",
+  code: "m8 7-5 5 5 5m8-10 5 5-5 5m-3-13-2 16",
+  copy: "M8 8h12v13H8zM16 8V3H4v13h4",
+  refresh: "M20 11a8 8 0 1 0-3 7m3-13v6h-6",
+  cpu: "M7 7h10v10H7zM9 3v4m6-4v4M9 17v4m6-4v4M3 9h4m-4 6h4m10-6h4m-4 6h4",
+  warning: "M12 3 2 20h20L12 3zm0 6v5m0 3v.1",
   search: "M10 4a6 6 0 1 0 0 12 6 6 0 0 0 0-12zm5 11 5 5",
 } as const;
 
