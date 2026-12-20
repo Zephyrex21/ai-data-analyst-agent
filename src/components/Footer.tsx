@@ -6,7 +6,7 @@ interface FooterProps {
 
 export function Footer({ onBackToTop }: FooterProps) {
   return (
-    <footer className="w-full max-w-4xl flex flex-col items-center gap-4 py-10 text-center">
+    <footer className="w-full max-w-6xl flex flex-col items-center gap-4 py-10 text-center">
       <p className="text-sm text-[var(--color-text-muted)]">
         Built by{" "}
         <a
@@ -37,7 +37,7 @@ export function Footer({ onBackToTop }: FooterProps) {
         </button>
       </div>
       <p className="text-xs text-[var(--color-text-muted)]">
-        © {new Date().getFullYear()} · No data leaves your browser except the LLM call.
+        © {new Date().getFullYear()} · Files are processed locally; AI requests can include selected data context.
       </p>
     </footer>
   );

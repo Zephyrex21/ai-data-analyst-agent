@@ -123,8 +123,8 @@ export function AnswerCard({
   const displayedResult = displayResult ?? result;
 
   return (
-    <div className="turn-enter flex gap-3 w-full">
-      <div className="flex-shrink-0 flex items-start justify-center pt-6">
+    <div className="turn-enter flex gap-3 w-full min-w-0">
+      <div className="flex-shrink-0 hidden sm:flex items-start justify-center pt-6">
         <span
           className="clay flex items-center justify-center h-8 w-8 text-xs font-semibold text-[var(--color-accent)]"
           style={{ borderRadius: 9999 }}
@@ -133,7 +133,7 @@ export function AnswerCard({
         </span>
       </div>
 
-      <div className="clay p-6 flex-1 min-w-0">
+      <div className="clay p-4 sm:p-5 flex-1 min-w-0">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <p className="text-sm text-[var(--color-text-muted)]">You asked</p>
@@ -238,6 +238,10 @@ export function AnswerCard({
           </details>
         )}
 
+        {summary && (engine === "sql" || engine === "python") && (
+          <p className="mb-4 text-sm text-[var(--color-text)] leading-relaxed bg-[var(--color-surface-muted)] rounded-lg p-3">{summary}</p>
+        )}
+
         {result && showBigNumber && (
           <div className="mb-4">
             <BigNumberDisplay result={result} />
@@ -268,9 +272,7 @@ export function AnswerCard({
 
         {result && <ResultTable result={displayedResult ?? result} questionForFilename={question} />}
 
-        {summary && (engine === "sql" || engine === "python") && (
-          <p className="mt-3 text-sm text-[var(--color-text-muted)] italic leading-relaxed">{summary}</p>
-        )}
+
       </div>
     </div>
   );

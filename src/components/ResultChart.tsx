@@ -10,6 +10,7 @@ import {
   YAxis,
   CartesianGrid,
   Tooltip,
+  Legend,
   ResponsiveContainer,
 } from "recharts";
 import type { ChartSpec } from "../lib/chartSelection";
@@ -24,7 +25,7 @@ import { useTheme } from "../contexts/ThemeContext";
 // muted, premium pastel set matching the clay design system rather than
 // vivid system colors — periwinkle first (the brand accent), then softly
 // desaturated sage/gold/plum/rose/teal.
-const PIE_COLORS_LIGHT = ["#5b5fc7", "#6fae8c", "#e0a458", "#a374b5", "#d97d75", "#5aa9c9"];
+const PIE_COLORS_LIGHT = ["#5353c7", "#23867f", "#b98435", "#9764a9", "#c95b70", "#4b85ba"];
 const PIE_COLORS_DARK = ["#9296f0", "#8ec6a8", "#e8bc7e", "#c199d1", "#e6a099", "#7cc3dd"];
 
 interface ResultChartProps {
@@ -35,7 +36,7 @@ interface ResultChartProps {
 export function ResultChart({ spec, result }: ResultChartProps) {
   const { theme } = useTheme();
   const isDark = theme === "dark";
-  const accent = isDark ? "#9296f0" : "#5b5fc7";
+  const accent = isDark ? "#b0adff" : "#5353c7";
   const pieColors = isDark ? PIE_COLORS_DARK : PIE_COLORS_LIGHT;
   const gridStroke = isDark ? "#3d3958" : "#ddd9ee";
   const tickColor = isDark ? "#a29cc2" : "#6b6785";
@@ -82,13 +83,14 @@ export function ResultChart({ spec, result }: ResultChartProps) {
           </LineChart>
         ) : (
           <PieChart>
+            <Legend wrapperStyle={{ fontSize: 12 }} />
             <Tooltip formatter={tooltipFormatter} contentStyle={tooltipStyle} />
             <Pie
               data={data}
               dataKey={spec.valueKey}
               nameKey={spec.labelKey}
               outerRadius={100}
-              label={{ fill: tickColor }}
+              innerRadius={52}
             >
               {data.map((_, i) => (
                 <Cell key={i} fill={pieColors[i % pieColors.length]} />

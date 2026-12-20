@@ -17,7 +17,7 @@ export function FileUpload({ onFileSelected, onSampleSelected, isLoading }: File
     e.preventDefault();
     setIsDragActive(false);
     const file = e.dataTransfer.files?.[0];
-    if (file) onFileSelected(file);
+    if (file && !busy) onFileSelected(file);
   }
 
   function handleInputChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -56,7 +56,7 @@ export function FileUpload({ onFileSelected, onSampleSelected, isLoading }: File
         }}
         onDragLeave={() => setIsDragActive(false)}
         onDrop={handleDrop}
-        onClick={() => inputRef.current?.click()}
+        onClick={() => { if (!busy) inputRef.current?.click(); }}
         onKeyDown={(e) => {
           if (busy) return;
           if (e.key === "Enter" || e.key === " ") {
@@ -64,7 +64,7 @@ export function FileUpload({ onFileSelected, onSampleSelected, isLoading }: File
             inputRef.current?.click();
           }
         }}
-        className={`clay clay-pressable p-12 text-center transition-transform duration-200 ${
+        className={`clay clay-pressable border-dashed p-8 sm:p-12 text-center transition-transform duration-200 ${
           isDragActive ? "scale-[1.02]" : ""
         }`}
         style={isDragActive ? { background: "var(--color-accent-soft)" } : undefined}
@@ -112,7 +112,7 @@ export function FileUpload({ onFileSelected, onSampleSelected, isLoading }: File
         <button
           onClick={handleTrySample}
           disabled={busy}
-          className="text-sm font-medium text-[var(--color-accent)] hover:underline disabled:opacity-50 disabled:cursor-default"
+          className="clay clay-pressable px-4 py-2.5 text-sm font-medium text-[var(--color-accent)] disabled:opacity-50 disabled:cursor-default"
         >
           {isSampleLoading ? "Loading sample data…" : "Or try it instantly with sample sales data →"}
         </button>

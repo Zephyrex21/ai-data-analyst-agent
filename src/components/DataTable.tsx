@@ -18,7 +18,7 @@ export function DataTable({ data, onReset, previewRowCount = 50 }: DataTableProp
   const previewRows = data.rows.slice(0, previewRowCount);
 
   return (
-    <div className="clay p-6 w-full">
+    <div className="clay p-4 w-full min-w-0">
       <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
         <div>
           <h2 className="font-semibold text-[var(--color-text)]">{data.fileName}</h2>
@@ -42,12 +42,12 @@ export function DataTable({ data, onReset, previewRowCount = 50 }: DataTableProp
         </div>
       )}
 
-      <div className="clay-inset overflow-x-auto p-1">
+      <div className="clay-inset overflow-auto max-h-[140px] lg:max-h-[260px]">
         <table className="min-w-full text-sm text-left">
-          <thead className="bg-[var(--color-surface-muted)] sticky top-0">
+          <thead className="bg-[var(--color-surface-muted)] sticky top-0 z-10">
             <tr>
               {data.columns.map((col) => (
-                <th key={col.name} className="px-4 py-2 whitespace-nowrap">
+                <th key={col.name} className="px-3 py-2 whitespace-nowrap">
                   <div className="flex items-center gap-2">
                     <span className="font-medium text-[var(--color-text)]">{col.name}</span>
                     <span
@@ -67,7 +67,7 @@ export function DataTable({ data, onReset, previewRowCount = 50 }: DataTableProp
                 className="border-t border-[var(--color-border)] odd:bg-[var(--color-surface)] even:bg-[var(--color-surface-muted)]/40"
               >
                 {data.columns.map((col) => (
-                  <td key={col.name} className="px-4 py-2 whitespace-nowrap text-[var(--color-text)]">
+                  <td key={col.name} className="px-3 py-2 whitespace-nowrap text-[var(--color-text)]">
                     {row[col.name] ?? (
                       <span className="text-[var(--color-text-muted)] italic">—</span>
                     )}
