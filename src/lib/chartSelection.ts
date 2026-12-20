@@ -8,54 +8,42 @@ export interface ChartSpec {
   valueKey: string;
 }
 
-const DATE_LIKE_REGEX = /^\d{4}-\d{2}-\d{2}(?:\s\d{2}:\d{2}:\d{2})?$/;
+const DATE_LIKE_REGEX = /^\d{4}-\d{2}-\d{2}(?:[ T]\d{2}:\d{2}:\d{2}(?:\.\d+)?Z?)?$/;
 const PIE_MAX_CATEGORIES = 6;
+export const PIE_COLORS = {
+  light: ["#5353c7", "#23867f", "#b98435", "#9764a9", "#c95b70", "#4b85ba"],
+  dark: ["#9296f0", "#8ec6a8", "#e8bc7e", "#c199d1", "#e6a099", "#7cc3dd"],
+};
 
-function isNumericValue(value: unknown): boolean {
-  return typeof value === "number" || (typeof value === "string" && value.trim() !== "" && !isNaN(Number(value)));
+/** Keep missing, blank and invalid measurements distinct from a real zero. */
+export function chartNumber(value: unknown): number | null {
+  if (typeof value !== "number" && (typeof value !== "string" || !value.trim())) return null;
+  const n = Number(value);
+  return Number.isFinite(n) ? n : null;
 }
 
-function looksLikeDate(value: unknown): boolean {
-  return typeof value === "string" && DATE_LIKE_REGEX.test(value);
+export function canUsePie(result: QueryResult, spec: ChartSpec): boolean {
+  if (result.rows.length < 2 || result.rows.length > PIE_MAX_CATEGORIES) return false;
+  const labels = new Set(result.rows.map(r => String(r[spec.labelKey] ?? "Missing")));
+  const values = result.rows.map(r => chartNumber(r[spec.valueKey]));
+  return labels.size === result.rows.length && values.every(v => v !== null && v >= 0) && values.some(v => v !== null && v > 0) && Number.isFinite(values.reduce<number>((sum, v) => sum + (v ?? 0), 0));
 }
 
-/** A single row with a single column — better shown as a big number than a chart. */
 export function isSingleScalar(result: QueryResult): boolean {
   return result.rows.length === 1 && result.columns.length === 1;
 }
 
-/**
- * Deliberately conservative: only handles the common "one label column +
- * one numeric column" shape (e.g. GROUP BY aggregates). Anything more
- * complex (3+ columns, multiple numeric measures, no clear label/value
- * split) falls back to the table — guessing wrong is worse than not
- * charting at all.
- */
+/** Chart only an unambiguous label + numeric measurement. Never guess wider schemas. */
 export function chooseChartType(result: QueryResult): ChartSpec | null {
-  if (result.rows.length === 0) return null;
-  if (result.columns.length !== 2) return null;
-
-  const [colA, colB] = result.columns;
-  const sample = result.rows.slice(0, Math.min(20, result.rows.length));
-
-  const aIsNumeric = sample.every((r) => r[colA] === null || isNumericValue(r[colA]));
-  const bIsNumeric = sample.every((r) => r[colB] === null || isNumericValue(r[colB]));
-
-  // Need exactly one numeric column and one non-numeric (label) column.
-  if (aIsNumeric === bIsNumeric) return null;
-
-  const valueKey = aIsNumeric ? colA : colB;
-  const labelKey = aIsNumeric ? colB : colA;
-
-  const labelIsDate = sample.every((r) => r[labelKey] === null || looksLikeDate(r[labelKey]));
-  if (labelIsDate) {
-    return { type: "line", labelKey, valueKey };
-  }
-
-  const distinctLabels = new Set(result.rows.map((r) => r[labelKey]));
-  if (distinctLabels.size <= PIE_MAX_CATEGORIES) {
-    return { type: "pie", labelKey, valueKey };
-  }
-
-  return { type: "bar", labelKey, valueKey };
+  if (!result.rows.length || result.columns.length !== 2) return null;
+  const [a, b] = result.columns;
+  const isNumeric = (key: string) => result.rows.some(r => chartNumber(r[key]) !== null) &&
+    result.rows.every(r => r[key] == null || chartNumber(r[key]) !== null);
+  const aNumeric = isNumeric(a), bNumeric = isNumeric(b);
+  if (aNumeric === bNumeric) return null;
+  const spec: ChartSpec = { type: "bar", labelKey: aNumeric ? b : a, valueKey: aNumeric ? a : b };
+  const dates = result.rows.every(r => typeof r[spec.labelKey] === "string" && DATE_LIKE_REGEX.test(String(r[spec.labelKey])));
+  if (dates) return { ...spec, type: "line" };
+  if (canUsePie(result, spec)) return { ...spec, type: "pie" };
+  return spec;
 }

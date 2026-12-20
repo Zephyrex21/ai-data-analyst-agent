@@ -1,104 +1,86 @@
+import { useId, useSyncExternalStore } from "react";
 import {
-  BarChart,
-  Bar,
-  LineChart,
-  Line,
-  PieChart,
-  Pie,
-  Cell,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  Legend,
-  ResponsiveContainer,
+  BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, XAxis, YAxis,
+  CartesianGrid, Tooltip, Legend, ResponsiveContainer, Label,
 } from "recharts";
-import type { ChartSpec } from "../lib/chartSelection";
+import { chartNumber, PIE_COLORS, type ChartSpec } from "../lib/chartSelection";
 import type { QueryResult } from "../lib/duckdb";
-import { formatDisplayValue, roundForDisplay } from "../lib/formatValue";
+import { formatDisplayValue } from "../lib/formatValue";
 import { useTheme } from "../contexts/ThemeContext";
 
-// Using literal hex values rather than CSS custom properties here — SVG
-// presentation attributes (fill/stroke) don't reliably resolve var() across
-// browsers, especially through a charting library's internal rendering.
-// Kept theme-aware by branching on the current theme instead. Palette is a
-// muted, premium pastel set matching the clay design system rather than
-// vivid system colors — periwinkle first (the brand accent), then softly
-// desaturated sage/gold/plum/rose/teal.
-const PIE_COLORS_LIGHT = ["#5353c7", "#23867f", "#b98435", "#9764a9", "#c95b70", "#4b85ba"];
-const PIE_COLORS_DARK = ["#9296f0", "#8ec6a8", "#e8bc7e", "#c199d1", "#e6a099", "#7cc3dd"];
-
-interface ResultChartProps {
-  spec: ChartSpec;
-  result: QueryResult;
+const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
+function subscribeMotion(callback: () => void) {
+  if (typeof window.matchMedia !== "function") return () => {};
+  const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+  media.addEventListener("change", callback);
+  return () => media.removeEventListener("change", callback);
+}
+function reducedMotion() {
+  return typeof window.matchMedia !== "function" || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-export function ResultChart({ spec, result }: ResultChartProps) {
+export function ResultChart({ spec, result }: { spec: ChartSpec; result: QueryResult }) {
   const { theme } = useTheme();
-  const isDark = theme === "dark";
-  const accent = isDark ? "#b0adff" : "#5353c7";
-  const pieColors = isDark ? PIE_COLORS_DARK : PIE_COLORS_LIGHT;
-  const gridStroke = isDark ? "#3d3958" : "#ddd9ee";
-  const tickColor = isDark ? "#a29cc2" : "#6b6785";
-
-  const data = result.rows.map((row) => {
-    const raw = row[spec.valueKey];
-    const num = typeof raw === "number" ? raw : Number(raw);
-    return {
-      [spec.labelKey]: row[spec.labelKey],
-      // Rounded (not just formatted) so Recharts' own default pie label text
-      // — which we don't control the rendering of — shows a clean number
-      // instead of raw floating-point summation noise.
-      [spec.valueKey]: roundForDisplay(num),
-    };
-  });
-
-  const tooltipFormatter = (value: unknown) => formatDisplayValue(value);
-  const tooltipStyle = {
-    backgroundColor: isDark ? "#2a2740" : "#f8f7fb",
-    border: `1px solid ${isDark ? "#3d3958" : "#ddd9ee"}`,
-    color: isDark ? "#ede9f7" : "#2e2b45",
-    borderRadius: 14,
-    fontSize: 13,
+  const dark = theme === "dark";
+  const motion = !useSyncExternalStore(subscribeMotion, reducedMotion, () => true);
+  const id = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const palette = PIE_COLORS[theme];
+  const accent = dark ? "#b0adff" : "#5353c7";
+  const text = dark ? "#a5adc1" : "#62697b";
+  const foreground = dark ? "#f1f3fb" : "#161925";
+  const surface = dark ? "#151822" : "#ffffff";
+  const grid = dark ? "#303545" : "#e7e9f1";
+  // Keep the original precision. Missing measurements become gaps, never zeros.
+  const data = result.rows.map(row => ({
+    label: String(row[spec.labelKey] ?? "Missing"),
+    value: chartNumber(row[spec.valueKey]),
+  }));
+  const total = data.reduce((sum, item) => sum + (item.value ?? 0), 0);
+  const tooltip = {
+    formatter: (value: unknown) => formatDisplayValue(value),
+    contentStyle: { backgroundColor: surface, border: `1px solid ${grid}`, borderRadius: 10, fontSize: 12, color: foreground, boxShadow: "0 6px 24px #00000012" },
+    labelStyle: { color: foreground, fontWeight: 600 },
+    itemStyle: { color: foreground },
+    cursor: { fill: dark ? "#ffffff08" : "#5353c709" },
   };
-
+  const axis = { tick: { fontSize: 11, fill: text }, axisLine: false, tickLine: false };
+  const shorten = (value: unknown) => String(value).length > 12 ? String(value).slice(0, 11) + "…" : String(value);
+  const margin = { top: 16, right: 16, left: 0, bottom: 8 };
   return (
-    <div className="clay p-4" style={{ height: 320 }}>
-      <ResponsiveContainer width="100%" height="100%">
-        {spec.type === "bar" ? (
-          <BarChart data={data}>
-            <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
-            <XAxis dataKey={spec.labelKey} tick={{ fontSize: 12, fill: tickColor }} />
-            <YAxis tick={{ fontSize: 12, fill: tickColor }} tickFormatter={(v) => formatDisplayValue(v)} />
-            <Tooltip formatter={tooltipFormatter} contentStyle={tooltipStyle} />
-            <Bar dataKey={spec.valueKey} fill={accent} radius={[8, 8, 0, 0]} />
-          </BarChart>
-        ) : spec.type === "line" ? (
-          <LineChart data={data}>
-            <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
-            <XAxis dataKey={spec.labelKey} tick={{ fontSize: 12, fill: tickColor }} />
-            <YAxis tick={{ fontSize: 12, fill: tickColor }} tickFormatter={(v) => formatDisplayValue(v)} />
-            <Tooltip formatter={tooltipFormatter} contentStyle={tooltipStyle} />
-            <Line type="monotone" dataKey={spec.valueKey} stroke={accent} strokeWidth={3} dot={{ r: 4 }} />
-          </LineChart>
-        ) : (
-          <PieChart>
-            <Legend wrapperStyle={{ fontSize: 12 }} />
-            <Tooltip formatter={tooltipFormatter} contentStyle={tooltipStyle} />
-            <Pie
-              data={data}
-              dataKey={spec.valueKey}
-              nameKey={spec.labelKey}
-              outerRadius={100}
-              innerRadius={52}
-            >
-              {data.map((_, i) => (
-                <Cell key={i} fill={pieColors[i % pieColors.length]} />
-              ))}
-            </Pie>
-          </PieChart>
-        )}
-      </ResponsiveContainer>
-    </div>
+    <figure className="result-chart" aria-label={`${spec.valueKey} by ${spec.labelKey}, ${spec.type} chart`}>
+      <figcaption className="result-chart-caption"><span>{spec.valueKey}</span><span>by {spec.labelKey}</span></figcaption>
+      <div className="result-chart-canvas">
+        <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+          {spec.type === "bar" ? (
+            <BarChart data={data} margin={margin}>
+              <defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={accent}/><stop offset="100%" stopColor={accent} stopOpacity={.62}/></linearGradient></defs>
+              <CartesianGrid vertical={false} strokeDasharray="3 5" stroke={grid}/>
+              <XAxis dataKey="label" {...axis} tickFormatter={shorten} minTickGap={18}/>
+              <YAxis {...axis} width={52} tickFormatter={v => compact.format(v)}/>
+              <Tooltip {...tooltip}/>
+              <Bar dataKey="value" name={spec.valueKey} fill={`url(#${id})`} radius={[5, 5, 5, 5]} maxBarSize={52} isAnimationActive={motion} animationDuration={520}/>
+            </BarChart>
+          ) : spec.type === "line" ? (
+            <LineChart data={data} margin={margin}>
+              <CartesianGrid vertical={false} strokeDasharray="3 5" stroke={grid}/>
+              <XAxis dataKey="label" {...axis} tickFormatter={shorten} minTickGap={18}/>
+              <YAxis {...axis} width={52} tickFormatter={v => compact.format(v)}/>
+              <Tooltip {...tooltip}/>
+              <Line type="linear" dataKey="value" name={spec.valueKey} stroke={accent} strokeWidth={2.5} dot={data.length <= 20 ? { r: 3, fill: surface, strokeWidth: 2 } : false} activeDot={{ r: 5 }} connectNulls={false} isAnimationActive={motion} animationDuration={520}/>
+            </LineChart>
+          ) : (
+            <PieChart>
+              <Tooltip {...tooltip}/>
+              <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 11, paddingTop: 12 }} formatter={value => <span style={{ color: text }}>{value}</span>}/>
+              <Pie data={data} dataKey="value" nameKey="label" innerRadius="59%" outerRadius="88%" paddingAngle={2} stroke={surface} strokeWidth={2} isAnimationActive={motion} animationDuration={520}>
+                {data.map((_, i) => <Cell key={i} fill={palette[i % palette.length]}/>)}
+                <Label value={compact.format(total)} position="center" fill={foreground} fontSize={22} fontWeight={650}/>
+              </Pie>
+            </PieChart>
+          )}
+        </ResponsiveContainer>
+      </div>
+      <p className="result-chart-note">{data.length.toLocaleString("en-US")} data points{data.some(d => d.value === null) ? " · Missing values omitted" : ""}</p>
+    </figure>
   );
 }

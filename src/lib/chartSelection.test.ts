@@ -74,3 +74,19 @@ describe("chooseChartType", () => {
     expect(chooseChartType(result)).toBeNull();
   });
 });
+
+describe("safe chart rendering", () => {
+  it("does not select a donut for negative, all-zero, missing, or duplicate measurements", () => {
+    for (const rows of [
+      [{ name: "A", value: -4 }, { name: "B", value: 10 }],
+      [{ name: "A", value: 0 }, { name: "B", value: 0 }],
+      [{ name: "A", value: null }, { name: "B", value: 10 }],
+      [{ name: "A", value: 5 }, { name: "A", value: 10 }],
+    ]) expect(chooseChartType({ columns: ["name", "value"], rows })?.type).toBe("bar");
+  });
+  it("checks every row rather than guessing from an initial sample", () => {
+    const rows = Array.from({ length: 20 }, (_, i) => ({ name: "A" + i, value: i as number | string }));
+    rows.push({ name: "B", value: "invalid" });
+    expect(chooseChartType({ columns: ["name", "value"], rows })).toBeNull();
+  });
+});

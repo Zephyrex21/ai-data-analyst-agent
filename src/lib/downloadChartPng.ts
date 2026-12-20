@@ -22,7 +22,7 @@ function getSvgDimensions(svg: SVGSVGElement): { width: number; height: number }
   return { width, height };
 }
 
-export async function downloadSvgAsPng(svg: SVGSVGElement, questionForFilename: string): Promise<void> {
+export async function downloadSvgAsPng(svg: SVGSVGElement, questionForFilename: string, options?: { background?: string; foreground?: string; title?: string; legend?: { label: string; color: string }[] }): Promise<void> {
   const { width, height } = getSvgDimensions(svg);
 
   const clone = svg.cloneNode(true) as SVGSVGElement;
@@ -36,18 +36,31 @@ export async function downloadSvgAsPng(svg: SVGSVGElement, questionForFilename: 
   const image = await loadImage(svgDataUrl);
 
   const canvas = document.createElement("canvas");
-  canvas.width = width * EXPORT_SCALE;
-  canvas.height = height * EXPORT_SCALE;
+  const titleHeight = options?.title ? 48 : 0;
+  const legend = options?.legend ?? [];
+  const legendHeight = legend.length * 24 + (legend.length ? 12 : 0);
+  canvas.width = Math.max(width, 320) * EXPORT_SCALE;
+  canvas.height = (height + titleHeight + legendHeight) * EXPORT_SCALE;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new ChartExportError("Couldn't get a 2D canvas context.");
 
-  // White background regardless of the app's current theme — a downloaded
-  // chart is likely to end up pasted somewhere that assumes an opaque,
-  // light background (a doc, a slide), not layered over something dark.
-  ctx.fillStyle = "#ffffff";
+  ctx.fillStyle = options?.background || "#ffffff";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.scale(EXPORT_SCALE, EXPORT_SCALE);
-  ctx.drawImage(image, 0, 0, width, height);
+  ctx.fillStyle = options?.foreground || "#161925";
+  if (options?.title) {
+    ctx.font = "600 16px sans-serif";
+    ctx.fillText(options.title, 16, 30, canvas.width / EXPORT_SCALE - 32);
+  }
+  ctx.drawImage(image, 0, titleHeight, width, height);
+  ctx.font = "12px sans-serif";
+  legend.forEach((item, i) => {
+    const y = titleHeight + height + 18 + i * 24;
+    ctx.fillStyle = item.color;
+    ctx.fillRect(16, y - 10, 10, 10);
+    ctx.fillStyle = options?.foreground || "#161925";
+    ctx.fillText(item.label, 34, y, canvas.width / EXPORT_SCALE - 50);
+  });
 
   const pngDataUrl = canvas.toDataURL("image/png");
 

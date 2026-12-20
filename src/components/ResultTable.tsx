@@ -1,68 +1,67 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { QueryResult } from "../lib/duckdb";
 import { formatDisplayValue } from "../lib/formatValue";
 import { downloadResultAsCsv } from "../lib/downloadCsv";
+import { WorkspaceIcon } from "./WorkspaceIcon";
+import { chartNumber } from "../lib/chartSelection";
 
-interface ResultTableProps {
-  result: QueryResult;
-  questionForFilename: string;
-}
+const PAGE_SIZE = 25;
 
-const PAGE_SIZE = 50;
-
-export function ResultTable({ result, questionForFilename }: ResultTableProps) {
-  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
-  const visibleRows = result.rows.slice(0, visibleCount);
-  const hasMore = visibleCount < result.rows.length;
-
+export function ResultTable({ result, questionForFilename }: { result: QueryResult; questionForFilename: string }) {
+  const [page, setPage] = useState(0);
+  const [sort, setSort] = useState<{ column: string; direction: "asc" | "desc" } | null>(null);
+  const [exportFailed, setExportFailed] = useState(false);
+  const numericColumns = useMemo(() => new Set(result.columns.filter(col =>
+    result.rows.some(row => chartNumber(row[col]) !== null) &&
+    result.rows.every(row => row[col] == null || chartNumber(row[col]) !== null)
+  )), [result]);
+  const sortedRows = useMemo(() => {
+    if (!sort) return result.rows;
+    const { column, direction } = sort;
+    return [...result.rows].sort((a, b) => {
+      const x = a[column], y = b[column];
+      if (x == null) return y == null ? 0 : 1;
+      if (y == null) return -1;
+      const diff = numericColumns.has(column) ? chartNumber(x)! - chartNumber(y)! : String(x).localeCompare(String(y), "en", { numeric: true });
+      return direction === "asc" ? diff : -diff;
+    });
+  }, [result, sort, numericColumns]);
+  const pages = Math.max(1, Math.ceil(sortedRows.length / PAGE_SIZE));
+  const current = Math.min(page, pages - 1);
+  const start = current * PAGE_SIZE;
+  const visible = sortedRows.slice(start, start + PAGE_SIZE);
+  function changeSort(column: string) {
+    setSort(prev => ({ column, direction: prev?.column === column && prev.direction === "asc" ? "desc" : "asc" }));
+    setPage(0);
+  }
+  function download() {
+    try { downloadResultAsCsv({ ...result, rows: sortedRows }, questionForFilename); setExportFailed(false); }
+    catch { setExportFailed(true); }
+  }
   return (
-    <div className="clay-inset overflow-x-auto p-1">
-      <div className="flex justify-end px-2 pt-2">
-        <button
-          onClick={() => downloadResultAsCsv(result, questionForFilename)}
-          className="text-xs font-medium text-[var(--color-accent)] hover:underline"
-        >
-          Download as CSV
-        </button>
+    <div className="result-table">
+      <div className="result-table-toolbar">
+        <span>{result.rows.length.toLocaleString("en-US")} rows · {result.columns.length} columns</span>
+        <button type="button" className="analysis-action" onClick={download}><WorkspaceIcon name="download" width={14} height={14}/> CSV</button>
       </div>
-      <table className="min-w-full text-sm text-left">
-        <thead className="bg-[var(--color-surface-muted)]">
-          <tr>
-            {result.columns.map((col) => (
-              <th key={col} className="px-4 py-2 whitespace-nowrap font-medium">
-                {col}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {visibleRows.map((row, i) => (
-            <tr key={i} className="border-t border-[var(--color-border)]">
-              {result.columns.map((col) => (
-                <td key={col} className="px-4 py-2 whitespace-nowrap">
-                  {row[col] === null || row[col] === undefined ? (
-                    <span className="text-[var(--color-text-muted)] italic">null</span>
-                  ) : (
-                    formatDisplayValue(row[col])
-                  )}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <div className="flex items-center justify-between gap-3 px-4 py-2 flex-wrap">
-        <p className="text-xs text-[var(--color-text-muted)]">
-          Showing {visibleRows.length.toLocaleString("en-US")} of {result.rows.length.toLocaleString("en-US")} row(s)
-        </p>
-        {hasMore && (
-          <button
-            onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
-            className="text-xs font-medium text-[var(--color-accent)] hover:underline"
-          >
-            Show {Math.min(PAGE_SIZE, result.rows.length - visibleCount)} more
-          </button>
-        )}
+      {exportFailed && <p role="status" className="result-export-status">CSV download failed. Please try again.</p>}
+      <div className="result-table-scroll" tabIndex={0} role="region" aria-label="Query result table">
+        <table className="result-grid">
+          <thead><tr><th scope="col" className="result-row-index">#</th>{result.columns.map(col => (
+            <th key={col} scope="col" aria-sort={sort?.column === col ? (sort.direction === "asc" ? "ascending" : "descending") : "none"} className={numericColumns.has(col) ? "result-number" : ""}>
+              <button type="button" onClick={() => changeSort(col)} title={`Sort by ${col}`}>{col}<span aria-hidden="true" className="result-sort">{sort?.column === col ? sort.direction === "asc" ? "↑" : "↓" : "↕"}</span></button>
+            </th>
+          ))}</tr></thead>
+          <tbody>{visible.map((row, i) => <tr key={start + i}>
+            <td className="result-row-index">{start + i + 1}</td>
+            {result.columns.map(col => <td key={col} className={numericColumns.has(col) ? "result-number" : ""} title={row[col] == null ? "Missing value" : String(row[col])}>{row[col] == null ? <span className="result-null">—</span> : formatDisplayValue(row[col])}</td>)}
+          </tr>)}</tbody>
+        </table>
+        {!visible.length && <p className="result-empty">No rows returned.</p>}
+      </div>
+      <div className="result-table-toolbar result-pagination">
+        <span>{visible.length ? start + 1 : 0}–{start + visible.length} of {sortedRows.length.toLocaleString("en-US")}</span>
+        <div className="flex items-center gap-2"><button type="button" className="analysis-action" aria-label="Previous page" disabled={current === 0} onClick={() => setPage(current - 1)}><WorkspaceIcon name="chevron" className="rotate-180" width={14} height={14}/></button><span>{current + 1} / {pages}</span><button type="button" className="analysis-action" aria-label="Next page" disabled={current + 1 >= pages} onClick={() => setPage(current + 1)}><WorkspaceIcon name="chevron" width={14} height={14}/></button></div>
       </div>
     </div>
   );
