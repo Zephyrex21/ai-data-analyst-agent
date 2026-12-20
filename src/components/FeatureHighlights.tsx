@@ -16,7 +16,7 @@ export function FeatureHighlights() {
   return <div className="landing-bento" onPointerMove={updateSpotlight}>
     <Reveal className="bento-evidence">
       <article className="landing-feature">
-        <div className="feature-heading"><span className="landing-feature-icon"><WorkspaceIcon name="code" width={21} height={21}/></span><h3>Evidence, not estimates.</h3><p>Inspect the generated SQL or Python behind each result in Dev Mode.</p></div>
+        <div className="feature-heading"><span className="landing-feature-icon"><WorkspaceIcon name="code" width={21} height={21}/></span><h3>Inspect the query.</h3><p>Turn on Dev Mode to review the SQL or Python behind each answer.</p></div>
         <div className="feature-code-example">
           <div className="feature-code-header"><span><i/><i/><i/></span><span>Revenue by region · SQL</span></div>
           <pre><code><span>SELECT</span> region, <span>SUM</span>(revenue) <span>AS</span> total<br/><span>FROM</span> data<br/><span>GROUP BY</span> region<br/><span>ORDER BY</span> total <span>DESC</span>;</code></pre>
@@ -26,13 +26,13 @@ export function FeatureHighlights() {
     </Reveal>
     <Reveal className="bento-engines" delayMs={70}>
       <article className="landing-feature">
-        <div className="feature-heading"><span className="landing-feature-icon"><WorkspaceIcon name="cpu" width={21} height={21}/></span><h3>The right engine for the job.</h3><p>SQL for analytical queries. Python for deeper computations and statistical questions.</p></div>
+        <div className="feature-heading"><span className="landing-feature-icon"><WorkspaceIcon name="cpu" width={21} height={21}/></span><h3>Choose the right calculation.</h3><p>SQL for analytical queries. Python for deeper computations and statistical questions.</p></div>
         <div className="feature-engine-visual"><div className="feature-router"><WorkspaceIcon name="spark" width={20} height={20}/> AI router</div><div className="feature-engine-lines" aria-hidden="true"/><div className="feature-engine-pair"><div><span className="engine-sql">SQL</span><strong>DuckDB</strong><small>Aggregation & filtering</small></div><div><span className="engine-python">Py</span><strong>Pyodide</strong><small>Python & statistics</small></div></div></div>
       </article>
     </Reveal>
     <Reveal delayMs={50}>
       <article className="landing-feature landing-feature-small">
-        <span className="landing-feature-icon"><WorkspaceIcon name="refresh" width={21} height={21}/></span><h3>Built to recover.</h3><p>Generated code is checked before execution. Failed attempts can be retried with error feedback.</p>
+        <span className="landing-feature-icon"><WorkspaceIcon name="refresh" width={21} height={21}/></span><h3>Retry failed queries.</h3><p>Generated code is checked before execution. Failed attempts can be retried with error feedback.</p>
         <div className="feature-mini-flow"><span>Validate</span><WorkspaceIcon name="arrow" width={14} height={14}/><span>Execute</span><WorkspaceIcon name="refresh" width={14} height={14}/><span>Retry if needed</span></div>
       </article>
     </Reveal>

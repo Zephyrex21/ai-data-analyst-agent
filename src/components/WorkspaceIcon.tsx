@@ -1,6 +1,7 @@
 import type { SVGProps } from "react";
 
 const paths = {
+  clip: "m20 11-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l9.1-9.1a3.7 3.7 0 0 1 5.3 5.2l-9.2 9.2a1.8 1.8 0 0 1-2.6-2.6l8.5-8.5",
   logo: "M4 19V5m0 14h16M8 15l4-5 4 2 4-7",
   panel: "M4 4h16v16H4zM9 4v16",
   home: "M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6",

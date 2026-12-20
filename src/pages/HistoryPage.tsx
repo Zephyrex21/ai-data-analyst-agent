@@ -26,23 +26,23 @@ function groupByDataset(entries: HistoryEntry[]): Map<string, HistoryEntry[]> {
 export function HistoryPage() {
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
-  const [entries, setEntries] = useState<HistoryEntry[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [history, setHistory] = useState<{ owner: string; entries: HistoryEntry[] } | null>(null);
+  const userId = user?.id;
+  const entries = history && history.owner === userId ? history.entries : [];
+  const loading = !!userId && history?.owner !== userId;
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!user) {
-      setLoading(false);
-      return;
-    }
-    fetchHistory(user.id).then((data) => {
-      setEntries(data);
-      setLoading(false);
+    if (!userId) return;
+    let current = true;
+    fetchHistory(userId).then(data => {
+      if (current) setHistory({ owner: userId, entries: data });
     });
-  }, [user]);
+    return () => { current = false; };
+  }, [userId]);
 
   async function handleDelete(id: string) {
-    setEntries((prev) => prev.filter((e) => e.id !== id));
+    setHistory(prev => prev && { ...prev, entries: prev.entries.filter(e => e.id !== id) });
     await deleteHistoryEntry(id);
   }
 
@@ -53,7 +53,7 @@ export function HistoryPage() {
   const groups = groupByDataset(entries);
 
   return (
-    <div className="min-h-screen flex flex-col items-center px-4 py-4 gap-6">
+    <div className="agent-history min-h-screen flex flex-col items-center px-4 py-4 gap-6">
       <Navbar onNavigate={handleNavigate} variant="tool" />
 
       <div className="w-full max-w-4xl flex flex-col gap-6">

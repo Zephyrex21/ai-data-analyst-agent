@@ -17,3 +17,5 @@ This changelog covers the UI V2 redesign.
 - Phase 10: completely rebuilt compact data-flow hero, restrained headline transitions and balanced responsive typography across the landing page and workspace.
 
 See [README.md](README.md) for current functionality and setup. Historical implementation notes are preserved in [ENGINEERING_JOURNAL.md](ENGINEERING_JOURNAL.md).
+
+- Phase 11: start an analysis from the homepage with a file or the sample dataset. Inspect example SQL, pause the animated ribbons and explore the refreshed workspace in either theme. Added mobile sidebar resizing, queued question feedback and engine retry controls.

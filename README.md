@@ -20,7 +20,7 @@
 
 Upload CSV, Excel or JSON data, ask questions in plain English, and explore the results as charts, tables and statistical summaries. Rather than relying on a language model to invent an answer from a sample, the agent generates analysis code, validates it against the schema and executes it locally in the browser.
 
-The application includes a **bundled sales dataset** (1,440 rows) for a quick demo without creating an account. Its animated homepage preview uses actual precomputed totals from that dataset and does not consume model API quota.
+The application includes a **bundled sales dataset** (1,440 rows) for a quick demo without creating an account. The interactive sample charts and SQL examples use precomputed totals and consume no AI quota. Choose a suggested question to edit it, or attach your own file. Sending a question opens the workspace and runs the normal analysis pipeline, which can use model quota. Opening a dataset with an empty prompt skips the question. The file and draft pass between routes in memory.
 
 ## Highlights
 

@@ -52,7 +52,7 @@ export function FileUpload({ onFileSelected, onSampleSelected, isLoading }: File
           <span className="upload-format-row"><span>CSV</span><span>XLSX</span><span>XLS</span><span>JSON</span><span>Up to 25 MB</span></span>
         </button>
       </div>
-      <button type="button" onClick={handleTrySample} disabled={busy} className="upload-sample"><span className="upload-sample-icon">{isSampleLoading ? <span className="analysis-spinner"/> : <WorkspaceIcon name="table" width={20} height={20}/>}</span><span><strong>{isSampleLoading ? "Loading sample data…" : "Explore sample sales data"}</strong><small>1,440 rows · No file needed</small></span><WorkspaceIcon name="arrow" className="upload-sample-arrow" width={18} height={18}/></button>
+      <button type="button" onClick={handleTrySample} disabled={busy} className="upload-sample"><span className="upload-sample-icon">{isSampleLoading ? <span className="analysis-spinner"/> : <WorkspaceIcon name="table" width={20} height={20}/>}</span><span><strong>{isSampleLoading ? "Loading sample data…" : "Explore sample sales data"}</strong><small>No file needed</small></span><WorkspaceIcon name="arrow" className="upload-sample-arrow" width={18} height={18}/></button>
       {sampleError && <p role="alert" className="workspace-error">{sampleError}</p>}
       {busy && <p className="sr-only" role="status">{isLoading ? "Preparing file" : "Loading sample data"}</p>}
     </div>

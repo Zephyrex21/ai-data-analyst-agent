@@ -42,7 +42,7 @@ export function ArchitectureVisual() {
   }, []);
   const step = STEPS[active];
   return <div className="landing-pipeline" ref={panelRef} data-playing={playing} onMouseEnter={() => { hovered.current = true; }} onMouseLeave={() => { hovered.current = false; }} onFocusCapture={() => { focused.current = true; }} onBlurCapture={e => { if (!e.currentTarget.contains(e.relatedTarget)) focused.current = false; }}>
-    <div className="pipeline-playback"><span>Interactive pipeline walkthrough</span><button type="button" aria-label={playing ? "Pause pipeline walkthrough" : "Play pipeline walkthrough"} onClick={() => setPlaying(p => !p)}><WorkspaceIcon name={playing ? "pause" : "play"} width={17} height={17}/>{playing ? "Pause" : "Play"}</button></div>
+    <div className="pipeline-playback"><span>Analysis workflow</span><button type="button" aria-label={playing ? "Pause pipeline walkthrough" : "Play pipeline walkthrough"} onClick={() => { hovered.current = false; focused.current = false; setPlaying(p => !p); }}><WorkspaceIcon name={playing ? "pause" : "play"} width={17} height={17}/>{playing ? "Pause" : "Play"}</button></div>
     <ol>{STEPS.map((item,i) => <li key={item.label} data-active={active === i} data-passed={active > i} style={{ "--step-delay": `${i*100}ms` } as CSSProperties}>
       <button type="button" className="pipeline-step" aria-pressed={active === i} onClick={() => { setActive(i); setPlaying(false); }}>
         <span className="pipeline-icon"><WorkspaceIcon name={item.icon} width={25} height={25}/></span><span className="pipeline-step-title">{item.label}</span><span className="pipeline-step-detail">{item.detail}</span>
@@ -50,6 +50,6 @@ export function ArchitectureVisual() {
       {i < STEPS.length - 1 && <span className="pipeline-connector" aria-hidden="true"><span/></span>}
     </li>)}</ol>
     <div className="pipeline-detail" key={step.label}><div><span className="pipeline-detail-label">{step.artifact}</span><strong>{step.example}</strong></div><p>{step.explanation}</p></div>
-    <p className="pipeline-note"><WorkspaceIcon name="shield" width={15} height={15}/> Illustrative sample workflow. Local file processing; selected analysis context is shared with AI providers.</p>
+    <p className="pipeline-note"><WorkspaceIcon name="shield" width={15} height={15}/> Files are processed locally. AI providers can receive the question, schema and sample rows.</p>
   </div>;
 }

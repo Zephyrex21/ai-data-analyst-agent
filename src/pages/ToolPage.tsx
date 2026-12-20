@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { takeLaunch } from "../lib/workspaceLaunch";
+import { useEffectEvent, useEffect, useMemo, useRef, useState } from "react";
 import { createEngineFile } from "../lib/engineFile";
 import { useCsvData } from "../hooks/useCsvData";
 import { useDuckDb } from "../hooks/useDuckDb";
@@ -38,7 +39,28 @@ export function ToolPage() {
   const devMode = useDevMode();
   const welcome = useWelcomeSummary(csv.data, duckDb.isTableReady);
 
-  async function loadFile(file: File, isSample: boolean) {
+  useEffect(() => {
+    const wide = window.matchMedia("(min-width: 1024px)");
+    const resize = (event: MediaQueryListEvent) => setSidebarOpen(event.matches);
+    wide.addEventListener?.("change", resize);
+    return () => wide.removeEventListener?.("change", resize);
+  }, []);
+
+  const [launchQuestion, setLaunchQuestion] = useState("");
+  const pendingQuestion = ask.turns.length === 0 ? launchQuestion : "";
+  const startLaunch = useEffectEvent(() => {
+    const launch = takeLaunch();
+    if (launch) void loadFile(launch.file, launch.sample, launch.question);
+  });
+  useEffect(() => { startLaunch(); }, []);
+  const submitLaunch = useEffectEvent(() => {
+    if (!pendingQuestion || !uploadedFile || !csv.data || !duckDb.isTableReady) return;
+    void ask.ask(pendingQuestion);
+  });
+  useEffect(() => { submitLaunch(); }, [duckDb.isTableReady, uploadedFile, csv.data, pendingQuestion]);
+
+  async function loadFile(file: File, isSample: boolean, question = "") {
+    setLaunchQuestion(question);
     setUploadedFile(null);
     setIsSampleData(isSample);
     setView("analysis");
@@ -55,6 +77,7 @@ export function ToolPage() {
   function handleReset() {
     if (ask.isBusy || csv.isLoading || duckDb.isLoadingTable) return;
     if (ask.turns.length && !window.confirm("Replace the dataset and clear this analysis session? Export your conversation first if you want to keep it.")) return;
+    setLaunchQuestion("");
     setUploadedFile(null);
     setIsSampleData(false);
     setView("analysis");
@@ -79,7 +102,10 @@ export function ToolPage() {
 
   function updateLatestVisibility() {
     const list = listRef.current;
-    if (list) setShowLatest(list.scrollHeight - list.clientHeight - list.scrollTop > 180);
+    // Keep the jump control off the chart when the latest turn is already in view.
+    const turns = contentRef.current?.querySelectorAll(".workspace-turn-anchor");
+    const latest = turns?.[turns.length - 1];
+    setShowLatest(Boolean(list && latest && latest.getBoundingClientRect().top >= list.getBoundingClientRect().bottom));
   }
 
   useEffect(() => {
@@ -141,7 +167,7 @@ export function ToolPage() {
   }
 
   return (
-    <div className="workspace-shell workspace-route-enter" data-sidebar={sidebarOpen ? "open" : "closed"}>
+    <div className="workspace-shell workspace-route-enter" data-loaded={Boolean(csv.data)} data-sidebar={sidebarOpen ? "open" : "closed"}>
       <WorkspaceHeader onToggle={() => setSidebarOpen((open) => !open)} sidebarExpanded={sidebarOpen}/>
       <div className="workspace-body">
         {sidebarOpen && <button className="workspace-backdrop" aria-label="Close sidebar" onClick={() => setSidebarOpen(false)}/>}
@@ -166,21 +192,25 @@ export function ToolPage() {
             <div className="workspace-content" ref={contentRef}>
               {!csv.data && (
                 <section className="workspace-welcome hero-enter upload-welcome">
-                  <div className="workspace-welcome-icon"><WorkspaceIcon name="spark" width={32} height={32}/></div>
+                  <img alt="" src="/favicon.svg" width="44" height="44"/>
                   <h1 className="workspace-welcome-heading">Explore your <span>data.</span></h1>
-                  <p className="workspace-welcome-description">Upload a dataset, ask a question and get answers backed by real computation.</p>
+                  <p className="workspace-welcome-description">Choose a file or explore 1,440 sample sales records.</p>
                   <div className="w-full mt-7"><FileUpload onFileSelected={(file) => loadFile(file, false)} onSampleSelected={(file) => loadFile(file, true)} isLoading={csv.isLoading || duckDb.isLoadingTable}/></div>
                 </section>
               )}
               {csv.error && <div role="alert" className="workspace-error">{csv.error}</div>}
-              {duckDb.tableError && <div role="alert" className="workspace-error">DuckDB error: {duckDb.tableError}</div>}
+              {duckDb.tableError && <div role="alert" className="workspace-error">The analysis engine could not load. {duckDb.tableError} {uploadedFile && <button type="button" className="workspace-small-button" onClick={() => void duckDb.loadTable(uploadedFile)}>Retry loading</button>}</div>}
               {csv.data && view === "preview" && <div className="hero-enter"><DataTable data={csv.data} onReset={handleReset} resetDisabled={resetDisabled} expanded/></div>}
               {csv.data && view === "analysis" && csv.data.warnings.length > 0 && (
                 <details className="workspace-warning"><summary>Dataset warnings ({csv.data.warnings.length})</summary><ul className="list-disc pl-5 mt-2 space-y-1">{csv.data.warnings.map((warning, index) => <li key={index}>{warning}</li>)}</ul></details>
               )}
               {csv.data && view === "analysis" && (
                 <>
-                  {ask.turns.length === 0 && <div className="workspace-analysis-welcome hero-enter">
+                  {pendingQuestion && <div className="workspace-analysis-welcome hero-enter" role="status">
+                    <h1 className="workspace-ready-heading [overflow-wrap:anywhere]">{pendingQuestion}</h1>
+                    <p className="workspace-ready-description">{duckDb.tableError ? "Your question is queued. Retry loading to continue." : "Preparing your dataset…"}</p>
+                  </div>}
+                  {!pendingQuestion && ask.turns.length === 0 && <div className="workspace-analysis-welcome hero-enter">
                     <div className="workspace-welcome-icon"><WorkspaceIcon name="spark" width={28} height={28}/></div>
                     <h1 className="workspace-ready-heading">What would you like to discover?</h1>
                     <p className="workspace-ready-description">Ask a question about <span className="font-medium break-all">{csv.data.fileName}</span>.</p>

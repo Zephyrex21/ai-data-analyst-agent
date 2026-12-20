@@ -12,8 +12,9 @@ interface NavbarProps {
 }
 
 const HOME_NAV_LINKS = [
+  { label: "Demo", id: "demo" },
   { label: "Features", id: "features" },
-  { label: "Architecture", id: "architecture" },
+  { label: "How it works", id: "architecture" },
 
 ];
 
@@ -63,15 +64,14 @@ export function Navbar({ onNavigate, variant }: NavbarProps) {
       <nav className={variant === "home" ? "landing-nav" : "clay site-nav flex items-center justify-between gap-2 px-3 sm:px-5 py-2.5"} aria-label="Main navigation">
         <button
           onClick={() => onNavigate("top")}
+          aria-label="AI Data Analyst Agent home"
           className="landing-brand flex items-center gap-2 text-left font-semibold text-xs sm:text-sm text-[var(--color-text)] min-w-0"
         >
-          <span className="shrink-0 flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--color-primary)] text-white">
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 19V5m0 14h16M8 15l4-5 4 2 4-7"/></svg>
-          </span>
+          <img className="agent-mark" alt="" src="/favicon.svg" width="32" height="32"/>
           <span>AI Data Analyst<span className="hidden sm:inline"> Agent</span></span>
         </button>
 
-        <div className="hidden lg:flex items-center gap-5">
+        <div className="nav-links hidden lg:flex items-center gap-5">
           {navLinks.map((link) => (
             <button
               key={link.id}
@@ -99,7 +99,7 @@ export function Navbar({ onNavigate, variant }: NavbarProps) {
             </svg>
           </a>
           <ThemeToggle />
-          {variant === "home" && <button className="landing-nav-cta" onClick={() => onNavigate("tool")}><span>Open app</span><WorkspaceIcon name="arrow" width={15} height={15}/></button>}
+          {variant === "home" && <button aria-label="Open workspace" className="landing-nav-cta" onClick={() => onNavigate("tool")}><span>Open<span className="hidden sm:inline"> workspace</span></span><WorkspaceIcon name="arrow" width={15} height={15}/></button>}
         </div>
       </nav>
     </div>

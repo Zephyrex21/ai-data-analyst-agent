@@ -198,7 +198,7 @@ export function useAskQuestion(csvData: ParsedCsv | null, file: File | null) {
         }
       }
     },
-    [csvData, file, turns, provider, cache]
+    [csvData, file, turns, provider, cache, user]
   );
 
   const ask = useCallback(
@@ -304,7 +304,7 @@ export function useAskQuestion(csvData: ParsedCsv | null, file: File | null) {
 
       await executeTurn(newTurn, true, null);
     },
-    [csvData, file, isBusy, turns, cooldownUntil, provider, cache, executeTurn]
+    [csvData, file, isBusy, turns, cooldownUntil, provider, cache, executeTurn, user]
   );
 
   // Regenerate: replaces the existing card's contents in place with a fresh

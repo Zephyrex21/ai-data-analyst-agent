@@ -32,8 +32,16 @@ export function TerminalDemo({ onViewChange }: { onViewChange?: (index: number) 
   useEffect(() => {
     const el = stageRef.current;
     if (!el || typeof IntersectionObserver === "undefined") return;
-    const observer = new IntersectionObserver(([entry]) => { visible.current = entry.isIntersecting; el.dataset.inview = String(entry.isIntersecting); });
-    observer.observe(el);
+    const shown = new Set<Element>();
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) shown.add(entry.target);
+        else shown.delete(entry.target);
+      }
+      visible.current = shown.size > 0;
+    });
+    observer.observe(el.closest("main")?.querySelector(".agent-hero") ?? el);
+    if (el.closest("main")) observer.observe(el);
     return () => observer.disconnect();
   }, []);
   useEffect(() => {
@@ -52,19 +60,32 @@ export function TerminalDemo({ onViewChange }: { onViewChange?: (index: number) 
   }, []);
   useEffect(() => { onViewChange?.(index); }, [index, onViewChange]);
   const view = DEMO_VIEWS[index];
+  const dimension = view.id === "trend" ? "DATE_TRUNC('week', date)" : view.id;
+  const sql = `SELECT ${dimension},
+       ROUND(SUM(revenue), 2) AS total
+FROM data
+GROUP BY 1
+ORDER BY ${view.id === "trend" ? "1" : "total DESC"};`;
 
   return (
     <div className="hero-demo-stage hero-prism" ref={stageRef} data-playing={playing} onMouseEnter={() => { pausedByPointer.current = true; }} onMouseLeave={() => { pausedByPointer.current = false; }} onFocusCapture={() => { pausedByFocus.current = true; }} onBlurCapture={e => { if (!e.currentTarget.contains(e.relatedTarget)) pausedByFocus.current = false; }}>
-      <div className="prism-aura" aria-hidden="true"/>
-      <div className="prism-surface">
-        <div className="prism-source-row">
-          <div className="prism-source"><span className="prism-node-icon"><WorkspaceIcon name="file" width={17} height={17}/></span><span><strong>sales.csv</strong><small>{DEMO_ROWS.toLocaleString("en-US")} rows</small></span></div>
-          <div className="prism-connection" aria-hidden="true"><span/></div>
-          <div className="prism-source prism-engine"><span className="prism-node-icon"><WorkspaceIcon name="cpu" width={17} height={17}/></span><span><strong>SQL</strong><small>DuckDB</small></span></div>
+      <div className="example-bar">
+        <div><WorkspaceIcon name="table" width={17}/> Sample analysis <span> / </span><small>{DEMO_ROWS.toLocaleString("en-US")} sales records</small></div>
+        <div className="prism-controls" role="group" aria-label="Sample analysis views">
+          {DEMO_VIEWS.map((item,i) => <button type="button" key={item.id} aria-pressed={index === i} onClick={() => { setIndex(i); setPlaying(false); }}>{item.title}</button>)}
+          <button type="button" className="prism-play" aria-label={playing ? "Pause automatic demo" : "Play automatic demo"} title={playing ? "Pause charts and headline" : "Play charts and headline"} onClick={() => { pausedByFocus.current = false; pausedByPointer.current = false; setPlaying(p => !p); }}><WorkspaceIcon name={playing ? "pause" : "play"} width={15} height={15}/></button>
         </div>
-        <div className="prism-beam" aria-hidden="true"><i/></div>
+      </div>
+      <div className="example-body">
+        <div className="example-question" key={view.id}>
+          <h2>{view.question}</h2>
+          <p>{view.id === "region" ? "North leads all four regions, followed by West and South." : view.id === "product" ? "Widget C generated the most revenue, followed by Widget A." : "Weekly revenue peaked in the week of October 6. The first and last weeks are partial."}</p>
+          <details onToggle={e => { if (e.currentTarget.open) setPlaying(false); }}>
+            <summary><WorkspaceIcon name="code" width={16}/> View sample SQL <WorkspaceIcon name="chevron" width={14}/></summary>
+            <pre>{sql}</pre>
+          </details>
+        </div>
         <div className="prism-card">
-          <div className="prism-card-header"><span><WorkspaceIcon name="spark" width={15} height={15}/> {view.question}</span><span className="prism-preview-label">Sample</span></div>
           <div className="prism-result" key={view.id}>
             <div className="prism-metric"><span>{view.caption}</span><strong>{amount.format(view.metric)}</strong></div>
             {view.id === "trend" ? <TrendChart/> : <div className="prism-chart" role="img" aria-label={`Revenue ${view.title.toLowerCase()}`}>
@@ -76,11 +97,6 @@ export function TerminalDemo({ onViewChange }: { onViewChange?: (index: number) 
               </div>)}
             </div>}
           </div>
-          <div className="prism-card-footer"><span><WorkspaceIcon name="check" width={14} height={14}/> From bundled dataset</span><span>Revenue analysis</span></div>
-        </div>
-        <div className="prism-controls" role="group" aria-label="Sample analysis views">
-          {DEMO_VIEWS.map((item,i) => <button type="button" key={item.id} aria-pressed={index === i} onClick={() => { setIndex(i); setPlaying(false); }}>{item.title}</button>)}
-          <button type="button" className="prism-play" aria-label={playing ? "Pause automatic demo" : "Play automatic demo"} title={playing ? "Pause charts and headline" : "Play charts and headline"} onClick={() => setPlaying(p => !p)}><WorkspaceIcon name={playing ? "pause" : "play"} width={15} height={15}/></button>
         </div>
       </div>
     </div>
