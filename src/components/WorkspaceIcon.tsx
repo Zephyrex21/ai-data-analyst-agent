@@ -24,6 +24,10 @@ const paths = {
   refresh: "M20 11a8 8 0 1 0-3 7m3-13v6h-6",
   cpu: "M7 7h10v10H7zM9 3v4m6-4v4M9 17v4m6-4v4M3 9h4m-4 6h4m10-6h4m-4 6h4",
   warning: "M12 3 2 20h20L12 3zm0 6v5m0 3v.1",
+  pause: "M9 5v14M15 5v14",
+  play: "M8 5l12 7-12 7z",
+  shield: "M12 3l8 4v5c0 4-4 7-8 9-4-2-8-5-8-9V7l8-4zm-3 9 2 2 4-4",
+  layers: "m12 3 10 5-10 5L2 8l10-5zm-10 9 10 5 10-5M2 16l10 5 10-5",
   search: "M10 4a6 6 0 1 0 0 12 6 6 0 0 0 0-12zm5 11 5 5",
 } as const;
 

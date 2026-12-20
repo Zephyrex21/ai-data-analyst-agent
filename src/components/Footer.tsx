@@ -1,3 +1,5 @@
+import { WorkspaceIcon } from "./WorkspaceIcon";
+
 const GITHUB_URL = "https://github.com/Zephyrex21/ai-data-analyst-agent";
 
 interface FooterProps {
@@ -6,7 +8,7 @@ interface FooterProps {
 
 export function Footer({ onBackToTop }: FooterProps) {
   return (
-    <footer className="w-full max-w-6xl flex flex-col items-center gap-4 py-10 text-center">
+    <footer className="landing-footer w-full max-w-6xl flex flex-col items-center gap-4 py-10 text-center">
       <p className="text-sm text-[var(--color-text-muted)]">
         Built by{" "}
         <a
@@ -15,9 +17,9 @@ export function Footer({ onBackToTop }: FooterProps) {
           rel="noopener noreferrer"
           className="font-medium text-[var(--color-accent)] hover:underline"
         >
-          Saurabh
+          Saurabh Raj Shekhar
         </a>{" "}
-        — zero-cost, client-side, self-correcting.
+        · Open source
       </p>
       <div className="flex items-center gap-4">
         <a
@@ -33,7 +35,7 @@ export function Footer({ onBackToTop }: FooterProps) {
           onClick={onBackToTop}
           className="text-sm text-[var(--color-text-muted)] hover:text-[var(--color-accent)] transition-colors"
         >
-          Back to top ↑
+          Back to top <WorkspaceIcon name="send" width={13} height={13} className="inline-block align-middle"/>
         </button>
       </div>
       <p className="text-xs text-[var(--color-text-muted)]">

@@ -3,39 +3,41 @@ import { ArchitectureVisual } from "./ArchitectureVisual";
 import { TechStackBadges } from "./TechStackBadges";
 import { TerminalDemo } from "./TerminalDemo";
 import { Reveal } from "./Reveal";
+import { WorkspaceIcon } from "./WorkspaceIcon";
 
 interface LandingProps { onTryDemo: () => void; }
 
 export function Landing({ onTryDemo }: LandingProps) {
   return (
-    <main className="w-full max-w-6xl flex flex-col gap-20 sm:gap-24 pb-8">
-      <section className="hero-stage grid lg:grid-cols-[1fr_1fr] items-center gap-10 lg:gap-14 py-12 sm:py-16 lg:py-24">
-        <div className="hero-enter min-w-0">
-          <div className="flex items-center gap-2 text-xs font-semibold text-[var(--color-accent)] mb-5"><span className="h-2 w-2 rounded-full bg-[var(--color-accent)]"/> AI-powered data analysis</div>
-          <h1 className="text-[clamp(2.75rem,5.3vw,4.7rem)] leading-[1.04] tracking-[-0.055em] font-semibold">Your data.<br/>Real answers.<br/><span className="text-[var(--color-accent)]">Zero guesswork.</span></h1>
-          <p className="mt-5 text-base sm:text-lg leading-relaxed text-[var(--color-text-muted)] max-w-lg">Ask questions in plain English and get results backed by executed SQL, Python, and computed statistics.</p>
-          <div className="mt-7 flex flex-wrap items-center gap-3">
-            <button onClick={onTryDemo} className="clay clay-pressable clay-solid-accent px-5 py-3 text-sm font-semibold flex items-center gap-3">Launch workspace <span aria-hidden="true">→</span></button>
-            <a href="https://github.com/Zephyrex21/ai-data-analyst-agent" className="clay clay-pressable px-5 py-3 text-sm font-medium" target="_blank" rel="noreferrer">View source</a>
+    <main className="landing-main">
+      <section className="flagship-hero">
+        <div className="flagship-hero-copy hero-enter">
+          <div className="hero-kicker"><span className="hero-kicker-icon"><WorkspaceIcon name="spark" width={14} height={14}/></span> AI-powered data analysis</div>
+          <h1>Ask your data.<br/> <span className="hero-gradient-text">See the proof.</span></h1>
+          <p className="hero-description">Turn a spreadsheet into a conversation. Get charts, statistics and answers backed by real SQL and Python execution — not AI guesswork.</p>
+          <div className="hero-actions">
+            <button onClick={onTryDemo} className="landing-primary">Launch workspace <WorkspaceIcon name="arrow" width={19} height={19}/></button>
+            <a href="#architecture" className="landing-secondary">How it works <WorkspaceIcon name="chevron" width={15} height={15}/></a>
           </div>
-          <p className="mt-4 text-xs text-[var(--color-text-muted)]">CSV, Excel and JSON · Try sample data without signing in</p>
+          <div className="hero-support"><span><WorkspaceIcon name="check" width={14} height={14}/> No sign-in required</span><span><WorkspaceIcon name="file" width={14} height={14}/> CSV, Excel, JSON</span></div>
         </div>
-        <div className="hero-enter min-w-0" style={{ animationDelay: "140ms" }}><TerminalDemo/></div>
+        <div className="flagship-hero-visual hero-enter" style={{ animationDelay: "120ms" }}><TerminalDemo/></div>
       </section>
-      <section id="features" className="scroll-mt-28 flex flex-col gap-6">
-        <div><h2 className="text-3xl sm:text-4xl font-semibold tracking-tight">Built for questions, not guesswork.</h2><p className="mt-2 text-[var(--color-text-muted)]">From natural language to results you can inspect.</p></div>
-        <FeatureHighlights />
+      <Reveal className="landing-capabilities">
+        <div><WorkspaceIcon name="cpu" width={21} height={21}/><span><strong>2 execution engines</strong><small>DuckDB & Python</small></span></div>
+        <div><WorkspaceIcon name="layers" width={21} height={21}/><span><strong>5 AI providers</strong><small>With automatic failover</small></span></div>
+        <div><WorkspaceIcon name="shield" width={21} height={21}/><span><strong>Local computation</strong><small>Browser-based execution</small></span></div>
+      </Reveal>
+      <section id="features" className="landing-section">
+        <Reveal><div className="landing-section-heading"><div><h2>Intelligence you can<br className="hidden sm:block"/> actually inspect.</h2></div><p>Go beyond ordinary AI chat. Explore the results, inspect generated queries and follow the evidence behind each answer.</p></div></Reveal>
+        <FeatureHighlights/>
       </section>
-      <section id="architecture" className="scroll-mt-28 flex flex-col gap-6">
-        <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight">From question to evidence.</h2>
-        <Reveal><ArchitectureVisual /></Reveal>
+      <section id="architecture" className="landing-section">
+        <Reveal><div className="landing-section-heading"><h2>From a question<br className="hidden sm:block"/> to a real answer.</h2><p>A self-correcting analysis pipeline runs the computation and returns results from your data.</p></div></Reveal>
+        <Reveal><ArchitectureVisual/></Reveal>
       </section>
-      <section className="flex flex-col gap-5"><h2 className="text-2xl font-semibold tracking-tight">Built with</h2><Reveal><TechStackBadges /></Reveal></section>
-      <section className="clay text-center p-8 sm:p-12">
-        <h2 className="text-3xl font-semibold tracking-tight">Ready to explore your data?</h2>
-        <p className="mt-2 text-[var(--color-text-muted)]">Start with a file of your own or the included sales dataset.</p>
-        <button onClick={onTryDemo} className="clay clay-pressable clay-solid-accent mt-5 px-6 py-3 text-sm font-semibold">Start analyzing →</button>
-      </section>
+      <section className="landing-tech"><Reveal><TechStackBadges/></Reveal></section>
+      <Reveal><section className="landing-cta"><div className="landing-cta-glow" aria-hidden="true"/><div className="landing-cta-content"><WorkspaceIcon name="logo" width={33} height={33}/><h2>Your next insight starts<br className="hidden sm:block"/> with a question.</h2><p>Bring your own dataset or explore the included sales data.</p><button onClick={onTryDemo} className="landing-primary">Start analyzing <WorkspaceIcon name="arrow" width={19} height={19}/></button></div></section></Reveal>
     </main>
   );
 }
