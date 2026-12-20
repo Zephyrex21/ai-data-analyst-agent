@@ -20,10 +20,12 @@ export function useCsvData() {
     try {
       const parsed = await parseDataFile(file);
       setState({ data: parsed, isLoading: false, error: null });
+      return parsed;
     } catch (err) {
       const message =
         err instanceof Error ? err.message : "Something went wrong reading that file.";
       setState({ data: null, isLoading: false, error: message });
+      return null;
     }
   }, []);
 

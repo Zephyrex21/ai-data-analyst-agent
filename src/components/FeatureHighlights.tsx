@@ -1,26 +1,36 @@
 import { Reveal } from "./Reveal";
-
-const HIGHLIGHTS = [
-  { title: "Executed, not guessed", description: "Validated SQL and Python run against your dataset instead of relying on a model to estimate results.", path: "M5 12l4 4L19 6" },
-  { title: "Dual execution engine", description: "DuckDB handles analytical queries while Python and pandas support deeper statistical questions.", path: "M4 6h16v12H4z M8 10l3 2-3 2m5 0h3" },
-  { title: "Self-correcting queries", description: "When generated code fails validation or execution, the system can use the error to retry.", path: "M20 11a8 8 0 10-2 6m2-10v5h-5" },
-  { title: "Browser-based computation", description: "Uploaded files are parsed and queried locally. Selected schema and result context may be sent to the AI provider.", path: "M12 3l8 4v5c0 4-4 7-8 9-4-2-8-5-8-9V7l8-4z M9 12l2 2 4-4" },
-];
+import { WorkspaceIcon } from "./WorkspaceIcon";
+import { DEMO_REGIONS } from "../lib/landingDemo";
 
 export function FeatureHighlights() {
-  return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 w-full">
-      {HIGHLIGHTS.map((h, i) => (
-        <Reveal key={h.title} delayMs={i * 70} className="h-full">
-          <article className="clay feature-card p-5">
-            <div className="w-10 h-10 rounded-lg bg-[var(--color-accent-soft)] text-[var(--color-accent)] flex items-center justify-center mb-5">
-              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={h.path}/></svg>
-            </div>
-            <h3 className="font-semibold tracking-tight">{h.title}</h3>
-            <p className="mt-2 text-sm leading-relaxed text-[var(--color-text-muted)]">{h.description}</p>
-          </article>
-        </Reveal>
-      ))}
-    </div>
-  );
+  return <div className="landing-bento">
+    <Reveal className="bento-evidence">
+      <article className="landing-feature">
+        <div className="feature-heading"><span className="landing-feature-icon"><WorkspaceIcon name="code" width={21} height={21}/></span><h3>Evidence, not estimates.</h3><p>Inspect the generated SQL or Python behind each result in Dev Mode.</p></div>
+        <div className="feature-code-example">
+          <div className="feature-code-header"><span><i/><i/><i/></span><span>Revenue by region · SQL</span></div>
+          <pre><code><span>SELECT</span> region, <span>SUM</span>(revenue) <span>AS</span> total<br/><span>FROM</span> data<br/><span>GROUP BY</span> region<br/><span>ORDER BY</span> total <span>DESC</span>;</code></pre>
+          <div className="feature-code-output"><div className="feature-code-output-head"><WorkspaceIcon name="table" width={14} height={14}/> Sample query result</div>{DEMO_REGIONS.slice(0,2).map(r => <div className="feature-code-row" key={r.label}><span>{r.label}</span><strong>{r.value.toLocaleString("en-US", {minimumFractionDigits:2})}</strong></div>)}</div>
+        </div>
+      </article>
+    </Reveal>
+    <Reveal className="bento-engines" delayMs={70}>
+      <article className="landing-feature">
+        <div className="feature-heading"><span className="landing-feature-icon"><WorkspaceIcon name="cpu" width={21} height={21}/></span><h3>The right engine for the job.</h3><p>SQL for analytical queries. Python for deeper computations and statistical questions.</p></div>
+        <div className="feature-engine-visual"><div className="feature-router"><WorkspaceIcon name="spark" width={20} height={20}/> AI router</div><div className="feature-engine-lines" aria-hidden="true"/><div className="feature-engine-pair"><div><span className="engine-sql">SQL</span><strong>DuckDB</strong><small>Aggregation & filtering</small></div><div><span className="engine-python">Py</span><strong>Pyodide</strong><small>Python & statistics</small></div></div></div>
+      </article>
+    </Reveal>
+    <Reveal delayMs={50}>
+      <article className="landing-feature landing-feature-small">
+        <span className="landing-feature-icon"><WorkspaceIcon name="refresh" width={21} height={21}/></span><h3>Built to recover.</h3><p>Generated code is checked before execution. Failed attempts can be retried with error feedback.</p>
+        <div className="feature-mini-flow"><span>Validate</span><WorkspaceIcon name="arrow" width={14} height={14}/><span>Execute</span><WorkspaceIcon name="refresh" width={14} height={14}/><span>Retry if needed</span></div>
+      </article>
+    </Reveal>
+    <Reveal delayMs={110}>
+      <article className="landing-feature landing-feature-small">
+        <span className="landing-feature-icon"><WorkspaceIcon name="shield" width={21} height={21}/></span><h3>Computation stays local.</h3><p>Files are parsed and queried in your browser. Selected schema and analytical context may be sent to AI providers.</p>
+        <div className="feature-mini-flow"><span><WorkspaceIcon name="file" width={13} height={13}/> Your file</span><WorkspaceIcon name="arrow" width={14} height={14}/><span><WorkspaceIcon name="cpu" width={13} height={13}/> Browser engine</span></div>
+      </article>
+    </Reveal>
+  </div>;
 }

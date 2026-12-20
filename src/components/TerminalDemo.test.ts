@@ -1,0 +1,71 @@
+import { act, createElement } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Landing } from "./Landing";
+import { TerminalDemo } from "./TerminalDemo";
+
+describe("flagship homepage hero", () => {
+  let root: Root, host: HTMLDivElement;
+  beforeEach(() => {
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    vi.stubGlobal("matchMedia", vi.fn(() => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() })));
+    vi.useFakeTimers();
+    host = document.createElement("div");
+    document.body.append(host);
+    root = createRoot(host);
+  });
+  afterEach(() => { act(() => root.unmount()); host.remove(); vi.useRealTimers(); vi.unstubAllGlobals(); });
+  const render = () => act(() => root.render(createElement(TerminalDemo)));
+  function click(label: string) {
+    const button = Array.from(host.querySelectorAll("button")).find(b => b.textContent?.trim() === label || b.getAttribute("aria-label") === label);
+    expect(button).toBeDefined();
+    act(() => button!.click());
+  }
+  it("switches from sample regional revenue to product and weekly trend views", () => {
+    render();
+    expect(host.textContent).toContain("361,540.22");
+    click("By product");
+    expect(host.textContent).toContain("527,752.65");
+    expect(host.querySelector('[aria-pressed="true"]')?.textContent).toBe("By product");
+    click("Over time");
+    expect(host.textContent).toContain("1,176,456.37");
+    expect(host.querySelector(".hero-trend-svg")).not.toBeNull();
+    expect(host.textContent).toContain("first and last weeks are partial");
+  });
+  it("manual selection stops autoplay and play/pause controls are available", () => {
+    render();
+    expect(host.querySelector('[aria-label="Pause automatic demo"]')).not.toBeNull();
+    click("By product");
+    expect(host.querySelector('[aria-label="Play automatic demo"]')).not.toBeNull();
+    act(() => vi.advanceTimersByTime(21000));
+    expect(host.querySelector('[aria-pressed="true"]')?.textContent).toBe("By product");
+    click("Play automatic demo");
+    expect(host.querySelector('[aria-label="Pause automatic demo"]')).not.toBeNull();
+    click("Pause automatic demo");
+    expect(host.querySelector('[aria-label="Play automatic demo"]')).not.toBeNull();
+  });
+  it("keeps the homepage headline synchronized with the selected demo", () => {
+    act(() => root.render(createElement(Landing, {onTryDemo: vi.fn()})));
+    expect(host.querySelector(".hero-headline-phrase.is-active")?.textContent).toBe("See the proof.");
+    click("By product");
+    expect(host.querySelector(".hero-headline-phrase.is-active")?.textContent).toBe("Find answers.");
+    click("Over time");
+    expect(host.querySelector(".hero-headline-phrase.is-active")?.textContent).toBe("Find the signal.");
+  });
+  it("starts paused when reduced motion is preferred", () => {
+    vi.stubGlobal("matchMedia", vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })));
+    render();
+    expect(host.querySelector('[aria-label="Play automatic demo"]')).not.toBeNull();
+    expect(host.querySelector(".hero-demo-stage")?.getAttribute("data-playing")).toBe("false");
+  });
+  it("rotates automatically when the demo is visible", () => {
+    const spy = vi.spyOn(document, "hidden", "get").mockReturnValue(false);
+    try {
+      render();
+      act(() => vi.advanceTimersByTime(7000));
+      expect(host.querySelector('[aria-pressed="true"]')?.textContent).toBe("Over time");
+      act(() => vi.advanceTimersByTime(7000));
+      expect(host.querySelector('[aria-pressed="true"]')?.textContent).toBe("By product");
+    } finally { spy.mockRestore(); }
+  });
+});

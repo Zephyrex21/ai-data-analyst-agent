@@ -40,12 +40,13 @@ async function getDb(): Promise<AsyncDuckDB> {
     const worker = new Worker(workerUrl);
     const logger = new duckdb.ConsoleLogger(duckdb.LogLevel.WARNING);
     const db = new duckdb.AsyncDuckDB(logger, worker);
-    await db.instantiate(bundle.mainModule, bundle.pthreadWorker);
-    URL.revokeObjectURL(workerUrl);
+    try { await db.instantiate(bundle.mainModule, bundle.pthreadWorker); }
+    catch (error) { worker.terminate(); throw error; }
+    finally { URL.revokeObjectURL(workerUrl); }
 
     dbSingleton = db;
     return db;
-  })();
+  })().catch(error => { dbInitPromise = null; throw error; });
 
   return dbInitPromise;
 }

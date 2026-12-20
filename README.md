@@ -1,131 +1,206 @@
+<div align="center">
+
+<img src="public/og-image.png" alt="AI Data Analyst Agent — ask your data and see the proof" width="100%" />
+
 # AI Data Analyst Agent
 
-[![CI](https://github.com/Zephyrex21/ai-data-analyst-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/Zephyrex21/ai-data-analyst-agent/actions/workflows/ci.yml)
-![tests](https://img.shields.io/badge/tests-208%20passing-brightgreen)
-![zero server cost](https://img.shields.io/badge/server%20cost-%240-blue)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
+**Natural-language analytics, backed by real computation.**
 
-> Badge repo path assumes `Zephyrex21/ai-data-analyst-agent` — update if the actual GitHub repo name differs.
+[Live application](https://ai-data-analyst-agent-one.vercel.app/) · [Architecture](#architecture) · [Local development](#local-development) · [Testing](#testing)
 
-Upload a CSV, ask questions about it in plain English, get a real, verified, executed answer back — not a guess. **[Try it live →](https://ai-data-analyst-agent-one.vercel.app/)** (loads a sample dataset with one click, no upload required).
+![React](https://img.shields.io/badge/React-19-087ea4)
+![TypeScript](https://img.shields.io/badge/TypeScript-6-3178c6)
+![DuckDB](https://img.shields.io/badge/DuckDB-WASM-ffe65b)
+![Python](https://img.shields.io/badge/Python-Pyodide-3776ab)
+[![License: MIT](https://img.shields.io/badge/License-MIT-22a06b)](LICENSE)
 
-**Data privacy:** the full uploaded file is processed locally in the browser using DuckDB and Python. AI requests may contain the question, column names and types, a small sample of rows, previous query results and/or computed summaries, depending on the analysis. Avoid uploading sensitive data unless you are comfortable sharing that context with the configured model providers.
+</div>
 
-## The problem this solves
+## Overview
 
-Most "AI + your data" demos are LLM chat wrappers: the model reads a sample of your rows and generates plausible-sounding prose. It's confident, and it's frequently wrong — there's no execution, no verification, nothing stopping it from inventing a number that looks right.
+Upload CSV, Excel or JSON data, ask questions in plain English, and explore the results as charts, tables and statistical summaries. Rather than relying on a language model to invent an answer from a sample, the agent generates analysis code, validates it against the schema and executes it locally in the browser.
 
-This project takes a different approach: the LLM never gets to just answer directly. For anything computable, it writes **SQL or Python**, that code gets **validated** against the real schema and a safety layer, then it's **actually executed** against the real data, and the real result is what gets shown. If the code is unsafe, hallucinates a column, or fails to run, the system **retries with the error fed back to the model** — up to 3 attempts — before giving up honestly. For genuinely open-ended questions ("summarize this dataset," "what stands out") there's an **insights engine** that runs a single batched DuckDB query for every column's real min/max/avg/stddev plus pairwise correlations between numeric columns (scoped to just the columns the question actually names, when it names any), then has the model narrate *only* those real numbers — structurally unable to invent a figure, same guarantee as SQL/Python, just phrased in prose. For questions about the dataset's *structure* rather than its values ("what columns do you have," "what can I ask you") there's a fourth **meta engine** that needs no LLM call at all — it's answered directly, instantly, and for free from schema facts already known client-side, with a cheap local heuristic to lead with the column list vs. the capability rundown depending on which the question actually seems to want, plus a real example row for concreteness. And if a question isn't about the dataset at all, the router says so honestly instead of chatting — that decline is deliberately worded differently from "this metric doesn't exist," so the two failure modes never look the same. Every answer shows a badge for which engine and which model provider produced it, and toggling **Dev Mode** reveals the exact generated code behind any SQL/Python answer.
+The application includes a **bundled sales dataset** (1,440 rows) for a quick demo without creating an account. Its animated homepage preview uses actual precomputed totals from that dataset and does not consume model API quota.
+
+## Highlights
+
+| Capability | Implementation |
+|---|---|
+| Natural-language analysis | SQL, Python, computed insights and local schema answers |
+| Self-correcting execution | Up to three attempts with validation and execution feedback |
+| Provider resilience | Groq, Gemini, Mistral, Cerebras and Cohere; preferred provider then configured fallbacks |
+| Interactive workspace | Dataset/schema sidebar, data preview, persistent question composer and conversation navigation |
+| Visualizations | Adaptive bar, line, donut and scalar results; manual chart switching, sortable tables and pagination |
+| Transparency | Per-answer engine/provider attribution and opt-in Dev Mode showing generated code |
+| Data formats | CSV, XLSX, XLS and flat JSON objects; shared normalized execution input |
+| Exports | Full-precision result CSV, chart PNG and conversation Markdown |
+| Performance | Worker-based computation, lazy workspace/history routes, lazy chart and Excel dependencies |
+| Design | Responsive light/dark interface, animated sample dashboard, controlled motion and keyboard-accessible controls |
+
+## Try the application
+
+1. Open the [live application](https://ai-data-analyst-agent-one.vercel.app/).
+2. Launch the workspace and upload a file (up to 25 MB), or select the bundled sales dataset.
+3. Ask a question such as **Which region generated the most revenue?**
+4. Explore the result by switching its visualization or viewing the underlying table.
+5. Enable Dev Mode to inspect the generated SQL or Python.
+
+More demonstration ideas: [demo-script.md](demo-script.md).
 
 ## Architecture
 
 ```mermaid
 flowchart TD
-    U["CSV Upload<br/>(browser only)"] --> P["Parse + type-infer<br/>(papaparse)"]
-    P --> D["DuckDB-WASM<br/>(in-browser SQL engine)"]
-
-    Q["Question<br/>(plain English)"] --> E["Edge Function<br/>/api/generate-query"]
-    E --> G["Preferred provider, then automatic<br/>fallback through up to 4 more<br/>(Groq → Gemini → Mistral → Cerebras → Cohere)"]
-    G -->|"SQL, Python, insights, or meta"| V{"Validator"}
-
-    V -->|"SQL"| D
-    V -->|"Python"| PY["Pyodide + pandas<br/>(Web Worker)"]
-    V -->|"insights"| STAT["Real stat queries via DuckDB<br/>(min/max/avg/stddev/top-values)"]
-    V -->|"meta"| META["Templated schema answer<br/>(no LLM call — instant, free)"]
-    V -->|"rejected"| R["Retry with error context<br/>(max 3 attempts)"]
-    R --> E
-
-    STAT --> NAR["Edge Function<br/>/api/generate-insights"]
-    NAR --> G2["Same 5-provider fallback chain<br/>(narrates ONLY the real stats)"]
-    G2 --> NARR["Narrative"]
-
-    D --> RES["Result"]
-    PY --> RES
-    RES --> C["Chart / table / big number"]
-    NARR --> C
-    META --> C
+    FILE["CSV / Excel / JSON"] --> PARSE["Client-side parsing + schema"]
+    PARSE --> NORMAL["Normalized tabular execution input"]
+    NORMAL --> DUCK["DuckDB-WASM"]
+    NORMAL --> PY["Pyodide / pandas worker"]
+    QUESTION["Natural-language question"] --> CACHE{"Local cache / display tweak?"}
+    CACHE -->|Hit| RESULT["Interactive result"]
+    CACHE -->|Miss| API["Vercel query API"]
+    PARSE -->|Selected context| API
+    API --> PROVIDERS["Preferred LLM + configured fallback chain"]
+    PROVIDERS --> ROUTE{"Engine routing"}
+    ROUTE -->|SQL| VALIDATE["Validate generated code"]
+    ROUTE -->|Python| VALIDATE
+    VALIDATE -->|SQL| DUCK
+    VALIDATE -->|Python| PY
+    VALIDATE -->|Rejected| RETRY["Retry with error context"]
+    DUCK -->|Error| RETRY
+    PY -->|Error| RETRY
+    RETRY --> API
+    DUCK -->|Result| RESULT
+    PY -->|Result| RESULT
+    ROUTE -->|Insights| STATS["Computed DuckDB statistics"]
+    DUCK --> STATS
+    STATS --> INSIGHT["Insights narration API"]
+    INSIGHT --> RESULT
+    ROUTE -->|Meta| META["Local schema answer"]
+    META --> RESULT
+    RESULT --> EXPORT["Chart / table / metric / export"]
 ```
 
-Everything except the LLM calls runs **entirely in your browser** — DuckDB-WASM for SQL and for the insights engine's stat queries, Pyodide (in a Web Worker, so it never freezes the UI) for statistical Python. The only server-side code is two small serverless functions that proxy whichever model provider is selected, so no API key ever reaches the client. The insights engine specifically never lets the model invent a number — it only ever narrates figures a real DuckDB query already computed.
+### Execution engines
 
-## Screenshots
+- **SQL** — DuckDB-WASM executes analytical queries against the in-browser table.
+- **Python** — Pyodide and pandas run statistical computation in a Web Worker.
+- **Insights** — computes real statistics and passes them to a model for narration.
+- **Meta** — answers schema and capability questions from local dataset metadata.
 
-| | |
+Code validation and retries improve reliability, but neither the heuristic validators nor generated narratives guarantee absolute correctness. Inspect the result and generated query when the answer matters.
+
+### Data and privacy
+
+The uploaded file is parsed and queried locally. AI requests can include questions, column names/types, sampled rows, previous result summaries or computed statistics. If optional Supabase authentication is enabled and you sign in, completed question history, code and result summaries may also be saved. Do not submit sensitive data unless you are comfortable with that processing.
+
+## Technology stack
+
+| Layer | Tools |
 |---|---|
-| ![Homepage](docs/screenshots/01-homepage.png) Homepage | ![SQL-answered question](docs/screenshots/02-sql-answer-chart.png) SQL answer, chart + code shown |
+| Frontend | React, TypeScript, Vite, Tailwind CSS |
+| Visualization | Recharts, custom CSS and SVG for the sample preview |
+| Parsing | Papa Parse, SheetJS, JSON |
+| Analytics | DuckDB-WASM, Pyodide/pandas |
+| AI | Provider abstraction with five supported providers |
+| Backend / hosting | Vercel serverless API routes |
+| Optional persistence | Supabase Auth + row-level-security history |
+| Optional quota protection | Upstash Redis rate limiting |
+| Quality | Vitest, TypeScript, oxlint |
 
-*(See `demo-script.md` for the full shot list.)*
+## Repository structure
 
-## Why these specific choices
-
-| Choice | Why |
-|---|---|
-| DuckDB-WASM over a backend DB | Zero server cost, zero server security surface — nothing executes anywhere but the user's own browser |
-| Pyodide in a **Web Worker**, warmed up in the background right after upload | Running Python/pandas on the main thread would freeze the UI during the ~10-20s first load; the worker keeps the page responsive, and starting that download immediately after upload (Phase 25) means it's often already done by the time a question actually needs it — skipped automatically if the browser signals data-saver mode |
-| Groq, Gemini, Mistral, Cerebras, Cohere — 5 free-tier providers with automatic server-side failover (Phase 30) | Each has a workable free tier with a different rate-limit window (per-minute, per-day, per-month); picking one and cascading through the rest on failure means a single provider being rate-limited no longer means "server busy" |
-| Validation layer, not just prompting | An LLM will occasionally write `MAX revenue` instead of `MAX(revenue)`, or invent a `profit_margin` column that doesn't exist. Prompting reduces this; a real validator catches what prompting misses |
-| Self-correction loop | When validation or execution fails, the exact error is fed back to the model for a fix — turns "rejected" into "usually just works" |
-| Vitest + CI | 208 tests, including mocked integration tests of the retry loop itself (not just the validators) and CSV edge cases (BOM, encodings, delimiters, line endings, size caps) — CI runs on every push |
+```text
+src/
+  components/       Homepage, workspace, charts and interactive UI
+  contexts/         Theme and optional authentication
+  hooks/            Dataset, execution and conversation state
+  lib/              Parsing, validation, orchestration and export utilities
+  pages/            Homepage, analysis workspace and history
+  pyodideWorker.ts  Python execution worker
+api/
+  providers/        LLM provider adapters and failover
+  _lib/             Shared API utilities and rate limiting
+  generate-*.ts     Query, insights and answer-summary endpoints
+public/             Sample dataset, branding and social preview
+supabase/           Optional history-table migration
+eval/               Live model evaluation suite
+```
 
 ## Local development
 
-This project has a Vercel serverless function (`/api/generate-query.ts`), so plain `npm run dev` will run the frontend but the API route won't work — use the Vercel CLI:
+Use a recent Node.js version compatible with the installed Vite version and npm.
 
-```
-npm install -g vercel
-npm install
-cp .env.local.example .env.local   # then paste your real key(s) into .env.local
-vercel dev
+```bash
+git clone https://github.com/Zephyrex21/ai-data-analyst-agent.git
+cd ai-data-analyst-agent
+npm ci
+npm run dev
 ```
 
-Get a free Groq API key (no card required) at https://console.groq.com — that's the only one required. Everything else is optional: add any of `GEMINI_API_KEY` ([aistudio.google.com](https://aistudio.google.com/apikey)), `MISTRAL_API_KEY` ([console.mistral.ai](https://console.mistral.ai)), `CEREBRAS_API_KEY` ([cloud.cerebras.ai](https://cloud.cerebras.ai)), or `COHERE_API_KEY` ([dashboard.cohere.com](https://dashboard.cohere.com)) — all free, none need a card. More keys means more automatic failover (Phase 30): if your preferred provider is rate-limited, the server tries the next configured one immediately instead of showing an error. Missing keys are simply skipped, not required.
+This starts the frontend and its sample preview. To run the AI API endpoints locally, copy the environment template and use Vercel CLI:
+
+```bash
+cp .env.local.example .env.local
+npx vercel dev
+```
+
+On Windows PowerShell, use `Copy-Item .env.local.example .env.local` instead of `cp` if preferred.
+
+### Environment variables
+
+At least one provider key is required for live AI analysis; unconfigured providers are skipped.
+
+| Variable | Purpose |
+|---|---|
+| `GROQ_API_KEY` | Groq (default preferred provider) |
+| `GEMINI_API_KEY` | Gemini |
+| `MISTRAL_API_KEY` | Mistral |
+| `CEREBRAS_API_KEY` | Cerebras |
+| `COHERE_API_KEY` | Cohere |
+| `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | Optional Google login and history |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Optional shared API rate limiter |
+
+Keep provider keys and Redis credentials server-side. Never commit real credentials. Provider plans and quotas may change; configure only providers and plans you intend to use.
 
 ## Testing
 
+```bash
+npm test           # offline unit and mocked integration tests
+npm run lint       # lint checks
+npm run build      # TypeScript + Vite production build
+npm run test:watch # iterative test development
 ```
-npm test          # run once
-npm run test:watch
-```
 
-208 tests: CSV parsing (including edge cases — BOM, non-UTF-8 encodings, delimiters, line endings, size caps), the SQL/Python validators, chart-type selection, conversation-history summarization, a sanity check on the bundled sample dataset, the 5-provider abstraction and its automatic failover cascade, the shared model-response JSON parser and its repair pass for malformed multi-line code (mocked fetch — no real API calls or keys needed), the meta-engine phrasing/greeting classifier, the chart-tweak and follow-up-suggestion parsers, the conversation-report builder, and integration tests of the generate→validate→execute→retry orchestration loop (mocked LLM/execution, no network needed). CI (`.github/workflows/ci.yml`) runs the full suite plus a production build on every push and pull request to `main`.
+Latest verified UI V2 check: **274 passing tests**, successful TypeScript/Vite build, and lint with existing warnings.
 
-There's also a separate, non-CI eval suite (`npm run eval`) that hits the real LLM against 18 questions to catch prompt regressions — see `eval-set.md` for why it's deliberately kept out of CI.
+Coverage includes file parsing, schema and code validation, self-correction orchestration, provider failover, chart selection, exports, workspace controls, sample-data accuracy and theme behavior. The separate `npm run eval` suite makes real model calls and may consume API quota; see [eval-set.md](eval-set.md).
 
-## Deploying
+## Deployment
 
-Push to GitHub, import the repo in Vercel, then add `GROQ_API_KEY` (required) and optionally any of `GEMINI_API_KEY` / `MISTRAL_API_KEY` / `CEREBRAS_API_KEY` / `COHERE_API_KEY` under Project Settings → Environment Variables and redeploy.
+Import this repository into Vercel and configure at least one model provider key. Optional authentication requires applying the included Supabase migration and configuring Google OAuth. Optional shared rate limiting requires Upstash credentials. Preview deployments are useful for reviewing UI changes before updating production.
 
-## Feature overview
+## Limitations
 
-- Drag-and-drop CSV upload with client-side type inference, malformed-row handling, and a one-click bundled sample dataset (1,440 rows, 90 days, 4 regions/products) for zero-setup demos
-- Natural language → SQL (DuckDB-WASM), Python (Pyodide/pandas), a narrated "insights" answer over real precomputed stats, or a "meta" answer about the dataset's structure/capabilities — router picks per question
-- Off-topic questions get a distinct, honest decline from "on-topic but this metric doesn't exist" — the app never pretends to be a general chatbot
-- Repeat questions (re-clicking a sample question, asking the same thing twice) answer instantly from an in-memory session cache instead of burning another LLM call — cleared on reset/new upload, and switching model provider always forces a fresh call
-- Greetings and small talk ("hi", "thanks!") get a friendly reply instead of the off-topic decline — still can't be talked into answering anything unrelated to the data
-- A proactive welcome message right after upload — real row/column counts and a data-quality heads-up (e.g. "region is missing values in 12% of rows") before you've asked anything
-- Follow-up suggestions after every answer, generated from the real schema (not hardcoded) — Dev Mode toggle shows the SQL/Python behind any answer, with a one-click copy
-- Natural-language chart tweaks ("make it a bar chart", "sort descending") apply instantly to the last answer — no LLM call, since nothing new needs computing
-- Regenerate button to force a fresh (non-cached) attempt at the same question; export any chart as a PNG, or the whole conversation as a Markdown report
-- Dev Mode toggle — reveals the exact generated SQL/Python behind each answer
-- Switchable model provider (Groq, Gemini, Mistral, Cerebras, or Cohere) via a dropdown showing each model's name and a quick descriptor (Fast, Balanced, Efficient, Fastest, Fallback) — your pick is remembered and shown per-answer. If your preferred provider is rate-limited, the server automatically tries the next configured one instead of failing — and if that happens, the answer is honestly labeled "auto-switched," never silently swapped
-- Charts auto-selected by result shape (pie/bar/line/big-number), tables always available as ground truth
-- Safety validator: blocks non-SELECT statements, unknown tables/columns, unsafe Python patterns; caps result size
-- Self-correcting retry loop (max 3 attempts) with full error context fed back to the model
-- Multi-turn conversation memory — follow-up questions like "now break that down by region" work
-- Fully client-side execution; only the LLM call touches a server
+- One flat table at a time; no relational joins across uploaded files.
+- Excel uses the first sheet; JSON requires a top-level array of objects.
+- Results depend on the uploaded file's quality, schema inference and generated analysis code.
+- The validators are heuristic and not a general-purpose security sandbox.
+- Initial WASM downloads may take time; third-party provider and CDN availability affect live use.
+- Anonymous sessions are not persisted. Optional signed-in history stores summaries rather than the full dataset.
+- Free-tier availability and hosting costs depend on provider limits and deployment configuration.
 
-## Known limitations / not implemented
+## Additional documentation
 
-- Single flat table only — no joins, no multi-file uploads. Multi-statement CTEs (`WITH ... AS (...)`) aren't supported either, but single-level subqueries and window functions are (e.g. "top N per group" via `ROW_NUMBER() OVER (PARTITION BY ...)`) — see `sqlValidator.ts` for exactly what's allowed
-- The SQL/Python validators are heuristic, not full parsers — they catch destructive statements and hallucinated columns, not every possible malformed query (that's what the retry loop is for)
-- No auth/persistence — this is a stateless, single-session tool by design
+- [File formats](README_FILE_FORMATS.md)
+- [Optional authentication setup](README_AUTH_SETUP.md)
+- [Rate limiting](README_RATE_LIMITING.md)
+- [Engineering journal](ENGINEERING_JOURNAL.md)
+- [Evaluation set](eval-set.md)
 
-## More
+## Author
 
-- [`ENGINEERING_JOURNAL.md`](./ENGINEERING_JOURNAL.md) — real bugs found and fixed during this build, and what each one actually taught
-- [`demo-script.md`](./demo-script.md) — a ~60-90s shot list for a demo video
-- [`eval-set.md`](./eval-set.md) — how the prompt itself gets regression-tested
+**Saurabh Raj Shekhar** — CSDS undergraduate, NSUT
 
-## License
+[GitHub](https://github.com/Zephyrex21) · [Portfolio](https://saurabhraj.is-a.dev/) · [LinkedIn](https://www.linkedin.com/in/saurabh-raj-shekhar/)
 
-[MIT](./LICENSE) — do whatever you want with this, no attribution required (though a star is always appreciated).
+Released under the [MIT License](LICENSE).

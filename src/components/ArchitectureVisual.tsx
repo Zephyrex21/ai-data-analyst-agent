@@ -1,45 +1,17 @@
-interface FlowStep {
-  label: string;
-  detail: string;
-  variant?: "accent" | "default";
-}
+import type { CSSProperties } from "react";
+import { WorkspaceIcon, type WorkspaceIconName } from "./WorkspaceIcon";
 
-const STEPS: FlowStep[] = [
-  { label: "Upload data", detail: "parsed entirely in your browser" },
-  { label: "Ask a question", detail: "plain English" },
-  { label: "AI router", detail: "selects an analysis engine", variant: "accent" },
-  { label: "Validated", detail: "blocks unsafe/hallucinated code" },
-  { label: "Executed", detail: "DuckDB-WASM or Pyodide, in-browser", variant: "accent" },
-  { label: "Real answer", detail: "chart, table, or number" },
+const STEPS: { label: string; detail: string; icon: WorkspaceIconName }[] = [
+  { label: "Upload", detail: "Parse CSV, Excel or JSON locally.", icon: "file" },
+  { label: "Ask", detail: "Describe what you want to find.", icon: "chat" },
+  { label: "Route & validate", detail: "Generate and check analysis code.", icon: "shield" },
+  { label: "Execute", detail: "Run SQL or Python in the browser.", icon: "cpu" },
+  { label: "Explore", detail: "Inspect numbers, charts and tables.", icon: "bar" },
 ];
 
 export function ArchitectureVisual() {
-  return (
-    <div className="clay p-6 w-full">
-      <p className="text-sm font-medium text-[var(--color-text-muted)] mb-4 text-center">
-        Files are processed locally; selected analytical context is sent to AI providers.
-      </p>
-      <div className="flex flex-col md:flex-row items-stretch md:items-center gap-2 md:gap-1">
-        {STEPS.map((step, i) => (
-          <div key={step.label} className="flex flex-col md:flex-row items-center gap-2 md:gap-1 flex-1">
-            <div
-              className="clay-inset w-full px-4 py-3 text-center"
-              style={step.variant === "accent" ? { background: "var(--color-accent-soft)" } : undefined}
-            >
-              <p className="text-sm font-semibold text-[var(--color-text)]">{step.label}</p>
-              <p className="text-xs text-[var(--color-text-muted)] mt-0.5">{step.detail}</p>
-            </div>
-            {i < STEPS.length - 1 && (
-              <span
-                className="text-[var(--color-text-muted)] text-lg shrink-0 rotate-90 md:rotate-0"
-                aria-hidden="true"
-              >
-                →
-              </span>
-            )}
-          </div>
-        ))}
-      </div>
-    </div>
-  );
+  return <div className="landing-pipeline"><ol>{STEPS.map((step,i) => <li key={step.label} style={{ "--step-delay": `${i*100}ms` } as CSSProperties}>
+    <span className="pipeline-icon"><WorkspaceIcon name={step.icon} width={23} height={23}/></span><h3>{step.label}</h3><p>{step.detail}</p>
+    {i < STEPS.length - 1 && <span className="pipeline-connector" aria-hidden="true"><span/></span>}
+  </li>)}</ol><p className="pipeline-note"><WorkspaceIcon name="shield" width={15} height={15}/> Local file processing; selected analysis context is shared with AI providers.</p></div>;
 }

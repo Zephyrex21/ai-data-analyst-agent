@@ -1,43 +1,82 @@
-const REGIONS = [
-  { name: "North", value: 361540.22 },
-  { name: "West", value: 295753.02 },
-  { name: "South", value: 284399.02 },
-  { name: "East", value: 234764.11 },
-];
+import { useEffect, useId, useRef, useState } from "react";
+import { DEMO_ROWS, DEMO_VIEWS, DEMO_WEEKS } from "../lib/landingDemo";
+import { WorkspaceIcon } from "./WorkspaceIcon";
 
-export function TerminalDemo() {
+const amount = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
+
+function TrendChart() {
+  const id = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const points = DEMO_WEEKS.map((row, i) => ({ ...row, x: 44 + i * 302 / (DEMO_WEEKS.length - 1), y: 118 - row.value / 100000 * 104 }));
+  const line = points.map(p => `${p.x},${p.y}`).join(" ");
+  return <div className="hero-trend">
+    <svg viewBox="0 0 360 144" className="hero-trend-svg" aria-label="Weekly revenue, October to December 2025, first and final weeks are partial" role="img">
+      <defs><linearGradient id={id} x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="currentColor" stopOpacity=".25"/><stop offset="100%" stopColor="currentColor" stopOpacity="0"/></linearGradient></defs>
+      {[0, 50000, 100000].map(v => <g key={v}><line x1="43" x2="347" y1={118-v/100000*104} y2={118-v/100000*104} className="hero-trend-grid"/><text x="2" y={121-v/100000*104} className="hero-trend-label">{compact.format(v)}</text></g>)}
+      <polygon points={`44,118 ${line} 346,118`} fill={`url(#${id})`} className="hero-trend-area"/>
+      <polyline points={line} pathLength="1" stroke="currentColor" fill="none" strokeWidth="2.4" strokeLinejoin="round" strokeLinecap="round" className="hero-trend-line"/>
+      {points.map((p,i) => <circle key={p.label} cx={p.x} cy={p.y} r="2.6" className="hero-trend-point" style={{ animationDelay: `${i*36}ms` }}><title>{p.label}: {amount.format(p.value)}</title></circle>)}
+      <text x="44" y="138" className="hero-trend-label">Oct</text><text x="181" y="138" className="hero-trend-label">Nov</text><text x="310" y="138" className="hero-trend-label">Dec</text>
+    </svg>
+    <p className="hero-chart-note">Weekly revenue · first and last weeks are partial</p>
+  </div>;
+}
+
+export function TerminalDemo({ onViewChange }: { onViewChange?: (index: number) => void } = {}) {
+  const [index, setIndex] = useState(0);
+  const [playing, setPlaying] = useState(() => typeof window.matchMedia !== "function" || !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const pausedByPointer = useRef(false);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const visible = useRef(true);
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(([entry]) => { visible.current = entry.isIntersecting; el.dataset.inview = String(entry.isIntersecting); });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  useEffect(() => {
+    if (!playing) return;
+    const timer = window.setInterval(() => {
+      if (!document.hidden && visible.current && !pausedByPointer.current) setIndex(i => (i + 1) % DEMO_VIEWS.length);
+    }, 7000);
+    return () => window.clearInterval(timer);
+  }, [playing]);
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const onChange = (e: MediaQueryListEvent) => { if (e.matches) setPlaying(false); };
+    media.addEventListener?.("change", onChange);
+    return () => media.removeEventListener?.("change", onChange);
+  }, []);
+  useEffect(() => { onViewChange?.(index); }, [index, onViewChange]);
+  const view = DEMO_VIEWS[index];
+
   return (
-    <div className="demo-window clay w-full p-5 sm:p-6">
-      <div className="flex items-center justify-between gap-3 border-b border-[var(--color-border)] pb-4">
-        <div className="flex items-center gap-3">
-          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--color-accent-soft)] text-[var(--color-accent)]">
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M4 19V5m0 14h16M8 15l4-5 4 2 4-7"/></svg>
-          </span>
-          <div><p className="font-semibold text-sm">Sales analysis</p><p className="text-xs text-[var(--color-text-muted)]">Sample dataset · 1,440 rows</p></div>
-        </div>
-        <span className="text-xs font-medium text-[var(--color-accent)]">Sample result</span>
-      </div>
-      <div className="mt-4 rounded-xl bg-[var(--color-surface-muted)] border border-[var(--color-border)] p-3 text-sm">
-        Which region generates the most revenue?
-      </div>
-      <div className="mt-5 flex justify-between items-end gap-2">
-        <div><p className="text-xs text-[var(--color-text-muted)]">Highest revenue · North</p><p className="text-3xl font-semibold tracking-tight tabular-nums mt-1">361,540.22</p></div>
-        <span className="rounded-md bg-emerald-100 dark:bg-emerald-950 px-2 py-1 text-xs text-emerald-800 dark:text-emerald-300">Executed</span>
-      </div>
-      <div className="mt-5 space-y-3" aria-label="Sample revenue by region">
-        {REGIONS.map((region, i) => (
-          <div className="grid grid-cols-[3.2rem_minmax(0,1fr)_5.2rem] gap-2 items-center text-xs" key={region.name}>
-            <span className="text-[var(--color-text-muted)]">{region.name}</span>
-            <div className="h-3 rounded-sm bg-[var(--color-accent-soft)] overflow-hidden">
-              <div className="demo-bar h-full rounded-sm bg-[var(--color-accent)]" style={{ width: `${region.value / REGIONS[0].value * 100}%`, animationDelay: `${i * 110}ms`, opacity: 1-i*.12 }} />
-            </div>
-            <span className="text-right tabular-nums">{region.value.toLocaleString("en-US", { minimumFractionDigits: 2 })}</span>
+    <div className="hero-demo-stage" ref={stageRef} data-playing={playing} onMouseEnter={() => { pausedByPointer.current = true; }} onMouseLeave={() => { pausedByPointer.current = false; }}>
+      <div className="hero-demo-halo" aria-hidden="true"/><div className="hero-demo-orbit orbit-one" aria-hidden="true"/><div className="hero-demo-orbit orbit-two" aria-hidden="true"/>
+      <div className="hero-float hero-float-file" aria-hidden="true"><span className="hero-float-icon"><WorkspaceIcon name="file" width={17} height={17}/></span><span><strong>sales.csv</strong><small>{DEMO_ROWS.toLocaleString("en-US")} rows</small></span></div>
+      <div className="hero-dashboard">
+        <header className="hero-dashboard-header">
+          <span className="hero-dashboard-brand"><span className="hero-dashboard-logo"><WorkspaceIcon name="logo" width={19} height={19}/></span><span><strong>Analysis workspace</strong><small>Sample sales data</small></span></span>
+          <span className="hero-demo-label"><span/> Demo preview</span>
+        </header>
+        <div className="hero-dashboard-body">
+          <div className="hero-query-row"><span className="hero-query-icon"><WorkspaceIcon name="spark" width={17} height={17}/></span><p key={view.id} className="hero-query-text">{view.question}</p></div>
+          <div className="hero-demo-tabs" role="group" aria-label="Sample analysis views">
+            {DEMO_VIEWS.map((item,i) => <button type="button" key={item.id} aria-pressed={index === i} onClick={() => { setIndex(i); setPlaying(false); }}>{item.title}</button>)}
+            <button type="button" className="hero-demo-play" aria-label={playing ? "Pause automatic demo" : "Play automatic demo"} title={playing ? "Pause charts and headline" : "Play charts and headline"} onClick={() => setPlaying(p => !p)}><WorkspaceIcon name={playing ? "pause" : "play"} width={14} height={14}/></button>
           </div>
-        ))}
+          <div className="hero-preview-result" key={view.id}>
+            <div className="hero-metric-row"><div><p>{view.caption}</p><strong>{amount.format(view.metric)}</strong></div><span className="hero-metric-icon"><WorkspaceIcon name={view.id === "trend" ? "line" : "bar"} width={22} height={22}/></span></div>
+            {view.id === "trend" ? <TrendChart/> : <div className="hero-demo-bars" aria-label={`Revenue ${view.title.toLowerCase()}`}>{view.rows.map((row,i) => <div className="hero-bar-row" key={row.label} aria-label={`${row.label}: ${amount.format(row.value)}`}>
+              <span>{row.label}</span><div className="hero-bar-track"><div className="hero-bar-fill" style={{ width: `${row.value / view.rows[0].value*100}%`, animationDelay: `${i*80}ms`, opacity: 1-i*.12 }}/></div><strong title={amount.format(row.value)}>{compact.format(row.value)}</strong>
+            </div>)}</div>}
+          </div>
+        </div>
+        <footer className="hero-dashboard-footer"><span><WorkspaceIcon name="code" width={14} height={14}/> SQL / DuckDB</span><span className="hero-data-source"><WorkspaceIcon name="check" width={14} height={14}/> From bundled dataset</span></footer>
       </div>
-      <div className="mt-5 border-t border-[var(--color-border)] pt-4 flex items-center justify-between gap-2 text-xs text-[var(--color-text-muted)]">
-        <span className="font-mono text-[var(--color-accent)]">SQL / DuckDB</span><span>Computed in the browser</span>
-      </div>
+      <div className="hero-float hero-float-proof" aria-hidden="true"><span className="hero-proof-icon"><WorkspaceIcon name="check" width={18} height={18}/></span><span><strong>Data-backed answer</strong><small>Actual sample totals</small></span></div>
     </div>
   );
 }

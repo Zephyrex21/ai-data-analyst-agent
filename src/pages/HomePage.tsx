@@ -14,12 +14,12 @@ export function HomePage() {
     if (window.location.hash) {
       const id = window.location.hash.slice(1);
       const el = document.getElementById(id);
-      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (el) el.scrollIntoView({ behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
     }
   }, []);
 
   function scrollToTop() {
-    topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    topRef.current?.scrollIntoView({ behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
   }
 
   function handleNavigate(id: string) {
@@ -31,12 +31,12 @@ export function HomePage() {
       navigate("/app");
       return;
     }
-    document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    document.getElementById(id)?.scrollIntoView({ behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
   }
 
   return (
-    <div className="min-h-screen flex flex-col items-center px-4 py-4 gap-6">
-      <div ref={topRef} />
+    <div className="flagship-home">
+      <div ref={topRef} className="landing-top-anchor" />
       <Navbar onNavigate={handleNavigate} variant="home" />
       <Landing onTryDemo={() => navigate("/app")} />
       <Footer onBackToTop={scrollToTop} />

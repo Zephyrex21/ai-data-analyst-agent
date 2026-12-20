@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createEngineFile } from "../lib/engineFile";
 import { useCsvData } from "../hooks/useCsvData";
 import { useDuckDb } from "../hooks/useDuckDb";
 import { useAskQuestion } from "../hooks/useAskQuestion";
@@ -34,14 +35,18 @@ export function ToolPage() {
   const devMode = useDevMode();
   const welcome = useWelcomeSummary(csv.data, duckDb.isTableReady);
 
-  function loadFile(file: File, isSample: boolean) {
-    setUploadedFile(file);
+  async function loadFile(file: File, isSample: boolean) {
+    setUploadedFile(null);
     setIsSampleData(isSample);
     setView("analysis");
-    csv.loadFile(file);
-    duckDb.loadTable(file);
     ask.reset();
-    warmUpPyodide(file);
+    duckDb.resetTable();
+    const parsed = await csv.loadFile(file);
+    if (!parsed) return;
+    const engineFile = createEngineFile(parsed, file);
+    setUploadedFile(engineFile);
+    void duckDb.loadTable(engineFile);
+    warmUpPyodide(engineFile);
   }
 
   function handleReset() {
@@ -110,7 +115,7 @@ export function ToolPage() {
   }
 
   return (
-    <div className="workspace-shell" data-sidebar={sidebarOpen ? "open" : "closed"}>
+    <div className="workspace-shell workspace-route-enter" data-sidebar={sidebarOpen ? "open" : "closed"}>
       <WorkspaceHeader onToggle={() => setSidebarOpen((open) => !open)} sidebarExpanded={sidebarOpen}/>
       <div className="workspace-body">
         {sidebarOpen && <button className="workspace-backdrop" aria-label="Close sidebar" onClick={() => setSidebarOpen(false)}/>}
@@ -133,7 +138,7 @@ export function ToolPage() {
           <div className="workspace-scroll" ref={listRef}>
             <div className="workspace-content">
               {!csv.data && (
-                <section className="workspace-welcome hero-enter">
+                <section className="workspace-welcome hero-enter upload-welcome">
                   <div className="workspace-welcome-icon"><WorkspaceIcon name="spark" width={32} height={32}/></div>
                   <h1 className="text-3xl sm:text-5xl tracking-tight font-semibold">Explore your data.</h1>
                   <p className="mt-3 text-sm sm:text-base text-[var(--color-text-muted)] max-w-md text-center">Upload a dataset, ask a question and get answers backed by real computation.</p>
