@@ -30,15 +30,15 @@ export function Landing({ onTryDemo }: LandingProps) {
       </section>
       <section id="demo" aria-label="Interactive example"><TerminalDemo onViewChange={setActiveView}/></section>
       <section id="features" className="landing-section">
-        <Reveal><div className="landing-section-heading"><div><h2>Look inside the analysis.</h2></div><p>Check the code, review the results and see where your data goes.</p></div></Reveal>
+        <Reveal><div className="landing-section-heading"><h2>Look inside <span>the analysis.</span></h2></div></Reveal>
         <FeatureHighlights/>
       </section>
       <section id="architecture" className="landing-section">
-        <Reveal><div className="landing-section-heading"><h2>From a question<br className="hidden sm:block"/> to a real answer.</h2><p>A self-correcting analysis pipeline runs the computation and returns results from your data.</p></div></Reveal>
+        <Reveal><div className="landing-section-heading"><h2>From a question to <span>a real answer.</span></h2></div></Reveal>
         <Reveal><ArchitectureVisual/></Reveal>
       </section>
       <section className="landing-tech"><Reveal><TechStackBadges/></Reveal></section>
-      <Reveal><section className="landing-cta"><div className="landing-cta-glow" aria-hidden="true"/><div className="landing-cta-content"><WorkspaceIcon name="logo" width={33} height={33}/><h2>What will you ask first?</h2><p>Bring your own dataset or explore the included sales data.</p><button onClick={onTryDemo} className="landing-primary">Start analyzing <WorkspaceIcon name="arrow" width={19} height={19}/></button></div></section></Reveal>
+      <Reveal><section className="landing-cta"><div className="landing-cta-glow" aria-hidden="true"/><div className="landing-cta-content"><img src="/favicon.svg" width="42" height="42" alt=""/><h2>What will you <span>ask first?</span></h2><p>Bring your own dataset or explore the included sales data.</p><button onClick={onTryDemo} className="landing-primary">Start analyzing <WorkspaceIcon name="arrow" width={19} height={19}/></button></div></section></Reveal>
     </main>
   );
 }

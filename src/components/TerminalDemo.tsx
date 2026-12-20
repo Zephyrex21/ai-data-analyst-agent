@@ -78,6 +78,7 @@ ORDER BY ${view.id === "trend" ? "1" : "total DESC"};`;
       </div>
       <div className="example-body">
         <div className="example-question" key={view.id}>
+          <div className="example-label"><WorkspaceIcon name="spark" width={16}/> Sample question</div>
           <h2>{view.question}</h2>
           <p>{view.id === "region" ? "North leads all four regions, followed by West and South." : view.id === "product" ? "Widget C generated the most revenue, followed by Widget A." : "Weekly revenue peaked in the week of October 6. The first and last weeks are partial."}</p>
           <details onToggle={e => { if (e.currentTarget.open) setPlaying(false); }}>
@@ -92,7 +93,7 @@ ORDER BY ${view.id === "trend" ? "1" : "total DESC"};`;
               <div className="prism-chart-grid" aria-hidden="true"/>
               {view.rows.map((row,i) => <div className="prism-column" key={row.label} aria-label={`${row.label}: ${amount.format(row.value)}`} title={`${row.label}: ${amount.format(row.value)}`}>
                 <span className="prism-column-value">{compact.format(row.value)}</span>
-                <div className="prism-column-area"><div className="prism-column-fill" style={{height:`${row.value / view.rows[0].value*100}%`,animationDelay:`${i*100}ms`,opacity:1-i*.16}}/></div>
+                <div className="prism-column-area"><div className="prism-column-fill" style={{height:`${row.value / view.rows[0].value*100}%`,animationDelay:`${i*100}ms`}}/></div>
                 <span className="prism-column-label">{row.label}</span>
               </div>)}
             </div>}

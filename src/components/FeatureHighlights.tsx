@@ -1,46 +1,42 @@
-import type { PointerEvent } from "react";
+import { useState } from "react";
 import { Reveal } from "./Reveal";
 import { WorkspaceIcon } from "./WorkspaceIcon";
 import { DEMO_REGIONS } from "../lib/landingDemo";
 
-function updateSpotlight(event: PointerEvent<HTMLDivElement>) {
-  if (event.pointerType !== "mouse") return;
-  const card = (event.target as Element).closest<HTMLElement>(".landing-feature");
-  if (!card) return;
-  const bounds = card.getBoundingClientRect();
-  card.style.setProperty("--spot-x", `${event.clientX - bounds.left}px`);
-  card.style.setProperty("--spot-y", `${event.clientY - bounds.top}px`);
-}
+const features = [
+  { icon: "code", title: "Inspect the query", detail: "Turn on Dev Mode to see the SQL or Python behind an answer and check it against your results." },
+  { icon: "cpu", title: "Choose the right engine", detail: "The agent uses DuckDB for SQL queries and Pyodide for statistical analysis in Python." },
+  { icon: "refresh", title: "Recover from errors", detail: "When a query fails, the agent can use the error to correct the code and try again." },
+  { icon: "shield", title: "Keep computation local", detail: "Your browser processes the file. AI providers may receive your question, column names, sample rows and results." },
+] as const;
+
+const examples = [
+  [["table", "Sales data", "1,440 records"], ["bar", "Top region", DEMO_REGIONS[0].label], ["check", "Revenue", DEMO_REGIONS[0].value.toLocaleString("en-US")]],
+  [["spark", "AI router", "Select engine"], ["table", "DuckDB", "Revenue by region"], ["line", "Pyodide", "Revenue outliers"]],
+  [["warning", "Unknown column", "sales_amount"], ["refresh", "Check schema", "Use revenue"], ["check", "Run corrected SQL", "4 regions"]],
+  [["file", "Your browser", "Parse file"], ["spark", "AI provider", "Generate code"], ["cpu", "Your browser", "Run analysis"]],
+] as const;
 
 export function FeatureHighlights() {
-  return <div className="landing-bento" onPointerMove={updateSpotlight}>
-    <Reveal className="bento-evidence">
-      <article className="landing-feature">
-        <div className="feature-heading"><span className="landing-feature-icon"><WorkspaceIcon name="code" width={21} height={21}/></span><h3>Inspect the query.</h3><p>Turn on Dev Mode to review the SQL or Python behind each answer.</p></div>
-        <div className="feature-code-example">
-          <div className="feature-code-header"><span><i/><i/><i/></span><span>Revenue by region · SQL</span></div>
-          <pre><code><span>SELECT</span> region, <span>SUM</span>(revenue) <span>AS</span> total<br/><span>FROM</span> data<br/><span>GROUP BY</span> region<br/><span>ORDER BY</span> total <span>DESC</span>;</code></pre>
-          <div className="feature-code-output"><div className="feature-code-output-head"><WorkspaceIcon name="table" width={14} height={14}/> Sample query result</div>{DEMO_REGIONS.slice(0,2).map(r => <div className="feature-code-row" key={r.label}><span>{r.label}</span><strong>{r.value.toLocaleString("en-US", {minimumFractionDigits:2})}</strong></div>)}</div>
-        </div>
-      </article>
-    </Reveal>
-    <Reveal className="bento-engines" delayMs={70}>
-      <article className="landing-feature">
-        <div className="feature-heading"><span className="landing-feature-icon"><WorkspaceIcon name="cpu" width={21} height={21}/></span><h3>Choose the right calculation.</h3><p>SQL for analytical queries. Python for deeper computations and statistical questions.</p></div>
-        <div className="feature-engine-visual"><div className="feature-router"><WorkspaceIcon name="spark" width={20} height={20}/> AI router</div><div className="feature-engine-lines" aria-hidden="true"/><div className="feature-engine-pair"><div><span className="engine-sql">SQL</span><strong>DuckDB</strong><small>Aggregation & filtering</small></div><div><span className="engine-python">Py</span><strong>Pyodide</strong><small>Python & statistics</small></div></div></div>
-      </article>
-    </Reveal>
-    <Reveal delayMs={50}>
-      <article className="landing-feature landing-feature-small">
-        <span className="landing-feature-icon"><WorkspaceIcon name="refresh" width={21} height={21}/></span><h3>Retry failed queries.</h3><p>Generated code is checked before execution. Failed attempts can be retried with error feedback.</p>
-        <div className="feature-mini-flow"><span>Validate</span><WorkspaceIcon name="arrow" width={14} height={14}/><span>Execute</span><WorkspaceIcon name="refresh" width={14} height={14}/><span>Retry if needed</span></div>
-      </article>
-    </Reveal>
-    <Reveal delayMs={110}>
-      <article className="landing-feature landing-feature-small">
-        <span className="landing-feature-icon"><WorkspaceIcon name="shield" width={21} height={21}/></span><h3>Computation stays local.</h3><p>Files are parsed and queried in your browser. Selected schema and analytical context may be sent to AI providers.</p>
-        <div className="feature-mini-flow"><span><WorkspaceIcon name="file" width={13} height={13}/> Your file</span><WorkspaceIcon name="arrow" width={14} height={14}/><span><WorkspaceIcon name="cpu" width={13} height={13}/> Browser engine</span></div>
-      </article>
-    </Reveal>
-  </div>;
+  const [active, setActive] = useState(0);
+  return <Reveal className="feature-explorer">
+    <div className="feature-menu" role="group" aria-label="Analysis features">
+      {features.map(({ icon, title, detail }, i) =>
+        <button key={icon} aria-pressed={i === active} aria-controls="feature-preview" onClick={() => setActive(i)}>
+          <WorkspaceIcon name={icon} width={21} height={21}/>
+          <span>{title}</span><WorkspaceIcon name="chevron" width={16}/>
+          {i === active && <small>{detail}</small>}
+        </button>
+      )}
+    </div>
+    <div id="feature-preview" className="feature-preview" aria-live="polite">
+      <div className="feature-sheet" key={active}>
+        <div className="sheet-title"><WorkspaceIcon name={features[active].icon}/>{["Revenue by region · SQL", "Example routing decisions", "Example query correction", "How your data moves"][active]}</div>
+        {active === 0 && <pre><b>SELECT</b> region, <b>SUM</b>(revenue) <b>AS</b> total<br/><b>FROM</b> data<br/><b>GROUP BY</b> region<br/><b>ORDER BY</b> total <b>DESC</b></pre>}
+        {examples[active].map(([icon, label, value]) =>
+          <div className="sheet-row" key={value}><WorkspaceIcon name={icon} width={16}/>{label}<strong>{value}</strong></div>
+        )}
+      </div>
+    </div>
+  </Reveal>;
 }
