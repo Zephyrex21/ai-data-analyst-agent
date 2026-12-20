@@ -1,3 +1,4 @@
+import { WorkspaceIcon } from "./WorkspaceIcon";
 import type { ParsedCsv, ColumnType } from "../lib/csv";
 
 interface DataTableProps {
@@ -20,7 +21,7 @@ export function DataTable({ data, onReset, previewRowCount = 50, expanded = fals
   const previewRows = data.rows.slice(0, previewRowCount);
 
   return (
-    <div className="clay p-4 w-full min-w-0">
+    <div className="dataset-preview w-full min-w-0">
       <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
         <div>
           <h2 className="font-semibold text-[var(--color-text)] break-all">{data.fileName}</h2>
@@ -31,9 +32,9 @@ export function DataTable({ data, onReset, previewRowCount = 50, expanded = fals
         <button
           onClick={onReset}
           disabled={resetDisabled}
-          className="text-sm font-medium text-[var(--color-accent)] hover:underline disabled:opacity-50"
+          className="analysis-action disabled:opacity-50"
         >
-          Upload a different file
+          <WorkspaceIcon name="file" width={15} height={15}/> Replace dataset
         </button>
       </div>
 
@@ -45,10 +46,11 @@ export function DataTable({ data, onReset, previewRowCount = 50, expanded = fals
         </div>
       )}
 
-      <div className={expanded ? "clay-inset overflow-auto max-h-[55dvh]" : "clay-inset overflow-auto max-h-[140px] lg:max-h-[260px]"}>
-        <table className="min-w-full text-sm text-left">
+      <div className={expanded ? "result-table-scroll dataset-scroll max-h-[55dvh]" : "result-table-scroll dataset-scroll max-h-[140px] lg:max-h-[260px]"} tabIndex={0} role="region" aria-label="Dataset preview">
+        <table className="result-grid">
           <thead className="bg-[var(--color-surface-muted)] sticky top-0 z-10">
             <tr>
+              <th scope="col" className="result-row-index">#</th>
               {data.columns.map((col) => (
                 <th key={col.name} className="px-3 py-2 whitespace-nowrap">
                   <div className="flex items-center gap-2">
@@ -69,6 +71,7 @@ export function DataTable({ data, onReset, previewRowCount = 50, expanded = fals
                 key={rowIndex}
                 className="border-t border-[var(--color-border)] odd:bg-[var(--color-surface)] even:bg-[var(--color-surface-muted)]/40"
               >
+                <td className="result-row-index">{rowIndex + 1}</td>
                 {data.columns.map((col) => (
                   <td key={col.name} className="px-3 py-2 whitespace-nowrap text-[var(--color-text)]">
                     {row[col.name] ?? (

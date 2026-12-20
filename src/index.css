@@ -216,3 +216,40 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   .analysis-composer-input { min-height:40px; }
   .dev-toggle-track { display:none; }
 }
+
+/* Phase 4 — one focused result surface, with chart and data views. */
+.result-panel { min-width:0; border:1px solid var(--color-border); border-radius:12px; background:var(--color-surface); overflow:hidden; }
+.result-panel-header { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; padding:10px 12px; border-bottom:1px solid var(--color-border); }
+.result-panel-title { font-size:12px; font-weight:650; }
+.result-view-switch { display:flex; gap:2px; padding:3px; background:var(--color-surface-muted); border-radius:8px; }
+.result-view-switch button { display:flex; gap:5px; align-items:center; padding:5px 8px; border:1px solid transparent; border-radius:6px; font-size:11px; color:var(--color-text-muted); transition:color .15s,background .15s; }
+.result-view-switch button:not(:disabled):hover { color:var(--color-accent); }
+.result-view-switch button[aria-pressed=true] { background:var(--color-surface); color:var(--color-accent); border-color:var(--color-border); box-shadow:0 1px 3px #00000008; font-weight:600; }
+.result-view-switch button:disabled { opacity:.35; cursor:not-allowed; }
+.result-view-enter { animation:result-view-in .24s ease-out both; }
+@keyframes result-view-in { from { opacity:.4; transform:translateY(3px); } to { opacity:1; transform:none; } }
+.result-chart { padding:16px 12px 10px; min-width:0; margin:0; }
+.result-chart-caption { display:flex; align-items:baseline; flex-wrap:wrap; gap:6px; padding:0 4px 8px; overflow-wrap:anywhere; font-size:14px; font-weight:650; }
+.result-chart-caption span:last-child { font-weight:400; color:var(--color-text-muted); font-size:12px; }
+.result-chart-canvas { height:300px; min-width:0; }
+.result-chart-note { margin:8px 4px 0; font-size:11px; color:var(--color-text-muted); }
+.result-metric { background:linear-gradient(135deg,var(--color-accent-soft),var(--color-surface)); padding:20px; border-bottom:1px solid var(--color-border); overflow-wrap:anywhere; }
+.result-metric p { font-size:12px; color:var(--color-text-muted); margin-bottom:6px; }
+.result-metric strong { font-size:clamp(24px,4vw,38px); font-weight:650; letter-spacing:-.035em; color:var(--color-accent); font-variant-numeric:tabular-nums; }
+.result-table-toolbar { padding:8px 12px; display:flex; align-items:center; justify-content:space-between; gap:8px; color:var(--color-text-muted); font-size:11px; flex-wrap:wrap; }
+.result-table-scroll { overflow:auto; max-height:380px; outline-offset:-2px; }
+.result-grid { width:100%; text-align:left; font-size:12px; border-collapse:separate; border-spacing:0; font-variant-numeric:tabular-nums; }
+.result-grid th { background:var(--color-surface-muted); position:sticky; top:0; z-index:1; text-align:left; color:var(--color-text-muted); font-weight:550; }
+.result-grid td,.result-grid th { padding:9px 12px; border-bottom:1px solid var(--color-border); white-space:nowrap; }
+.result-grid td { background:var(--color-surface); }
+.result-grid tbody tr:hover td { background:var(--color-surface-muted); }
+.result-grid th button { display:inline-flex; align-items:center; gap:8px; }
+.result-grid th[aria-sort=ascending],.result-grid th[aria-sort=descending] { color:var(--color-accent); }
+.result-grid .result-number { text-align:right; }
+.result-grid .result-row-index { width:1%; color:var(--color-text-muted); font-size:11px; text-align:right; border-right:1px solid var(--color-border); }
+.result-sort,.result-null { color:var(--color-text-muted); }
+.result-pagination { border-top:1px solid var(--color-border); }
+.result-empty,.result-export-status { padding:12px; font-size:12px; color:var(--color-text-muted); }
+.dataset-preview { background:var(--color-surface); border:1px solid var(--color-border); border-radius:12px; padding:16px; }
+.dataset-scroll { border:1px solid var(--color-border); border-radius:8px; }
+@media(max-width:480px) { .result-panel-header { padding:8px; } .result-view-switch { order:3; width:100%; } .result-view-switch button { flex:1; justify-content:center; padding:6px 4px; } .result-chart-canvas { height:260px; } .result-grid td,.result-grid th { padding:8px; } }

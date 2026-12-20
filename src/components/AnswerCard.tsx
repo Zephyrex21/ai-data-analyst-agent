@@ -1,19 +1,10 @@
-import { lazy, Suspense, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import type { AskStage, ConversationTurn } from "../hooks/useAskQuestion";
 import type { Engine } from "../lib/llm";
 import { PROVIDER_OPTIONS } from "../lib/providers";
-import { chooseChartType, isSingleScalar, type ChartSpec } from "../lib/chartSelection";
-import { downloadSvgAsPng } from "../lib/downloadChartPng";
-import { BigNumberDisplay } from "./BigNumberDisplay";
-import { ResultTable } from "./ResultTable";
+import { chartNumber, chooseChartType, type ChartSpec } from "../lib/chartSelection";
+import { ResultPanel } from "./ResultPanel";
 import { WorkspaceIcon } from "./WorkspaceIcon";
-
-// Recharts is a sizeable dependency only needed once a chart-worthy result
-// actually appears — most single-answer/table-only questions never need it,
-// so it shouldn't be part of the initial page bundle everyone downloads.
-const ResultChart = lazy(() =>
-  import("./ResultChart").then((m) => ({ default: m.ResultChart }))
-);
 
 interface AnswerCardProps {
   turn: ConversationTurn;
@@ -66,8 +57,6 @@ export function AnswerCard({
 }: AnswerCardProps) {
   const { stage, question, sql, engine, provider, result, narrative, statsSummary, error, attemptsUsed, summary } = turn;
   const [copyState, setCopyState] = useState<"idle" | "copied" | "error">("idle");
-  const [exportError, setExportError] = useState(false);
-  const chartContainerRef = useRef<HTMLDivElement>(null);
 
   const isBusy =
     stage === "generating-sql" ||
@@ -76,9 +65,8 @@ export function AnswerCard({
     stage === "computing-stats" ||
     stage === "running-query";
 
-  const rawChartSpec = result ? chooseChartType(result) : null;
+  const rawChartSpec = useMemo(() => result ? chooseChartType(result) : null, [result]);
   const { spec: chartSpec, forceTable } = applyChartOverride(rawChartSpec, turn.displayOverride);
-  const showBigNumber = result ? isSingleScalar(result) : false;
   const providerLabel = PROVIDER_OPTIONS.find((p) => p.id === provider)?.label ?? provider;
   const usedFallback = stage === "done" && Boolean(turn.requestedProvider) && provider !== turn.requestedProvider;
 
@@ -90,8 +78,10 @@ export function AnswerCard({
     if (!result || !turn.displayOverride?.sort || !rawChartSpec) return result;
     const key = rawChartSpec.valueKey;
     const sorted = [...result.rows].sort((a, b) => {
-      const av = Number(a[key]);
-      const bv = Number(b[key]);
+      const av = chartNumber(a[key]);
+      const bv = chartNumber(b[key]);
+      if (av === null) return bv === null ? 0 : 1;
+      if (bv === null) return -1;
       return turn.displayOverride!.sort === "asc" ? av - bv : bv - av;
     });
     return { ...result, rows: sorted };
@@ -104,17 +94,6 @@ export function AnswerCard({
       setCopyState("copied");
     } catch {
       setCopyState("error");
-    }
-  }
-
-  async function handleExportPng() {
-    const svg = chartContainerRef.current?.querySelector("svg");
-    if (!svg) { setExportError(true); return; }
-    setExportError(false);
-    try {
-      await downloadSvgAsPng(svg, question);
-    } catch {
-      setExportError(true);
     }
   }
 
@@ -153,16 +132,7 @@ export function AnswerCard({
             <div className="analysis-insight"><WorkspaceIcon name="spark" width={16} height={16}/><p>{summary}</p></div>
           )}
 
-          {result && showBigNumber && <BigNumberDisplay result={result}/>}
-          {result && !showBigNumber && chartSpec && !forceTable && (
-            <div className="analysis-visual">
-              <div className="analysis-section-heading"><h3>Visualization</h3><button onClick={handleExportPng} className="analysis-action" title="Download chart as PNG"><WorkspaceIcon name="download" width={14} height={14}/> PNG</button></div>
-              {exportError && <p className="text-xs text-[var(--color-text-muted)] mb-2" role="status">Chart download unavailable. Try again after it loads.</p>}
-              <div ref={chartContainerRef}><Suspense fallback={<div className="analysis-chart-placeholder" role="status">Loading visualization…</div>}><ResultChart spec={chartSpec} result={displayedResult ?? result}/></Suspense></div>
-            </div>
-          )}
-
-          {result && <div className="analysis-visual"><div className="analysis-section-heading"><h3>Query result</h3><span className="text-xs text-[var(--color-text-muted)]">{result.rows.length.toLocaleString("en-US")} rows</span></div><ResultTable result={displayedResult ?? result} questionForFilename={question}/></div>}
+          {displayedResult && <ResultPanel key={`${turn.id}:${turn.displayOverride?.chartType ?? "auto"}:${turn.displayOverride?.sort ?? "auto"}`} result={displayedResult} spec={chartSpec} forceTable={forceTable} question={question}/>}
 
           {devMode && sql && <details className="analysis-code">
             <summary><WorkspaceIcon name="code" width={16} height={16}/> Generated {engine === "python" ? "Python" : "SQL"} <WorkspaceIcon name="chevron" className="ml-auto" width={14} height={14}/></summary>
