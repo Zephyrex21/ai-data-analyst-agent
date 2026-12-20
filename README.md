@@ -9,7 +9,7 @@
 
 Upload a CSV, ask questions about it in plain English, get a real, verified, executed answer back — not a guess. **[Try it live →](https://ai-data-analyst-agent-one.vercel.app/)** (loads a sample dataset with one click, no upload required).
 
-**Data privacy, in one line:** your CSV never leaves your browser — DuckDB and Python both run client-side; the only thing that touches a server is the plain-text question itself, sent to whichever model provider actually answers (Groq, Gemini, Mistral, Cerebras, or Cohere — see below) to generate query code (never your data).
+**Data privacy:** the full uploaded file is processed locally in the browser using DuckDB and Python. AI requests may contain the question, column names and types, a small sample of rows, previous query results and/or computed summaries, depending on the analysis. Avoid uploading sensitive data unless you are comfortable sharing that context with the configured model providers.
 
 ## The problem this solves
 

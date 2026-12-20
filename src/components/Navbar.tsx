@@ -58,16 +58,19 @@ export function Navbar({ onNavigate, variant }: NavbarProps) {
   const navLinks = variant === "home" ? HOME_NAV_LINKS : [{ label: "← Home", id: "top" }];
 
   return (
-    <div className="sticky top-4 z-20 w-full max-w-4xl px-2">
-      <nav className="clay flex items-center justify-between gap-3 px-5 py-2.5">
+    <div className="sticky top-4 z-20 w-full max-w-6xl">
+      <nav className="clay site-nav flex items-center justify-between gap-2 px-3 sm:px-5 py-2.5">
         <button
           onClick={() => onNavigate("top")}
-          className="font-semibold text-sm text-[var(--color-text)]"
+          className="flex items-center gap-2 text-left font-semibold text-xs sm:text-sm text-[var(--color-text)] min-w-0"
         >
-          AI Data Analyst Agent
+          <span className="shrink-0 flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--color-primary)] text-white">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 19V5m0 14h16M8 15l4-5 4 2 4-7"/></svg>
+          </span>
+          <span>AI Data Analyst<span className="hidden sm:inline"> Agent</span></span>
         </button>
 
-        <div className="hidden sm:flex items-center gap-5">
+        <div className="hidden lg:flex items-center gap-5">
           {navLinks.map((link) => (
             <button
               key={link.id}
@@ -87,7 +90,7 @@ export function Navbar({ onNavigate, variant }: NavbarProps) {
             rel="noopener noreferrer"
             aria-label="View source on GitHub"
             title="View source on GitHub"
-            className="clay clay-pressable flex items-center justify-center h-9 w-9 text-[var(--color-text-muted)] hover:text-[var(--color-accent)]"
+            className="clay clay-pressable flex items-center justify-center h-9 w-9 shrink-0 text-[var(--color-text-muted)] hover:text-[var(--color-accent)]"
             style={{ borderRadius: 9999 }}
           >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">

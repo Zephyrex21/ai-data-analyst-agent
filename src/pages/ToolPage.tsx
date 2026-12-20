@@ -87,10 +87,10 @@ export function ToolPage() {
     <div className="min-h-screen flex flex-col items-center px-4 py-4 gap-6">
       <Navbar onNavigate={handleNavigate} variant="tool" />
 
-      <div className="w-full max-w-4xl flex flex-col gap-6">
-        <div className="text-center">
-          <h1 className="text-2xl font-semibold text-[var(--color-text)]">
-            AI Data Analyst Agent
+      <div className="w-full max-w-6xl flex flex-col gap-5">
+        <div className={csv.data ? "text-left" : "text-center py-6 sm:py-10"}>
+          <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-[var(--color-text)]">
+            {csv.data ? "Analysis workspace" : "Start an analysis"}
           </h1>
           <p className="mt-1 text-sm text-[var(--color-text-muted)]">
             Ask questions about your data in plain English
@@ -111,7 +111,9 @@ export function ToolPage() {
           </div>
         )}
 
-        {csv.data && <DataTable data={csv.data} onReset={handleReset} />}
+        <div className={csv.data ? "grid lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_350px] gap-5 items-start" : ""}>
+        <section className="min-w-0 flex flex-col gap-5" aria-label="Analysis">
+
 
         {duckDb.tableError && (
           <div className="rounded-2xl bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 px-4 py-3 text-sm text-red-700 dark:text-red-300">
@@ -131,7 +133,7 @@ export function ToolPage() {
         )}
 
         {csv.data && (
-          <div className="flex items-center justify-end gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2">
             <DevModeToggle devMode={devMode.devMode} onChange={devMode.setDevMode} />
             <span className="text-xs text-[var(--color-text-muted)]">Model:</span>
             <ProviderSelector value={ask.provider} onChange={ask.setProvider} disabled={isBusy} />
@@ -139,7 +141,9 @@ export function ToolPage() {
         )}
 
         {csv.data && (
-          <AskBar onAsk={ask.ask} isBusy={isBusy} cooldownUntil={ask.cooldownUntil} />
+          <div className="sticky top-24 z-10 rounded-xl bg-[var(--color-surface-muted)] py-1">
+            <AskBar onAsk={ask.ask} isBusy={isBusy} cooldownUntil={ask.cooldownUntil} />
+          </div>
         )}
 
         {/* Follow-up suggestions always live right below the prompt box —
@@ -190,6 +194,13 @@ export function ToolPage() {
               onRegenerate={ask.regenerate}
             />
           ))}
+        </section>
+        {csv.data && (
+          <aside className="lg:sticky lg:top-24 min-w-0 order-first lg:order-last" aria-label="Dataset preview">
+            <DataTable data={csv.data} onReset={handleReset} />
+          </aside>
+        )}
+        </div>
       </div>
 
       <Footer onBackToTop={() => navigate("/")} />

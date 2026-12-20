@@ -5,9 +5,9 @@ interface FlowStep {
 }
 
 const STEPS: FlowStep[] = [
-  { label: "Upload CSV", detail: "parsed entirely in your browser" },
+  { label: "Upload data", detail: "parsed entirely in your browser" },
   { label: "Ask a question", detail: "plain English" },
-  { label: "Groq LLM", detail: "writes SQL or Python", variant: "accent" },
+  { label: "AI router", detail: "selects an analysis engine", variant: "accent" },
   { label: "Validated", detail: "blocks unsafe/hallucinated code" },
   { label: "Executed", detail: "DuckDB-WASM or Pyodide, in-browser", variant: "accent" },
   { label: "Real answer", detail: "chart, table, or number" },
@@ -17,7 +17,7 @@ export function ArchitectureVisual() {
   return (
     <div className="clay p-6 w-full">
       <p className="text-sm font-medium text-[var(--color-text-muted)] mb-4 text-center">
-        Everything except the LLM call runs entirely in your browser
+        Files are processed locally; selected analytical context is sent to AI providers.
       </p>
       <div className="flex flex-col md:flex-row items-stretch md:items-center gap-2 md:gap-1">
         {STEPS.map((step, i) => (

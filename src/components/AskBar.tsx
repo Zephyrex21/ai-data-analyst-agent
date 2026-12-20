@@ -23,16 +23,18 @@ export function AskBar({ onAsk, isBusy, cooldownUntil = 0 }: AskBarProps) {
     e.preventDefault();
     if (!value.trim() || isBusy || cooling) return;
     onAsk(value.trim());
+    setValue("");
   }
 
   return (
-    <form onSubmit={handleSubmit} className="clay p-4 w-full flex flex-col sm:flex-row gap-3">
+    <form onSubmit={handleSubmit} className="clay p-2.5 w-full flex flex-col sm:flex-row gap-3">
       <input
+        aria-label="Ask a question about your data"
         value={value}
         onChange={(e) => setValue(e.target.value)}
         placeholder="Ask a question about your data, e.g. “what's total revenue by region?”"
         disabled={isBusy || cooling}
-        className="clay-inset flex-1 px-4 py-3 text-sm text-[var(--color-text)] disabled:opacity-50"
+        className="clay-inset flex-1 min-w-0 px-4 py-3 text-sm text-[var(--color-text)] disabled:opacity-50"
       />
       <button
         type="submit"

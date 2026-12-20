@@ -28,6 +28,7 @@ export function ProviderSelector({ value, onChange, disabled = false }: Provider
   }, []);
 
   function handleSelect(id: ProviderId) {
+    if (disabled) return;
     onChange(id);
     if (detailsRef.current) detailsRef.current.open = false;
   }
@@ -36,6 +37,8 @@ export function ProviderSelector({ value, onChange, disabled = false }: Provider
     <details ref={detailsRef} className="relative">
       <summary
         aria-label="Model"
+        aria-disabled={disabled}
+        onClick={(e) => { if (disabled) e.preventDefault(); }}
         className={`clay clay-pressable list-none flex items-center gap-2 px-3 py-1.5 cursor-pointer select-none ${
           disabled ? "opacity-50 pointer-events-none" : ""
         }`}
@@ -57,6 +60,7 @@ export function ProviderSelector({ value, onChange, disabled = false }: Provider
               type="button"
               role="radio"
               aria-checked={active}
+              disabled={disabled}
               onClick={() => handleSelect(option.id)}
               className={`flex items-center justify-between gap-2 px-3 py-2 rounded-2xl text-left transition-colors ${
                 active
