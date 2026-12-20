@@ -10,4 +10,6 @@ This changelog covers the UI V2 redesign.
 - Phase 6: synchronized animated hero headline, renewed primary action colors, theme reveal and upload interaction.
 - Phase 7: route code splitting, responsive controls, parser-to-engine consistency and documentation/metadata cleanup.
 
+- Phase 8: larger responsive homepage typography, word-by-word gradient headline motion, animated ambient hero, interactive feature spotlights, more readable demo and pipeline, and keyboard-aware autoplay.
+
 See [README.md](README.md) for current functionality and setup. Historical implementation notes are preserved in [ENGINEERING_JOURNAL.md](ENGINEERING_JOURNAL.md).

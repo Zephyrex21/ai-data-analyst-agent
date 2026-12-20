@@ -14,9 +14,10 @@ export function Landing({ onTryDemo }: LandingProps) {
   return (
     <main className="landing-main">
       <section className="flagship-hero">
+        <div className="hero-atmosphere" aria-hidden="true"><span/><span/><span/></div>
         <div className="flagship-hero-copy hero-enter">
           <div className="hero-kicker"><span className="hero-kicker-icon"><WorkspaceIcon name="spark" width={14} height={14}/></span> AI-powered data analysis</div>
-          <h1><span className="sr-only">Ask your data. See the proof.</span><span aria-hidden="true" className="hero-headline-first">Ask your data.</span><span aria-hidden="true" className="hero-headline-cycle">{phrases.map((phrase, index) => <span key={phrase} className={`hero-gradient-text hero-headline-phrase ${index === activeView ? "is-active" : ""}`}>{phrase}</span>)}</span></h1>
+          <h1><span className="sr-only">Ask your data. See the proof.</span><span aria-hidden="true" className="hero-headline-first">{["Ask", "your", "data."].map((word, i) => <span key={word} style={{ animationDelay: `${i * 90}ms` }}>{word}{i < 2 ? " " : ""}</span>)}</span><span aria-hidden="true" className="hero-headline-cycle">{phrases.map((phrase, index) => <span key={phrase} className={`hero-headline-phrase ${index === activeView ? "is-active" : ""}`}>{phrase.split(" ").map((word, i, words) => <span key={word} className="hero-gradient-text hero-motion-word" style={{ animationDelay: `${i * 90}ms` }}>{word}{i < words.length - 1 ? " " : ""}</span>)}</span>)}</span></h1>
           <p className="hero-description">Turn a spreadsheet into a conversation. Get charts, statistics and answers backed by real SQL and Python execution — not AI guesswork.</p>
           <div className="hero-actions">
             <button onClick={onTryDemo} className="landing-primary">Launch workspace <WorkspaceIcon name="arrow" width={19} height={19}/></button>

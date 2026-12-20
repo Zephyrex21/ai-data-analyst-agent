@@ -52,6 +52,19 @@ describe("flagship homepage hero", () => {
     click("Over time");
     expect(host.querySelector(".hero-headline-phrase.is-active")?.textContent).toBe("Find the signal.");
   });
+  it("pauses automatic changes while keyboard focus is inside the demo", () => {
+    const spy = vi.spyOn(document, "hidden", "get").mockReturnValue(false);
+    try {
+      render();
+      const button = host.querySelector<HTMLButtonElement>('[aria-label="Pause automatic demo"]')!;
+      act(() => button.focus());
+      act(() => vi.advanceTimersByTime(7000));
+      expect(host.querySelector('[aria-pressed="true"]')?.textContent).toBe("By region");
+      act(() => button.blur());
+      act(() => vi.advanceTimersByTime(7000));
+      expect(host.querySelector('[aria-pressed="true"]')?.textContent).toBe("Over time");
+    } finally { spy.mockRestore(); }
+  });
   it("starts paused when reduced motion is preferred", () => {
     vi.stubGlobal("matchMedia", vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })));
     render();

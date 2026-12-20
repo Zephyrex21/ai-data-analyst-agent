@@ -26,6 +26,7 @@ export function TerminalDemo({ onViewChange }: { onViewChange?: (index: number) 
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(() => typeof window.matchMedia !== "function" || !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   const pausedByPointer = useRef(false);
+  const pausedByFocus = useRef(false);
   const stageRef = useRef<HTMLDivElement>(null);
   const visible = useRef(true);
   useEffect(() => {
@@ -38,7 +39,7 @@ export function TerminalDemo({ onViewChange }: { onViewChange?: (index: number) 
   useEffect(() => {
     if (!playing) return;
     const timer = window.setInterval(() => {
-      if (!document.hidden && visible.current && !pausedByPointer.current) setIndex(i => (i + 1) % DEMO_VIEWS.length);
+      if (!document.hidden && visible.current && !pausedByPointer.current && !pausedByFocus.current) setIndex(i => (i + 1) % DEMO_VIEWS.length);
     }, 7000);
     return () => window.clearInterval(timer);
   }, [playing]);
@@ -53,7 +54,7 @@ export function TerminalDemo({ onViewChange }: { onViewChange?: (index: number) 
   const view = DEMO_VIEWS[index];
 
   return (
-    <div className="hero-demo-stage" ref={stageRef} data-playing={playing} onMouseEnter={() => { pausedByPointer.current = true; }} onMouseLeave={() => { pausedByPointer.current = false; }}>
+    <div className="hero-demo-stage" ref={stageRef} data-playing={playing} onMouseEnter={() => { pausedByPointer.current = true; }} onMouseLeave={() => { pausedByPointer.current = false; }} onFocusCapture={() => { pausedByFocus.current = true; }} onBlurCapture={e => { if (!e.currentTarget.contains(e.relatedTarget)) pausedByFocus.current = false; }}>
       <div className="hero-demo-halo" aria-hidden="true"/><div className="hero-demo-orbit orbit-one" aria-hidden="true"/><div className="hero-demo-orbit orbit-two" aria-hidden="true"/>
       <div className="hero-float hero-float-file" aria-hidden="true"><span className="hero-float-icon"><WorkspaceIcon name="file" width={17} height={17}/></span><span><strong>sales.csv</strong><small>{DEMO_ROWS.toLocaleString("en-US")} rows</small></span></div>
       <div className="hero-dashboard">

@@ -1,9 +1,19 @@
+import type { PointerEvent } from "react";
 import { Reveal } from "./Reveal";
 import { WorkspaceIcon } from "./WorkspaceIcon";
 import { DEMO_REGIONS } from "../lib/landingDemo";
 
+function updateSpotlight(event: PointerEvent<HTMLDivElement>) {
+  if (event.pointerType !== "mouse") return;
+  const card = (event.target as Element).closest<HTMLElement>(".landing-feature");
+  if (!card) return;
+  const bounds = card.getBoundingClientRect();
+  card.style.setProperty("--spot-x", `${event.clientX - bounds.left}px`);
+  card.style.setProperty("--spot-y", `${event.clientY - bounds.top}px`);
+}
+
 export function FeatureHighlights() {
-  return <div className="landing-bento">
+  return <div className="landing-bento" onPointerMove={updateSpotlight}>
     <Reveal className="bento-evidence">
       <article className="landing-feature">
         <div className="feature-heading"><span className="landing-feature-icon"><WorkspaceIcon name="code" width={21} height={21}/></span><h3>Evidence, not estimates.</h3><p>Inspect the generated SQL or Python behind each result in Dev Mode.</p></div>
