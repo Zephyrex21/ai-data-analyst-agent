@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { FeatureHighlights } from "./FeatureHighlights";
 import { ArchitectureVisual } from "./ArchitectureVisual";
 import { TechStackBadges } from "./TechStackBadges";
@@ -8,12 +9,14 @@ import { WorkspaceIcon } from "./WorkspaceIcon";
 interface LandingProps { onTryDemo: () => void; }
 
 export function Landing({ onTryDemo }: LandingProps) {
+  const [activeView, setActiveView] = useState(0);
+  const phrases = ["See the proof.", "Find the signal.", "Find answers."];
   return (
     <main className="landing-main">
       <section className="flagship-hero">
         <div className="flagship-hero-copy hero-enter">
           <div className="hero-kicker"><span className="hero-kicker-icon"><WorkspaceIcon name="spark" width={14} height={14}/></span> AI-powered data analysis</div>
-          <h1>Ask your data.<br/> <span className="hero-gradient-text">See the proof.</span></h1>
+          <h1><span className="sr-only">Ask your data. See the proof.</span><span aria-hidden="true" className="hero-headline-first">Ask your data.</span><span aria-hidden="true" className="hero-headline-cycle">{phrases.map((phrase, index) => <span key={phrase} className={`hero-gradient-text hero-headline-phrase ${index === activeView ? "is-active" : ""}`}>{phrase}</span>)}</span></h1>
           <p className="hero-description">Turn a spreadsheet into a conversation. Get charts, statistics and answers backed by real SQL and Python execution — not AI guesswork.</p>
           <div className="hero-actions">
             <button onClick={onTryDemo} className="landing-primary">Launch workspace <WorkspaceIcon name="arrow" width={19} height={19}/></button>
@@ -21,7 +24,7 @@ export function Landing({ onTryDemo }: LandingProps) {
           </div>
           <div className="hero-support"><span><WorkspaceIcon name="check" width={14} height={14}/> No sign-in required</span><span><WorkspaceIcon name="file" width={14} height={14}/> CSV, Excel, JSON</span></div>
         </div>
-        <div className="flagship-hero-visual hero-enter" style={{ animationDelay: "120ms" }}><TerminalDemo/></div>
+        <div className="flagship-hero-visual hero-enter" style={{ animationDelay: "120ms" }}><TerminalDemo onViewChange={setActiveView}/></div>
       </section>
       <Reveal className="landing-capabilities">
         <div><WorkspaceIcon name="cpu" width={21} height={21}/><span><strong>2 execution engines</strong><small>DuckDB & Python</small></span></div>

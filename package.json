@@ -2,7 +2,7 @@
   "name": "ai-data-analyst-agent",
   "private": true,
   "version": "1.0.0",
-  "description": "Upload a CSV, ask questions in plain English, get a real executed-and-verified answer — SQL, Python, or a narrated insight, never a guess. Client-side DuckDB + Pyodide, 5-provider LLM failover, zero server cost.",
+  "description": "Natural-language analytics for CSV, Excel and JSON with client-side DuckDB and Pyodide execution, interactive results, and five-provider LLM failover.",
   "keywords": [
     "data-analysis",
     "llm",

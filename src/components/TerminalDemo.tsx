@@ -22,7 +22,7 @@ function TrendChart() {
   </div>;
 }
 
-export function TerminalDemo() {
+export function TerminalDemo({ onViewChange }: { onViewChange?: (index: number) => void } = {}) {
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(() => typeof window.matchMedia !== "function" || !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   const pausedByPointer = useRef(false);
@@ -31,7 +31,7 @@ export function TerminalDemo() {
   useEffect(() => {
     const el = stageRef.current;
     if (!el || typeof IntersectionObserver === "undefined") return;
-    const observer = new IntersectionObserver(([entry]) => { visible.current = entry.isIntersecting; });
+    const observer = new IntersectionObserver(([entry]) => { visible.current = entry.isIntersecting; el.dataset.inview = String(entry.isIntersecting); });
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
@@ -49,6 +49,7 @@ export function TerminalDemo() {
     media.addEventListener?.("change", onChange);
     return () => media.removeEventListener?.("change", onChange);
   }, []);
+  useEffect(() => { onViewChange?.(index); }, [index, onViewChange]);
   const view = DEMO_VIEWS[index];
 
   return (
@@ -64,7 +65,7 @@ export function TerminalDemo() {
           <div className="hero-query-row"><span className="hero-query-icon"><WorkspaceIcon name="spark" width={17} height={17}/></span><p key={view.id} className="hero-query-text">{view.question}</p></div>
           <div className="hero-demo-tabs" role="group" aria-label="Sample analysis views">
             {DEMO_VIEWS.map((item,i) => <button type="button" key={item.id} aria-pressed={index === i} onClick={() => { setIndex(i); setPlaying(false); }}>{item.title}</button>)}
-            <button type="button" className="hero-demo-play" aria-label={playing ? "Pause automatic demo" : "Play automatic demo"} onClick={() => setPlaying(p => !p)}><WorkspaceIcon name={playing ? "pause" : "play"} width={14} height={14}/></button>
+            <button type="button" className="hero-demo-play" aria-label={playing ? "Pause automatic demo" : "Play automatic demo"} title={playing ? "Pause charts and headline" : "Play charts and headline"} onClick={() => setPlaying(p => !p)}><WorkspaceIcon name={playing ? "pause" : "play"} width={14} height={14}/></button>
           </div>
           <div className="hero-preview-result" key={view.id}>
             <div className="hero-metric-row"><div><p>{view.caption}</p><strong>{amount.format(view.metric)}</strong></div><span className="hero-metric-icon"><WorkspaceIcon name={view.id === "trend" ? "line" : "bar"} width={22} height={22}/></span></div>

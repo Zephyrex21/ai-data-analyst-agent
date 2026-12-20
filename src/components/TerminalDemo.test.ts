@@ -1,6 +1,7 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Landing } from "./Landing";
 import { TerminalDemo } from "./TerminalDemo";
 
 describe("flagship homepage hero", () => {
@@ -42,6 +43,14 @@ describe("flagship homepage hero", () => {
     expect(host.querySelector('[aria-label="Pause automatic demo"]')).not.toBeNull();
     click("Pause automatic demo");
     expect(host.querySelector('[aria-label="Play automatic demo"]')).not.toBeNull();
+  });
+  it("keeps the homepage headline synchronized with the selected demo", () => {
+    act(() => root.render(createElement(Landing, {onTryDemo: vi.fn()})));
+    expect(host.querySelector(".hero-headline-phrase.is-active")?.textContent).toBe("See the proof.");
+    click("By product");
+    expect(host.querySelector(".hero-headline-phrase.is-active")?.textContent).toBe("Find answers.");
+    click("Over time");
+    expect(host.querySelector(".hero-headline-phrase.is-active")?.textContent).toBe("Find the signal.");
   });
   it("starts paused when reduced motion is preferred", () => {
     vi.stubGlobal("matchMedia", vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })));
