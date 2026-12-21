@@ -1,0 +1,2430 @@
+{
+  "version": 1,
+  "mode": "local_language_to_sql_to_independent_verification",
+  "runAt": "2026-12-21T11:40:41.079Z",
+  "attempted": 116,
+  "firstAttemptCorrect": 116,
+  "correctedCorrect": 116,
+  "accuracy": 1,
+  "apiCalls": 0,
+  "results": [
+    {
+      "id": "sales-row-count",
+      "dataset": "sales",
+      "category": "row-count",
+      "question": "How many rows are there in the dataset?",
+      "expected": [
+        [
+          6
+        ]
+      ],
+      "observed": [
+        [
+          6
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 18.02
+    },
+    {
+      "id": "sales-valid-count",
+      "dataset": "sales",
+      "category": "valid-count",
+      "question": "Number of non-missing revenue",
+      "expected": [
+        [
+          5
+        ]
+      ],
+      "observed": [
+        [
+          5
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 6.54
+    },
+    {
+      "id": "sales-distinct",
+      "dataset": "sales",
+      "category": "distinct",
+      "question": "Count distinct product",
+      "expected": [
+        [
+          2
+        ]
+      ],
+      "observed": [
+        [
+          2
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 16.7
+    },
+    {
+      "id": "sales-sum",
+      "dataset": "sales",
+      "category": "sum",
+      "question": "What is the total revenue?",
+      "expected": [
+        [
+          400
+        ]
+      ],
+      "observed": [
+        [
+          400
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 4.83
+    },
+    {
+      "id": "sales-average",
+      "dataset": "sales",
+      "category": "average",
+      "question": "Calculate the average revenue",
+      "expected": [
+        [
+          80
+        ]
+      ],
+      "observed": [
+        [
+          80
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 3.3
+    },
+    {
+      "id": "sales-minimum",
+      "dataset": "sales",
+      "category": "minimum",
+      "question": "Find the minimum revenue",
+      "expected": [
+        [
+          40
+        ]
+      ],
+      "observed": [
+        [
+          40
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 4.48
+    },
+    {
+      "id": "sales-maximum",
+      "dataset": "sales",
+      "category": "maximum",
+      "question": "Show me the maximum revenue",
+      "expected": [
+        [
+          120.5
+        ]
+      ],
+      "observed": [
+        [
+          120.5
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 3.43
+    },
+    {
+      "id": "sales-filtered-sum",
+      "dataset": "sales",
+      "category": "filtered-sum",
+      "question": "Sum of revenue where region = 'North'",
+      "expected": [
+        [
+          220
+        ]
+      ],
+      "observed": [
+        [
+          220
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 16.1
+    },
+    {
+      "id": "sales-filtered-count",
+      "dataset": "sales",
+      "category": "filtered-count",
+      "question": "Count records where region = 'North'",
+      "expected": [
+        [
+          2
+        ]
+      ],
+      "observed": [
+        [
+          2
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 4.95
+    },
+    {
+      "id": "sales-above-threshold",
+      "dataset": "sales",
+      "category": "above-threshold",
+      "question": "Count rows where revenue > 80",
+      "expected": [
+        [
+          2
+        ]
+      ],
+      "observed": [
+        [
+          2
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 3.7
+    },
+    {
+      "id": "sales-below-threshold",
+      "dataset": "sales",
+      "category": "below-threshold",
+      "question": "Count rows where revenue < 80",
+      "expected": [
+        [
+          2
+        ]
+      ],
+      "observed": [
+        [
+          2
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 3.35
+    },
+    {
+      "id": "sales-missing",
+      "dataset": "sales",
+      "category": "missing",
+      "question": "Count records where revenue is missing",
+      "expected": [
+        [
+          1
+        ]
+      ],
+      "observed": [
+        [
+          1
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 5.41
+    },
+    {
+      "id": "sales-grouped-sum",
+      "dataset": "sales",
+      "category": "grouped-sum",
+      "question": "Total revenue by region, highest to lowest",
+      "expected": [
+        [
+          "North",
+          220
+        ],
+        [
+          "South",
+          140
+        ],
+        [
+          "East",
+          40
+        ]
+      ],
+      "observed": [
+        [
+          "North",
+          220
+        ],
+        [
+          "South",
+          140
+        ],
+        [
+          "East",
+          40
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 19.56
+    },
+    {
+      "id": "sales-grouped-count",
+      "dataset": "sales",
+      "category": "grouped-count",
+      "question": "Row count grouped by region, highest to lowest",
+      "expected": [
+        [
+          "East",
+          2
+        ],
+        [
+          "North",
+          2
+        ],
+        [
+          "South",
+          2
+        ]
+      ],
+      "observed": [
+        [
+          "East",
+          2
+        ],
+        [
+          "North",
+          2
+        ],
+        [
+          "South",
+          2
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 5.86
+    },
+    {
+      "id": "sales-top-group",
+      "dataset": "sales",
+      "category": "top-group",
+      "question": "Total revenue by region, highest to lowest, top 1",
+      "expected": [
+        [
+          "North",
+          220
+        ]
+      ],
+      "observed": [
+        [
+          "North",
+          220
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 5.57
+    },
+    {
+      "id": "sales-distinct-groups",
+      "dataset": "sales",
+      "category": "distinct-groups",
+      "question": "Number of distinct region",
+      "expected": [
+        [
+          3
+        ]
+      ],
+      "observed": [
+        [
+          3
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 7.84
+    },
+    {
+      "id": "sales-nonmatch",
+      "dataset": "sales",
+      "category": "nonmatch",
+      "question": "Total revenue where region != 'North'",
+      "expected": [
+        [
+          180
+        ]
+      ],
+      "observed": [
+        [
+          180
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 3.35
+    },
+    {
+      "id": "sales-no-match",
+      "dataset": "sales",
+      "category": "no-match",
+      "question": "Sum of revenue where region = 'NO SUCH VALUE'",
+      "expected": [
+        [
+          null
+        ]
+      ],
+      "observed": [
+        [
+          null
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 3.88
+    },
+    {
+      "id": "school-row-count",
+      "dataset": "school",
+      "category": "row-count",
+      "question": "How many rows are there in the dataset?",
+      "expected": [
+        [
+          6
+        ]
+      ],
+      "observed": [
+        [
+          6
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 3.34
+    },
+    {
+      "id": "school-valid-count",
+      "dataset": "school",
+      "category": "valid-count",
+      "question": "Number of non-missing score",
+      "expected": [
+        [
+          5
+        ]
+      ],
+      "observed": [
+        [
+          5
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 4.57
+    },
+    {
+      "id": "school-distinct",
+      "dataset": "school",
+      "category": "distinct",
+      "question": "Count distinct student",
+      "expected": [
+        [
+          5
+        ]
+      ],
+      "observed": [
+        [
+          5
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 5.09
+    },
+    {
+      "id": "school-sum",
+      "dataset": "school",
+      "category": "sum",
+      "question": "What is the total score?",
+      "expected": [
+        [
+          350
+        ]
+      ],
+      "observed": [
+        [
+          350
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 3.27
+    },
+    {
+      "id": "school-average",
+      "dataset": "school",
+      "category": "average",
+      "question": "Calculate the average score",
+      "expected": [
+        [
+          70
+        ]
+      ],
+      "observed": [
+        [
+          70
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 3.97
+    },
+    {
+      "id": "school-minimum",
+      "dataset": "school",
+      "category": "minimum",
+      "question": "Find the minimum score",
+      "expected": [
+        [
+          50
+        ]
+      ],
+      "observed": [
+        [
+          50
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 3.36
+    },
+    {
+      "id": "school-maximum",
+      "dataset": "school",
+      "category": "maximum",
+      "question": "Show me the maximum score",
+      "expected": [
+        [
+          90
+        ]
+      ],
+      "observed": [
+        [
+          90
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 2.54
+    },
+    {
+      "id": "school-filtered-sum",
+      "dataset": "school",
+      "category": "filtered-sum",
+      "question": "Sum of score where classroom = 'A'",
+      "expected": [
+        [
+          240
+        ]
+      ],
+      "observed": [
+        [
+          240
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 3.54
+    },
+    {
+      "id": "school-filtered-count",
+      "dataset": "school",
+      "category": "filtered-count",
+      "question": "Count records where classroom = 'A'",
+      "expected": [
+        [
+          3
+        ]
+      ],
+      "observed": [
+        [
+          3
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 3
+    },
+    {
+      "id": "school-above-threshold",
+      "dataset": "school",
+      "category": "above-threshold",
+      "question": "Count rows where score > 70",
+      "expected": [
+        [
+          2
+        ]
+      ],
+      "observed": [
+        [
+          2
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 4.31
+    },
+    {
+      "id": "school-below-threshold",
+      "dataset": "school",
+      "category": "below-threshold",
+      "question": "Count rows where score < 70",
+      "expected": [
+        [
+          2
+        ]
+      ],
+      "observed": [
+        [
+          2
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 2.8
+    },
+    {
+      "id": "school-missing",
+      "dataset": "school",
+      "category": "missing",
+      "question": "Count records where score is missing",
+      "expected": [
+        [
+          1
+        ]
+      ],
+      "observed": [
+        [
+          1
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 2.05
+    },
+    {
+      "id": "school-grouped-sum",
+      "dataset": "school",
+      "category": "grouped-sum",
+      "question": "Total score by classroom, highest to lowest",
+      "expected": [
+        [
+          "A",
+          240
+        ],
+        [
+          "B",
+          110
+        ]
+      ],
+      "observed": [
+        [
+          "A",
+          240
+        ],
+        [
+          "B",
+          110
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 6.91
+    },
+    {
+      "id": "school-grouped-count",
+      "dataset": "school",
+      "category": "grouped-count",
+      "question": "Row count grouped by classroom, highest to lowest",
+      "expected": [
+        [
+          "A",
+          3
+        ],
+        [
+          "B",
+          3
+        ]
+      ],
+      "observed": [
+        [
+          "A",
+          3
+        ],
+        [
+          "B",
+          3
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 3.28
+    },
+    {
+      "id": "school-top-group",
+      "dataset": "school",
+      "category": "top-group",
+      "question": "Total score by classroom, highest to lowest, top 1",
+      "expected": [
+        [
+          "A",
+          240
+        ]
+      ],
+      "observed": [
+        [
+          "A",
+          240
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 2.68
+    },
+    {
+      "id": "school-distinct-groups",
+      "dataset": "school",
+      "category": "distinct-groups",
+      "question": "Number of distinct classroom",
+      "expected": [
+        [
+          2
+        ]
+      ],
+      "observed": [
+        [
+          2
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 2.63
+    },
+    {
+      "id": "school-nonmatch",
+      "dataset": "school",
+      "category": "nonmatch",
+      "question": "Total score where classroom != 'A'",
+      "expected": [
+        [
+          110
+        ]
+      ],
+      "observed": [
+        [
+          110
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 2.2
+    },
+    {
+      "id": "school-no-match",
+      "dataset": "school",
+      "category": "no-match",
+      "question": "Sum of score where classroom = 'NO SUCH VALUE'",
+      "expected": [
+        [
+          null
+        ]
+      ],
+      "observed": [
+        [
+          null
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 2.65
+    },
+    {
+      "id": "stock-row-count",
+      "dataset": "stock",
+      "category": "row-count",
+      "question": "How many rows are there in the dataset?",
+      "expected": [
+        [
+          5
+        ]
+      ],
+      "observed": [
+        [
+          5
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 2.26
+    },
+    {
+      "id": "stock-valid-count",
+      "dataset": "stock",
+      "category": "valid-count",
+      "question": "Number of non-missing quantity",
+      "expected": [
+        [
+          5
+        ]
+      ],
+      "observed": [
+        [
+          5
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 2.65
+    },
+    {
+      "id": "stock-distinct",
+      "dataset": "stock",
+      "category": "distinct",
+      "question": "Count distinct item",
+      "expected": [
+        [
+          2
+        ]
+      ],
+      "observed": [
+        [
+          2
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 2.86
+    },
+    {
+      "id": "stock-sum",
+      "dataset": "stock",
+      "category": "sum",
+      "question": "What is the total quantity?",
+      "expected": [
+        [
+          15
+        ]
+      ],
+      "observed": [
+        [
+          15
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 3.89
+    },
+    {
+      "id": "stock-average",
+      "dataset": "stock",
+      "category": "average",
+      "question": "Calculate the average quantity",
+      "expected": [
+        [
+          3
+        ]
+      ],
+      "observed": [
+        [
+          3
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 2.93
+    },
+    {
+      "id": "stock-minimum",
+      "dataset": "stock",
+      "category": "minimum",
+      "question": "Find the minimum quantity",
+      "expected": [
+        [
+          0
+        ]
+      ],
+      "observed": [
+        [
+          0
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 2.86
+    },
+    {
+      "id": "stock-maximum",
+      "dataset": "stock",
+      "category": "maximum",
+      "question": "Show me the maximum quantity",
+      "expected": [
+        [
+          7
+        ]
+      ],
+      "observed": [
+        [
+          7
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 2.74
+    },
+    {
+      "id": "stock-filtered-sum",
+      "dataset": "stock",
+      "category": "filtered-sum",
+      "question": "Sum of quantity where warehouse = 'West'",
+      "expected": [
+        [
+          10
+        ]
+      ],
+      "observed": [
+        [
+          10
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 2.6
+    },
+    {
+      "id": "stock-filtered-count",
+      "dataset": "stock",
+      "category": "filtered-count",
+      "question": "Count records where warehouse = 'West'",
+      "expected": [
+        [
+          2
+        ]
+      ],
+      "observed": [
+        [
+          2
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 2.58
+    },
+    {
+      "id": "stock-above-threshold",
+      "dataset": "stock",
+      "category": "above-threshold",
+      "question": "Count rows where quantity > 3",
+      "expected": [
+        [
+          2
+        ]
+      ],
+      "observed": [
+        [
+          2
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 2.18
+    },
+    {
+      "id": "stock-below-threshold",
+      "dataset": "stock",
+      "category": "below-threshold",
+      "question": "Count rows where quantity < 3",
+      "expected": [
+        [
+          2
+        ]
+      ],
+      "observed": [
+        [
+          2
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 2.4
+    },
+    {
+      "id": "stock-missing",
+      "dataset": "stock",
+      "category": "missing",
+      "question": "Count records where quantity is missing",
+      "expected": [
+        [
+          0
+        ]
+      ],
+      "observed": [
+        [
+          0
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 2.74
+    },
+    {
+      "id": "stock-grouped-sum",
+      "dataset": "stock",
+      "category": "grouped-sum",
+      "question": "Total quantity by warehouse, highest to lowest",
+      "expected": [
+        [
+          "West",
+          10
+        ],
+        [
+          "East",
+          5
+        ],
+        [
+          "North",
+          0
+        ]
+      ],
+      "observed": [
+        [
+          "West",
+          10
+        ],
+        [
+          "East",
+          5
+        ],
+        [
+          "North",
+          0
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 3.33
+    },
+    {
+      "id": "stock-grouped-count",
+      "dataset": "stock",
+      "category": "grouped-count",
+      "question": "Row count grouped by warehouse, highest to lowest",
+      "expected": [
+        [
+          "East",
+          2
+        ],
+        [
+          "West",
+          2
+        ],
+        [
+          "North",
+          1
+        ]
+      ],
+      "observed": [
+        [
+          "East",
+          2
+        ],
+        [
+          "West",
+          2
+        ],
+        [
+          "North",
+          1
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 3.35
+    },
+    {
+      "id": "stock-top-group",
+      "dataset": "stock",
+      "category": "top-group",
+      "question": "Total quantity by warehouse, highest to lowest, top 1",
+      "expected": [
+        [
+          "West",
+          10
+        ]
+      ],
+      "observed": [
+        [
+          "West",
+          10
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 3.68
+    },
+    {
+      "id": "stock-distinct-groups",
+      "dataset": "stock",
+      "category": "distinct-groups",
+      "question": "Number of distinct warehouse",
+      "expected": [
+        [
+          3
+        ]
+      ],
+      "observed": [
+        [
+          3
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 3.65
+    },
+    {
+      "id": "stock-nonmatch",
+      "dataset": "stock",
+      "category": "nonmatch",
+      "question": "Total quantity where warehouse != 'West'",
+      "expected": [
+        [
+          5
+        ]
+      ],
+      "observed": [
+        [
+          5
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 3.16
+    },
+    {
+      "id": "stock-no-match",
+      "dataset": "stock",
+      "category": "no-match",
+      "question": "Sum of quantity where warehouse = 'NO SUCH VALUE'",
+      "expected": [
+        [
+          null
+        ]
+      ],
+      "observed": [
+        [
+          null
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 2.58
+    },
+    {
+      "id": "hospital-row-count",
+      "dataset": "hospital",
+      "category": "row-count",
+      "question": "How many rows are there in the dataset?",
+      "expected": [
+        [
+          5
+        ]
+      ],
+      "observed": [
+        [
+          5
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 1.5
+    },
+    {
+      "id": "hospital-valid-count",
+      "dataset": "hospital",
+      "category": "valid-count",
+      "question": "Number of non-missing stay",
+      "expected": [
+        [
+          4
+        ]
+      ],
+      "observed": [
+        [
+          4
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 2.37
+    },
+    {
+      "id": "hospital-distinct",
+      "dataset": "hospital",
+      "category": "distinct",
+      "question": "Count distinct patient",
+      "expected": [
+        [
+          5
+        ]
+      ],
+      "observed": [
+        [
+          5
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 3.02
+    },
+    {
+      "id": "hospital-sum",
+      "dataset": "hospital",
+      "category": "sum",
+      "question": "What is the total stay?",
+      "expected": [
+        [
+          15
+        ]
+      ],
+      "observed": [
+        [
+          15
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 1.79
+    },
+    {
+      "id": "hospital-average",
+      "dataset": "hospital",
+      "category": "average",
+      "question": "Calculate the average stay",
+      "expected": [
+        [
+          3.75
+        ]
+      ],
+      "observed": [
+        [
+          3.75
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 3.04
+    },
+    {
+      "id": "hospital-minimum",
+      "dataset": "hospital",
+      "category": "minimum",
+      "question": "Find the minimum stay",
+      "expected": [
+        [
+          1
+        ]
+      ],
+      "observed": [
+        [
+          1
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 3.52
+    },
+    {
+      "id": "hospital-maximum",
+      "dataset": "hospital",
+      "category": "maximum",
+      "question": "Show me the maximum stay",
+      "expected": [
+        [
+          7
+        ]
+      ],
+      "observed": [
+        [
+          7
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 4.62
+    },
+    {
+      "id": "hospital-filtered-sum",
+      "dataset": "hospital",
+      "category": "filtered-sum",
+      "question": "Sum of stay where ward = 'ICU'",
+      "expected": [
+        [
+          12
+        ]
+      ],
+      "observed": [
+        [
+          12
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 2.24
+    },
+    {
+      "id": "hospital-filtered-count",
+      "dataset": "hospital",
+      "category": "filtered-count",
+      "question": "Count records where ward = 'ICU'",
+      "expected": [
+        [
+          2
+        ]
+      ],
+      "observed": [
+        [
+          2
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 2.65
+    },
+    {
+      "id": "hospital-above-threshold",
+      "dataset": "hospital",
+      "category": "above-threshold",
+      "question": "Count rows where stay > 2",
+      "expected": [
+        [
+          2
+        ]
+      ],
+      "observed": [
+        [
+          2
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 3.15
+    },
+    {
+      "id": "hospital-below-threshold",
+      "dataset": "hospital",
+      "category": "below-threshold",
+      "question": "Count rows where stay < 2",
+      "expected": [
+        [
+          1
+        ]
+      ],
+      "observed": [
+        [
+          1
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 2.63
+    },
+    {
+      "id": "hospital-missing",
+      "dataset": "hospital",
+      "category": "missing",
+      "question": "Count records where stay is missing",
+      "expected": [
+        [
+          1
+        ]
+      ],
+      "observed": [
+        [
+          1
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 2.7
+    },
+    {
+      "id": "hospital-grouped-sum",
+      "dataset": "hospital",
+      "category": "grouped-sum",
+      "question": "Total stay by ward, highest to lowest",
+      "expected": [
+        [
+          "ICU",
+          12
+        ],
+        [
+          "General",
+          3
+        ]
+      ],
+      "observed": [
+        [
+          "ICU",
+          12
+        ],
+        [
+          "General",
+          3
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 4.08
+    },
+    {
+      "id": "hospital-grouped-count",
+      "dataset": "hospital",
+      "category": "grouped-count",
+      "question": "Row count grouped by ward, highest to lowest",
+      "expected": [
+        [
+          "General",
+          3
+        ],
+        [
+          "ICU",
+          2
+        ]
+      ],
+      "observed": [
+        [
+          "General",
+          3
+        ],
+        [
+          "ICU",
+          2
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 3.82
+    },
+    {
+      "id": "hospital-top-group",
+      "dataset": "hospital",
+      "category": "top-group",
+      "question": "Total stay by ward, highest to lowest, top 1",
+      "expected": [
+        [
+          "ICU",
+          12
+        ]
+      ],
+      "observed": [
+        [
+          "ICU",
+          12
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 3.33
+    },
+    {
+      "id": "hospital-distinct-groups",
+      "dataset": "hospital",
+      "category": "distinct-groups",
+      "question": "Number of distinct ward",
+      "expected": [
+        [
+          2
+        ]
+      ],
+      "observed": [
+        [
+          2
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 2.79
+    },
+    {
+      "id": "hospital-nonmatch",
+      "dataset": "hospital",
+      "category": "nonmatch",
+      "question": "Total stay where ward != 'ICU'",
+      "expected": [
+        [
+          3
+        ]
+      ],
+      "observed": [
+        [
+          3
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 2.13
+    },
+    {
+      "id": "hospital-no-match",
+      "dataset": "hospital",
+      "category": "no-match",
+      "question": "Sum of stay where ward = 'NO SUCH VALUE'",
+      "expected": [
+        [
+          null
+        ]
+      ],
+      "observed": [
+        [
+          null
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 2.43
+    },
+    {
+      "id": "energy-row-count",
+      "dataset": "energy",
+      "category": "row-count",
+      "question": "How many rows are there in the dataset?",
+      "expected": [
+        [
+          5
+        ]
+      ],
+      "observed": [
+        [
+          5
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 1.68
+    },
+    {
+      "id": "energy-valid-count",
+      "dataset": "energy",
+      "category": "valid-count",
+      "question": "Number of non-missing kwh",
+      "expected": [
+        [
+          4
+        ]
+      ],
+      "observed": [
+        [
+          4
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 2.28
+    },
+    {
+      "id": "energy-distinct",
+      "dataset": "energy",
+      "category": "distinct",
+      "question": "Count distinct meter",
+      "expected": [
+        [
+          4
+        ]
+      ],
+      "observed": [
+        [
+          4
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 2.62
+    },
+    {
+      "id": "energy-sum",
+      "dataset": "energy",
+      "category": "sum",
+      "question": "What is the total kwh?",
+      "expected": [
+        [
+          60
+        ]
+      ],
+      "observed": [
+        [
+          60
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 1.87
+    },
+    {
+      "id": "energy-average",
+      "dataset": "energy",
+      "category": "average",
+      "question": "Calculate the average kwh",
+      "expected": [
+        [
+          15
+        ]
+      ],
+      "observed": [
+        [
+          15
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 1.99
+    },
+    {
+      "id": "energy-minimum",
+      "dataset": "energy",
+      "category": "minimum",
+      "question": "Find the minimum kwh",
+      "expected": [
+        [
+          0
+        ]
+      ],
+      "observed": [
+        [
+          0
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 1.83
+    },
+    {
+      "id": "energy-maximum",
+      "dataset": "energy",
+      "category": "maximum",
+      "question": "Show me the maximum kwh",
+      "expected": [
+        [
+          30
+        ]
+      ],
+      "observed": [
+        [
+          30
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 1.92
+    },
+    {
+      "id": "energy-filtered-sum",
+      "dataset": "energy",
+      "category": "filtered-sum",
+      "question": "Sum of kwh where site = 'B'",
+      "expected": [
+        [
+          30
+        ]
+      ],
+      "observed": [
+        [
+          30
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 2.33
+    },
+    {
+      "id": "energy-filtered-count",
+      "dataset": "energy",
+      "category": "filtered-count",
+      "question": "Count records where site = 'B'",
+      "expected": [
+        [
+          2
+        ]
+      ],
+      "observed": [
+        [
+          2
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 2.29
+    },
+    {
+      "id": "energy-above-threshold",
+      "dataset": "energy",
+      "category": "above-threshold",
+      "question": "Count rows where kwh > 20",
+      "expected": [
+        [
+          1
+        ]
+      ],
+      "observed": [
+        [
+          1
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 2.36
+    },
+    {
+      "id": "energy-below-threshold",
+      "dataset": "energy",
+      "category": "below-threshold",
+      "question": "Count rows where kwh < 20",
+      "expected": [
+        [
+          2
+        ]
+      ],
+      "observed": [
+        [
+          2
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 4.21
+    },
+    {
+      "id": "energy-missing",
+      "dataset": "energy",
+      "category": "missing",
+      "question": "Count records where kwh is missing",
+      "expected": [
+        [
+          1
+        ]
+      ],
+      "observed": [
+        [
+          1
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 3.78
+    },
+    {
+      "id": "energy-grouped-sum",
+      "dataset": "energy",
+      "category": "grouped-sum",
+      "question": "Total kwh by site, highest to lowest",
+      "expected": [
+        [
+          "A",
+          30
+        ],
+        [
+          "B",
+          30
+        ],
+        [
+          "C",
+          0
+        ]
+      ],
+      "observed": [
+        [
+          "A",
+          30
+        ],
+        [
+          "B",
+          30
+        ],
+        [
+          "C",
+          0
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 7.08
+    },
+    {
+      "id": "energy-grouped-count",
+      "dataset": "energy",
+      "category": "grouped-count",
+      "question": "Row count grouped by site, highest to lowest",
+      "expected": [
+        [
+          "A",
+          2
+        ],
+        [
+          "B",
+          2
+        ],
+        [
+          "C",
+          1
+        ]
+      ],
+      "observed": [
+        [
+          "A",
+          2
+        ],
+        [
+          "B",
+          2
+        ],
+        [
+          "C",
+          1
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 4.84
+    },
+    {
+      "id": "energy-top-group",
+      "dataset": "energy",
+      "category": "top-group",
+      "question": "Total kwh by site, highest to lowest, top 1",
+      "expected": [
+        [
+          "A",
+          30
+        ]
+      ],
+      "observed": [
+        [
+          "A",
+          30
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 4.62
+    },
+    {
+      "id": "energy-distinct-groups",
+      "dataset": "energy",
+      "category": "distinct-groups",
+      "question": "Number of distinct site",
+      "expected": [
+        [
+          3
+        ]
+      ],
+      "observed": [
+        [
+          3
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 2.91
+    },
+    {
+      "id": "energy-nonmatch",
+      "dataset": "energy",
+      "category": "nonmatch",
+      "question": "Total kwh where site != 'B'",
+      "expected": [
+        [
+          30
+        ]
+      ],
+      "observed": [
+        [
+          30
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 2.8
+    },
+    {
+      "id": "energy-no-match",
+      "dataset": "energy",
+      "category": "no-match",
+      "question": "Sum of kwh where site = 'NO SUCH VALUE'",
+      "expected": [
+        [
+          null
+        ]
+      ],
+      "observed": [
+        [
+          null
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 4.36
+    },
+    {
+      "id": "delivery-row-count",
+      "dataset": "delivery",
+      "category": "row-count",
+      "question": "How many rows are there in the dataset?",
+      "expected": [
+        [
+          6
+        ]
+      ],
+      "observed": [
+        [
+          6
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 2.76
+    },
+    {
+      "id": "delivery-valid-count",
+      "dataset": "delivery",
+      "category": "valid-count",
+      "question": "Number of non-missing minutes",
+      "expected": [
+        [
+          5
+        ]
+      ],
+      "observed": [
+        [
+          5
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 3.44
+    },
+    {
+      "id": "delivery-distinct",
+      "dataset": "delivery",
+      "category": "distinct",
+      "question": "Count distinct courier",
+      "expected": [
+        [
+          4
+        ]
+      ],
+      "observed": [
+        [
+          4
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 4.48
+    },
+    {
+      "id": "delivery-sum",
+      "dataset": "delivery",
+      "category": "sum",
+      "question": "What is the total minutes?",
+      "expected": [
+        [
+          240
+        ]
+      ],
+      "observed": [
+        [
+          240
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 3.47
+    },
+    {
+      "id": "delivery-average",
+      "dataset": "delivery",
+      "category": "average",
+      "question": "Calculate the average minutes",
+      "expected": [
+        [
+          48
+        ]
+      ],
+      "observed": [
+        [
+          48
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 2.66
+    },
+    {
+      "id": "delivery-minimum",
+      "dataset": "delivery",
+      "category": "minimum",
+      "question": "Find the minimum minutes",
+      "expected": [
+        [
+          20
+        ]
+      ],
+      "observed": [
+        [
+          20
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 2.83
+    },
+    {
+      "id": "delivery-maximum",
+      "dataset": "delivery",
+      "category": "maximum",
+      "question": "Show me the maximum minutes",
+      "expected": [
+        [
+          90
+        ]
+      ],
+      "observed": [
+        [
+          90
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 2.55
+    },
+    {
+      "id": "delivery-filtered-sum",
+      "dataset": "delivery",
+      "category": "filtered-sum",
+      "question": "Sum of minutes where zone = 'Rural'",
+      "expected": [
+        [
+          150
+        ]
+      ],
+      "observed": [
+        [
+          150
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 3.61
+    },
+    {
+      "id": "delivery-filtered-count",
+      "dataset": "delivery",
+      "category": "filtered-count",
+      "question": "Count records where zone = 'Rural'",
+      "expected": [
+        [
+          2
+        ]
+      ],
+      "observed": [
+        [
+          2
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 3.72
+    },
+    {
+      "id": "delivery-above-threshold",
+      "dataset": "delivery",
+      "category": "above-threshold",
+      "question": "Count rows where minutes > 40",
+      "expected": [
+        [
+          2
+        ]
+      ],
+      "observed": [
+        [
+          2
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 3.87
+    },
+    {
+      "id": "delivery-below-threshold",
+      "dataset": "delivery",
+      "category": "below-threshold",
+      "question": "Count rows where minutes < 40",
+      "expected": [
+        [
+          2
+        ]
+      ],
+      "observed": [
+        [
+          2
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 3.13
+    },
+    {
+      "id": "delivery-missing",
+      "dataset": "delivery",
+      "category": "missing",
+      "question": "Count records where minutes is missing",
+      "expected": [
+        [
+          1
+        ]
+      ],
+      "observed": [
+        [
+          1
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 2.72
+    },
+    {
+      "id": "delivery-grouped-sum",
+      "dataset": "delivery",
+      "category": "grouped-sum",
+      "question": "Total minutes by zone, highest to lowest",
+      "expected": [
+        [
+          "Rural",
+          150
+        ],
+        [
+          "Metro",
+          50
+        ],
+        [
+          "Coast",
+          40
+        ]
+      ],
+      "observed": [
+        [
+          "Rural",
+          150
+        ],
+        [
+          "Metro",
+          50
+        ],
+        [
+          "Coast",
+          40
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 5.1
+    },
+    {
+      "id": "delivery-grouped-count",
+      "dataset": "delivery",
+      "category": "grouped-count",
+      "question": "Row count grouped by zone, highest to lowest",
+      "expected": [
+        [
+          "Metro",
+          3
+        ],
+        [
+          "Rural",
+          2
+        ],
+        [
+          "Coast",
+          1
+        ]
+      ],
+      "observed": [
+        [
+          "Metro",
+          3
+        ],
+        [
+          "Rural",
+          2
+        ],
+        [
+          "Coast",
+          1
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 3.92
+    },
+    {
+      "id": "delivery-top-group",
+      "dataset": "delivery",
+      "category": "top-group",
+      "question": "Total minutes by zone, highest to lowest, top 1",
+      "expected": [
+        [
+          "Rural",
+          150
+        ]
+      ],
+      "observed": [
+        [
+          "Rural",
+          150
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 3.22
+    },
+    {
+      "id": "delivery-distinct-groups",
+      "dataset": "delivery",
+      "category": "distinct-groups",
+      "question": "Number of distinct zone",
+      "expected": [
+        [
+          3
+        ]
+      ],
+      "observed": [
+        [
+          3
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 2.51
+    },
+    {
+      "id": "delivery-nonmatch",
+      "dataset": "delivery",
+      "category": "nonmatch",
+      "question": "Total minutes where zone != 'Rural'",
+      "expected": [
+        [
+          90
+        ]
+      ],
+      "observed": [
+        [
+          90
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 2.61
+    },
+    {
+      "id": "delivery-no-match",
+      "dataset": "delivery",
+      "category": "no-match",
+      "question": "Sum of minutes where zone = 'NO SUCH VALUE'",
+      "expected": [
+        [
+          null
+        ]
+      ],
+      "observed": [
+        [
+          null
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 4.05
+    },
+    {
+      "id": "iris-row-count",
+      "dataset": "iris",
+      "category": "row-count",
+      "question": "How many rows?",
+      "expected": [
+        [
+          150
+        ]
+      ],
+      "observed": [
+        [
+          150
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 2.91
+    },
+    {
+      "id": "iris-average",
+      "dataset": "iris",
+      "category": "average",
+      "question": "Average petal_length_cm",
+      "expected": [
+        [
+          3.758
+        ]
+      ],
+      "observed": [
+        [
+          3.7580000000000027
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 2.58
+    },
+    {
+      "id": "iris-max",
+      "dataset": "iris",
+      "category": "max",
+      "question": "Maximum petal_length_cm",
+      "expected": [
+        [
+          6.9
+        ]
+      ],
+      "observed": [
+        [
+          6.9
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 2.39
+    },
+    {
+      "id": "iris-min",
+      "dataset": "iris",
+      "category": "min",
+      "question": "Minimum petal_length_cm",
+      "expected": [
+        [
+          1
+        ]
+      ],
+      "observed": [
+        [
+          1
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 3.17
+    },
+    {
+      "id": "iris-group-average",
+      "dataset": "iris",
+      "category": "group-average",
+      "question": "Average petal_length_cm by species, highest to lowest",
+      "expected": [
+        [
+          "virginica",
+          5.552
+        ],
+        [
+          "versicolor",
+          4.26
+        ],
+        [
+          "setosa",
+          1.462
+        ]
+      ],
+      "observed": [
+        [
+          "virginica",
+          5.552
+        ],
+        [
+          "versicolor",
+          4.26
+        ],
+        [
+          "setosa",
+          1.4620000000000002
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 6.23
+    },
+    {
+      "id": "iris-threshold",
+      "dataset": "iris",
+      "category": "threshold",
+      "question": "Count rows where petal_length_cm > 5",
+      "expected": [
+        [
+          42
+        ]
+      ],
+      "observed": [
+        [
+          42
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 2.75
+    },
+    {
+      "id": "iris-count-distinct",
+      "dataset": "iris",
+      "category": "count-distinct",
+      "question": "Count distinct species",
+      "expected": [
+        [
+          3
+        ]
+      ],
+      "observed": [
+        [
+          3
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 3.28
+    },
+    {
+      "id": "iris-filter",
+      "dataset": "iris",
+      "category": "filter",
+      "question": "Average petal_length_cm where species = 'setosa'",
+      "expected": [
+        [
+          1.462
+        ]
+      ],
+      "observed": [
+        [
+          1.4620000000000002
+        ]
+      ],
+      "verification": "verified",
+      "outcome": "correct",
+      "ms": 3.16
+    }
+  ]
+}

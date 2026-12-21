@@ -149,3 +149,37 @@ function serializeRow(
 export function quoteIdent(ident: string): string {
   return `"${ident.replace(/"/g, '""')}"`;
 }
+
+/** Independent, short-lived relational workspace database; never shares chat state.
+ * Only trusted, compiler-generated statements are passed to callback. */
+export async function withRelationalDb<T>(files: {name:"data"|"source_left"|"source_right"; file:File}[], viewSql:string|null, action:(run:(sql:string)=>Promise<QueryResult>)=>Promise<T>):Promise<T> {
+  const duckdb=await import("@duckdb/duckdb-wasm");
+  const bundle=await duckdb.selectBundle(duckdb.getJsDelivrBundles());
+  const url=URL.createObjectURL(new Blob([`importScripts("${bundle.mainWorker}");`],{type:"text/javascript"}));
+  const worker=new Worker(url);
+  const db=new duckdb.AsyncDuckDB(new duckdb.ConsoleLogger(duckdb.LogLevel.WARNING),worker);
+  let timer:ReturnType<typeof setTimeout>|undefined;
+  try{
+    return await Promise.race([new Promise<never>((_,reject)=>{timer=setTimeout(()=>{worker.terminate();reject(new SqlExecutionError("Relational computation timed out."));},30000);}), (async()=>{
+      await db.instantiate(bundle.mainModule,bundle.pthreadWorker);
+      const conn=await db.connect();
+      try{
+        for(const {name,file} of files){
+          const virtual=name+".csv";
+          await db.registerFileText(virtual,await file.text());
+          await conn.query(`CREATE TABLE ${quoteIdent(name)} AS SELECT * FROM read_csv_auto('${virtual}',header=true,all_varchar=true,sample_size=-1)`);
+          await db.dropFile(virtual);
+        }
+        await conn.query("SET enable_external_access = false");
+        if(viewSql)await conn.query("CREATE VIEW data AS "+viewSql);
+        return await action(async sql=>{
+          const result=await conn.query(sql),fields=result.schema.fields;
+          if(result.numRows>5000||result.numCols>512)throw new SqlExecutionError("Result exceeds limits.");
+          const rows=result.toArray().map(row=>serializeRow(row.toJSON(),fields));
+          if(JSON.stringify(rows).length>2_000_000)throw new SqlExecutionError("Result exceeds 2 MB.");
+          return {columns:fields.map(f=>f.name),rows};
+        });
+      }finally{await conn.close();}
+    })()]);
+  }finally{if(timer)clearTimeout(timer);worker.terminate();URL.revokeObjectURL(url);}
+}

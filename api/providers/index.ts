@@ -1,3 +1,4 @@
+import type { ProviderAttempt, Usage } from "../../src/lib/telemetry";
 import { callGroq, GROQ_LABEL } from "./groq";
 import { callGemini, GEMINI_LABEL } from "./gemini";
 import { callMistral, MISTRAL_LABEL } from "./mistral";
@@ -58,6 +59,7 @@ export interface FallbackResult {
   /** Which provider actually produced the answer — may differ from what was requested. */
   providerUsed: ProviderId;
   attempted: ProviderId[];
+  telemetry: ProviderAttempt[];
 }
 
 /**
@@ -88,20 +90,25 @@ export async function callWithFallback(
   }
 
   const attempted: ProviderId[] = [];
+  const telemetry:ProviderAttempt[]=[];
 
   const deadline = Date.now() + 45000;
   for (const id of configured) {
     if (signal?.aborted || Date.now() >= deadline) break;
     attempted.push(id);
     const apiKey = process.env[PROVIDERS[id].envKey] as string;
+    const started=Date.now();
+    let usage:Usage={inputTokens:null,outputTokens:null};
     try {
-      const raw = await withTimeout(attemptSignal => PROVIDERS[id].call(apiKey, systemPrompt, userPrompt, attemptSignal), Math.min(PROVIDER_TIMEOUT_MS, deadline-Date.now()), signal);
+      const raw = await withTimeout(attemptSignal => PROVIDERS[id].call(apiKey, systemPrompt, userPrompt, attemptSignal, value=>{usage=value;}), Math.min(PROVIDER_TIMEOUT_MS, deadline-Date.now()), signal);
       if (typeof raw !== "string" || !raw.trim()) throw new ProviderError("Empty response.", 502);
       if (id !== preferredProvider) {
         log("provider_fallback_succeeded", { preferred: preferredProvider, actual: id, attempted });
       }
-      return { raw, providerUsed: id, attempted };
+      telemetry.push({provider:id,ms:Date.now()-started,status:200,...usage});
+      return { raw, providerUsed: id, attempted, telemetry };
     } catch (err) {
+      telemetry.push({provider:id,ms:Date.now()-started,status:err instanceof ProviderError?err.status:502,...usage});
       log("provider_attempt_failed", {
         provider: id,
         status: err instanceof ProviderError ? err.status : 502,
@@ -114,10 +121,12 @@ export async function callWithFallback(
   }
 
   const triedCount = attempted.length;
-  throw new ProviderError(
+  const failure = new ProviderError(
     triedCount > 1
       ? `All ${triedCount} configured AI providers are busy right now — please try again in a moment.`
       : "The demo is popular right now — please try again in a moment.",
-    429
+    telemetry.length && telemetry.every(t=>t.status===429)?429:telemetry.length && telemetry.every(t=>t.status===504)?504:502
   );
+  failure.attempts=telemetry;
+  throw failure;
 }

@@ -1,3 +1,4 @@
+import { category, type RequestMetric, type ProviderAttempt } from "./telemetry";
 import { PLAN_VERSION, recoverPlanFromSql, type AnalysisPlan } from "./analysisPlan";
 import { isProviderId, DEFAULT_PROVIDER, type ProviderId } from "./providers";
 
@@ -29,6 +30,7 @@ export interface GeneratedQuery {
 }
 
 interface GenerateQueryResponse {
+  telemetry?: ProviderAttempt[];
   plan?: AnalysisPlan;
   planSource?: "model" | "sql_recovery";
   reason?: string;
@@ -45,9 +47,12 @@ export async function generateQuery(
   history?: HistoryTurn[],
   provider?: string,
   signal?: AbortSignal,
-  allowPlan = true
+  allowPlan = true,
+  onMetric?: (metric:RequestMetric)=>void
 ): Promise<GeneratedQuery> {
   let res: Response;
+  const started=performance.now();
+  const report=(status:number,reason?:string,attempts:ProviderAttempt[]=[])=>onMetric?.({requested:provider??DEFAULT_PROVIDER,ms:Math.round(performance.now()-started),status,category:category(status,reason),attempts});
   try {
     res = await fetch("/api/generate-query", {
       signal,
@@ -63,6 +68,7 @@ export async function generateQuery(
       }),
     });
   } catch {
+    report(0);
     throw new LlmError(
       "Couldn't reach the server. If you're running locally, make sure you started this with `vercel dev`, not `npm run dev` — plain Vite doesn't run the /api function."
     );
@@ -70,6 +76,7 @@ export async function generateQuery(
 
   const contentType = res.headers.get("content-type") ?? "";
   if (!contentType.includes("application/json")) {
+    report(res.status,"invalid_model_response");
     throw new LlmError(
       "Got a non-JSON response from /api/generate-query — the API route isn't actually running. " +
         "If you're developing locally, this almost always means you started the app with `npm run dev` " +
@@ -82,12 +89,14 @@ export async function generateQuery(
   try {
     data = await res.json();
   } catch {
+    report(res.status,"invalid_model_response");
     throw new LlmError("Server returned a response that claimed to be JSON but wasn't.");
   }
 
+  report(res.status,data?.reason,Array.isArray(data?.telemetry)?data.telemetry:[]);
   if (!res.ok && data?.reason === "invalid_model_response" && allowPlan && !signal?.aborted) {
     // One compatibility retry for an explicitly malformed model response; no retry for rate limits or outages.
-    return generateQuery(question,schemaDescription,previousAttempt,history,provider,signal,false);
+    return generateQuery(question,schemaDescription,previousAttempt,history,provider,signal,false,onMetric);
   }
   if (res.ok && data.error && (data.reason === "off_topic" || data.reason === "unavailable")) {
     throw new DatasetGuidance(data.error);

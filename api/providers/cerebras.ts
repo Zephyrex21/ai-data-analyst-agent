@@ -1,3 +1,4 @@
+import { parseUsage, type Usage } from "../../src/lib/telemetry";
 import { ProviderError } from "./types";
 
 const CEREBRAS_API_URL = "https://api.cerebras.ai/v1/chat/completions";
@@ -13,7 +14,8 @@ export async function callCerebras(
   apiKey: string,
   systemPrompt: string,
   userPrompt: string,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  onUsage?: (usage: Usage) => void
 ): Promise<string> {
   const res = await fetch(CEREBRAS_API_URL, {
     method: "POST",
@@ -43,6 +45,7 @@ export async function callCerebras(
   }
 
   const data = await res.json();
+  onUsage?.(parseUsage(data?.usage?.prompt_tokens, data?.usage?.completion_tokens));
   const raw: string | undefined = data?.choices?.[0]?.message?.content;
   if (!raw) throw new ProviderError("Cerebras returned an empty response.", 502);
   return raw;

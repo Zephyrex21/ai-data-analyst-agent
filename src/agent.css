@@ -507,3 +507,5 @@ button:not(:disabled),summary { cursor:pointer }
 @media(prefers-reduced-motion:reduce){.showcase-copy,.showcase-screen,.showcase-bar,.showcase-trace>div{animation:none!important;}.showcase-cta{transition:none;}}
 
 @media(max-width:720px){.showcase-screen{grid-row:1;}.showcase-copy{grid-row:2;}.showcase-screen-body{min-height:260px;}}
+
+.lab-select { border:1px solid var(--color-border); border-radius:8px; padding:9px 10px; background:var(--color-surface); color:var(--color-text); min-width:0; }

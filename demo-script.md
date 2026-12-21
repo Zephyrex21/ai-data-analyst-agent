@@ -23,3 +23,14 @@ multi-turn follow-up is the second cut candidate to trim if needed.
 - Use the bundled sample dataset, not a fresh upload — keeps setup time out of the clip entirely.
 - Let each result render fully before talking over the next question — a chart popping in mid-sentence reads as sluggish even when the actual latency is fine.
 - Record light mode and dark mode separately if there's room for a second short cut; not required for the primary demo.
+
+
+## 60-second recruiter demo (new Analysis Lab)
+
+- 0–8s: Homepage, explain “questions backed by executed calculations, not guessed numbers.”
+- 8–20s: Load the bundled sales CSV. Ask `Total revenue by region, highest to lowest`. Show the chart, local planner attribution and independent check.
+- 20–37s: Open Analysis Lab, add region-teams.csv, confirm region → region (1,440 matches). Ask `Share of total revenue where lookup_team = 'Alpine' versus total revenue`. Show 30.73129% and expand the two verified steps.
+- 37–48s: Show compiled SQL, final arithmetic, export evidence, and session observability; explain that supported local questions consume zero model tokens.
+- 48–60s: Open the published benchmark. Say “116 out of 116 on the supported local question suite; the prior live-provider evaluation was 5 out of 8. They measure different things.” Close with the repository and live application link.
+
+Recording: 16:9, 1080p, keep cursor motion gentle, use the actual deployed interface, avoid API keys and private files. This is a recording brief, not a rendered video.

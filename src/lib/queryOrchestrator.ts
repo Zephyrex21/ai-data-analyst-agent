@@ -1,3 +1,4 @@
+import { planLocally } from "./localPlanner";
 import { validatePlan, compilePlan, verifyPlanResult, type AnalysisPlan, type Verification } from "./analysisPlan";
 import { DatasetGuidance } from "./llm";
 import type { ParsedCsv } from "./csv";
@@ -21,7 +22,7 @@ export type OrchestratorStage =
 export interface OrchestratorUpdate {
   stage: OrchestratorStage;
   plan?: AnalysisPlan | null;
-  planSource?: "model" | "sql_recovery" | null;
+  planSource?: "model" | "sql_recovery" | "local" | null;
   verification?: Verification | null;
   sql?: string;
   engine?: Engine;
@@ -40,7 +41,7 @@ export interface OrchestratorDeps {
     schemaDescription: string,
     previousAttempt: PreviousAttempt | null,
     history: HistoryTurn[]
-  ) => Promise<{ engine: Engine; code: string; provider: ProviderId; plan?: AnalysisPlan; planSource?: "model" | "sql_recovery" }>;
+  ) => Promise<{ engine: Engine; code: string; provider: ProviderId; plan?: AnalysisPlan; planSource?: "model" | "sql_recovery" | "local" }>;
   runSql: (sql: string) => Promise<QueryResult>;
   runPython: (code: string) => Promise<QueryResult>;
   isDataFrameLoaded: () => boolean;
@@ -72,7 +73,8 @@ export async function* runQueryWithRetries(
   csvData: ParsedCsv,
   history: HistoryTurn[],
   deps: OrchestratorDeps,
-  includeSamples = true
+  includeSamples = true,
+  enableLocalPlanner = false
 ): AsyncGenerator<OrchestratorUpdate> {
   const schemaDescription = buildSchemaDescription(csvData, includeSamples);
   let previousAttempt: PreviousAttempt | null = null;
@@ -82,11 +84,12 @@ export async function* runQueryWithRetries(
 
     let engine: Engine;
     let code: string;
-    let routingProvider: ProviderId;
+    let routingProvider: ProviderId | undefined;
     let plan: AnalysisPlan | undefined;
-    let planSource: "model" | "sql_recovery" | undefined;
+    let planSource: "model" | "sql_recovery" | "local" | undefined;
     try {
-      const generated = await deps.generateQuery(question, schemaDescription, previousAttempt, history);
+      const local = enableLocalPlanner && attempt === 1 ? planLocally(question,csvData) : null;
+      const generated: {engine:Engine;code:string;provider?:ProviderId;plan?:AnalysisPlan;planSource?:"model"|"sql_recovery"|"local"} = local ? {engine:"sql" as const,code:"",plan:local,planSource:"local" as const,provider:undefined} : await deps.generateQuery(question, schemaDescription, previousAttempt, history);
       engine = generated.engine;
       code = generated.code;
       routingProvider = generated.provider;
@@ -103,7 +106,7 @@ export async function* runQueryWithRetries(
       return;
     }
 
-    yield { stage: "validating", sql: code, engine, provider: routingProvider, plan: null, planSource: null, verification: null };
+    yield { stage: "validating", sql: code, engine, ...(routingProvider ? {provider:routingProvider}:{}), plan: null, planSource: null, verification: null };
 
     if (plan && engine === "sql") {
       try {

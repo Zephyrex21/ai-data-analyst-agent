@@ -14,7 +14,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("../hooks/useCsvData", () => ({ useCsvData: () => ({ data: mocks.data, isLoading: false, error: null, reset: mocks.reset, loadFile: vi.fn() }) }));
 vi.mock("../hooks/useDuckDb", () => ({ useDuckDb: () => ({ isLoadingTable: false, isTableReady: true, tableError: null, resetTable: vi.fn(), loadTable: vi.fn() }) }));
-vi.mock("../hooks/useAskQuestion", () => ({ useAskQuestion: () => ({ turns: mocks.turns, ask: mocks.ask, reset: vi.fn(), isBusy: false, provider: "groq", cooldownUntil: 0, setProvider: vi.fn(), regenerate: vi.fn() }) }));
+vi.mock("../hooks/useAskQuestion", () => ({ useAskQuestion: () => ({ metrics: [], turns: mocks.turns, ask: mocks.ask, reset: vi.fn(), isBusy: false, provider: "groq", cooldownUntil: 0, setProvider: vi.fn(), regenerate: vi.fn() }) }));
 vi.mock("../hooks/useDevMode", () => ({ useDevMode: () => ({ devMode: false, setDevMode: vi.fn() }) }));
 vi.mock("../hooks/useWelcomeSummary", () => ({ useWelcomeSummary: () => ({ text: "", loading: false }) }));
 vi.mock("../lib/pyodide", () => ({ warmUpPyodide: vi.fn() }));

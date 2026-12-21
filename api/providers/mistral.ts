@@ -1,3 +1,4 @@
+import { parseUsage, type Usage } from "../../src/lib/telemetry";
 import { ProviderError } from "./types";
 
 const MISTRAL_API_URL = "https://api.mistral.ai/v1/chat/completions";
@@ -13,7 +14,8 @@ export async function callMistral(
   apiKey: string,
   systemPrompt: string,
   userPrompt: string,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  onUsage?: (usage: Usage) => void
 ): Promise<string> {
   const res = await fetch(MISTRAL_API_URL, {
     method: "POST",
@@ -43,6 +45,7 @@ export async function callMistral(
   }
 
   const data = await res.json();
+  onUsage?.(parseUsage(data?.usage?.prompt_tokens, data?.usage?.completion_tokens));
   const raw: string | undefined = data?.choices?.[0]?.message?.content;
   if (!raw) throw new ProviderError("Mistral returned an empty response.", 502);
   return raw;

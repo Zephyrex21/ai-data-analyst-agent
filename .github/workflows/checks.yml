@@ -17,4 +17,5 @@ jobs:
       - run: npm test
       - run: npm run benchmark
       - run: npm run benchmark:plans
+      - run: npm run benchmark:accuracy
       - run: npm run build

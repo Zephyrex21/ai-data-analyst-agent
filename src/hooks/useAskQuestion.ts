@@ -1,3 +1,4 @@
+import type { RequestMetric } from "../lib/telemetry";
 import type { AnalysisPlan, Verification } from "../lib/analysisPlan";
 import { runControl } from "../lib/runControl";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -60,7 +61,7 @@ export interface ConversationTurn {
   id: number;
   stage: AskStage;
   plan?: AnalysisPlan | null;
-  planSource?: "model" | "sql_recovery" | null;
+  planSource?: "model" | "sql_recovery" | "local" | null;
   verification?: Verification | null;
   trace?: { stage: AskStage; elapsed: number; engine?: Engine }[];
   reuse?: "cache" | "display";
@@ -90,6 +91,7 @@ function updateTurn(
 }
 
 export function useAskQuestion(csvData: ParsedCsv | null, file: File | null, reload: (file: File) => Promise<void>) {
+  const [metrics,setMetrics]=useState<RequestMetric[]>([]);
   const [turns, setTurns] = useState<ConversationTurn[]>([]);
   const [cooldownUntil, setCooldownUntil] = useState(0);
   const [provider, setProviderState] = useState<ProviderId>(loadStoredProvider);
@@ -155,7 +157,7 @@ export function useAskQuestion(csvData: ParsedCsv | null, file: File | null, rel
       const question = startTurn.question;
 
       const generator = runQueryWithRetries(question, csvData, history, {
-        generateQuery: (q, s, p, h) => generateQuery(q, s, !shareDataContext && p ? { ...p, error: "Execution or validation failed. Revise using the schema and safe operations." } : p, h, provider, run.signal),
+        generateQuery: (q, s, p, h) => generateQuery(q, s, !shareDataContext && p ? { ...p, error: "Execution or validation failed. Revise using the schema and safe operations." } : p, h, provider, run.signal,true, metric=>{if(!run.signal.aborted)setMetrics(prev=>[...prev.slice(-199),metric]);}),
         runSql: runQuery,
         runPython: runPythonCode,
         isDataFrameLoaded: () => isDataFrameLoaded(file),
@@ -167,7 +169,7 @@ export function useAskQuestion(csvData: ParsedCsv | null, file: File | null, rel
         },
         narrate: (q, statsSummary) => shareDataContext ? generateInsight(q, statsSummary, provider, run.signal) : Promise.resolve({ narrative: "Statistics computed locally. Review the numerical summary below.", provider }),
         buildMetaAnswer: () => buildMetaAnswer(csvData, question),
-      }, shareDataContext);
+      }, shareDataContext, true);
 
       const started = performance.now();
       const trace: NonNullable<ConversationTurn["trace"]> = [];
@@ -208,7 +210,7 @@ export function useAskQuestion(csvData: ParsedCsv | null, file: File | null, rel
                   ? summarizeResultForHistory(merged.result)
                   : null;
             if (engineForSummary && resultText && !merged.error) {
-              const caption = shareDataContext && merged.result ? generateAnswerSummary(question, resultText, merged.provider ?? provider) : Promise.resolve(null);
+              const caption = shareDataContext && merged.result && merged.planSource !== "local" ? generateAnswerSummary(question, resultText, merged.provider ?? provider) : Promise.resolve(null);
               caption.then((summary) => {
                 if (summary) setTurns(prev => prev.map(t => t.id === startTurn.id && t.result === merged.result ? { ...t, summary } : t));
 
@@ -278,7 +280,7 @@ export function useAskQuestion(csvData: ParsedCsv | null, file: File | null, rel
       // cooldown exists to protect the shared LLM quota, and a cache hit
       // never touches that quota in the first place.
       // Identical follow-ups can refer to different preceding results.
-      const contextual = /^(and|then|also|now|what about|how about|just|only)|(it|this|that|these|those|same|previous|last result|them)/i.test(question.trim());
+      const contextual = /^(and|then|also|now|what about|how about|just|only)\b|\b(it|this|that|these|those|same|previous|last result|them)\b/i.test(question.trim());
       const cached = contextual ? undefined : cache.get(question, provider);
       if (cached) {
         const id = nextTurnId++;
@@ -386,6 +388,7 @@ export function useAskQuestion(csvData: ParsedCsv | null, file: File | null, rel
   const reset = useCallback(() => {
     active.current?.stop("Session closed");
     setTurns([]);
+    setMetrics([]);
     setCooldownUntil(0);
     setShareDataContext(false);
     setSaveHistory(false);
@@ -393,5 +396,5 @@ export function useAskQuestion(csvData: ParsedCsv | null, file: File | null, rel
     cache.clear();
   }, [cache]);
 
-  return { turns, isBusy, stop, ask, regenerate, reset, cooldownUntil, provider, setProvider, shareDataContext, setShareDataContext, saveHistory, setSaveHistory, canSaveHistory: Boolean(user) };
+  return { metrics, turns, isBusy, stop, ask, regenerate, reset, cooldownUntil, provider, setProvider, shareDataContext, setShareDataContext, saveHistory, setSaveHistory, canSaveHistory: Boolean(user) };
 }

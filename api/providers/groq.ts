@@ -1,3 +1,4 @@
+import { parseUsage, type Usage } from "../../src/lib/telemetry";
 import { ProviderError } from "./types";
 
 const GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions";
@@ -12,7 +13,8 @@ export async function callGroq(
   apiKey: string,
   systemPrompt: string,
   userPrompt: string,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  onUsage?: (usage: Usage) => void
 ): Promise<string> {
   const res = await fetch(GROQ_API_URL, {
     method: "POST",
@@ -44,6 +46,7 @@ export async function callGroq(
   }
 
   const data = await res.json();
+  onUsage?.(parseUsage(data?.usage?.prompt_tokens, data?.usage?.completion_tokens));
   const raw: string | undefined = data?.choices?.[0]?.message?.content;
   if (!raw) throw new ProviderError("Groq returned an empty response.", 502);
   return raw;

@@ -90,7 +90,7 @@ export function AnswerCard({
   const rawChartSpec = useMemo(() => result ? chooseChartType(result) : null, [result]);
   const { spec: chartSpec, forceTable } = applyChartOverride(rawChartSpec, turn.displayOverride);
   const providerLabel = PROVIDER_OPTIONS.find((p) => p.id === provider)?.label ?? provider;
-  const usedFallback = stage === "done" && Boolean(turn.requestedProvider) && provider !== turn.requestedProvider;
+  const usedFallback = turn.planSource !== "local" && stage === "done" && Boolean(turn.requestedProvider) && provider !== turn.requestedProvider;
 
   // Sort tweaks only apply when the result fits the classic "one label +
   // one numeric value" shape chooseChartType already detects — for wider,
@@ -131,7 +131,7 @@ export function AnswerCard({
             <div className="min-w-0 flex items-center gap-2 flex-wrap">
               <span className="analysis-agent-name">Data Analyst</span>
               {engine && <span className={`analysis-engine-tag ${ENGINE_BADGE_STYLES[engine]}`}>{ENGINE_LABELS[engine]}</span>}
-              {engine && <span className="analysis-provider-tag">{providerLabel}</span>}
+              {engine && <span className="analysis-provider-tag">{turn.planSource === "local" ? "Local planner" : providerLabel}</span>}
             </div>
             {stage === "done" && <span className="analysis-complete"><WorkspaceIcon name="check" width={13} height={13}/> Complete</span>}
           </header>
@@ -164,7 +164,7 @@ export function AnswerCard({
             <div className="analysis-insight"><WorkspaceIcon name="spark" width={16} height={16}/><p>{summary}</p></div>
           )}
 
-          {turn.plan && <details className="analysis-code mb-3"><summary><WorkspaceIcon name="code" width={16} height={16}/> Analytical plan {turn.planSource === "sql_recovery" && "(recovered from SQL)"} <WorkspaceIcon name="chevron" className="ml-auto" width={14} height={14}/></summary><pre>{JSON.stringify(turn.plan,null,2)}</pre></details>}
+          {turn.plan && <details className="analysis-code mb-3"><summary><WorkspaceIcon name="code" width={16} height={16}/> Analytical plan {turn.planSource === "local" && "(local, no API call)"} {turn.planSource === "sql_recovery" && "(recovered from SQL)"} <WorkspaceIcon name="chevron" className="ml-auto" width={14} height={14}/></summary><pre>{JSON.stringify(turn.plan,null,2)}</pre></details>}
           {turn.verification && (stage === "done" || stage === "error") && <div className="analysis-retry-note" role="status"><WorkspaceIcon name={turn.verification.status === "verified" ? "shield" : "warning"} width={15} height={15}/><span><strong>{turn.verification.status === "verified" ? "Numerically cross-checked" : turn.verification.status === "mismatch" ? "Verification failed" : "Not independently verified"}</strong> · {turn.verification.detail}{turn.verification.status === "verified" && " This checks the calculation, not the interpretation of your question."}</span></div>}
           {displayedResult && <ResultPanel pinned={pinned} onPin={onPin} key={`${turn.id}:${turn.displayOverride?.chartType ?? "auto"}:${turn.displayOverride?.sort ?? "auto"}`} result={displayedResult} spec={chartSpec} forceTable={forceTable} question={question}/>}
 

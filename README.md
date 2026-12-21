@@ -24,16 +24,17 @@ The application includes a **bundled sales dataset** (1,440 rows) for a quick de
 
 ## Engineering highlights
 
-> Engineered an agentic data analysis system featuring structured analytical planning, deterministic SQL compilation, independent numerical verification for supported queries, self-correction, multi-provider LLM failover, and a reproducible evaluation framework with 346 passing automated tests.
+> Engineered an agentic data analysis system featuring structured analytical planning, deterministic SQL compilation, independent numerical verification for supported queries, self-correction, multi-provider LLM failover, and a reproducible evaluation framework with 360 passing automated tests.
 
 | Evidence | Result |
 |---|---:|
-| Automated tests | **346 / 346 passed** |
+| Automated tests | **360 / 360 passed** |
 | Offline numerical execution checks | **150 / 150 passed** |
 | Structured-plan gold-answer cases | **15 / 15 passed** |
+| Natural-language local planner → DuckDB → independent check | **116 / 116 first-attempt correct** (108 synthetic + 8 Iris) |
 | Live, single-request AI evaluation (after contract fix) | **5 / 8 correct and independently verified** |
 
-The live run includes three HTTP 502 failures in its denominator. Offline results measure execution correctness, not AI understanding. See the [published methodology and both live runs](docs/benchmark.md).
+The live run includes three HTTP 502 failures in its denominator. The local-language benchmark covers a deliberately constrained grammar, not unconstrained AI understanding. The fixed-plan benchmark measures calculation correctness. See the [published methodology and both live runs](docs/benchmark.md).
 
 ## Highlights
 
@@ -43,6 +44,10 @@ The live run includes three HTTP 502 failures in its denominator. Offline result
 | Structured analytical planning | Versioned JSON plan, schema/type validation, deterministic SQL compilation and conservative SQL recovery |
 | Independent numerical verification | A separate JavaScript calculation checks supported plans against real DuckDB results; mismatches block publication |
 | Reproducible evaluation | Version-controlled synthetic fixtures, gold answers, offline checks and published live-model outcomes |
+| Local analytical planner | Strict schema-aware grammar for unambiguous aggregate questions; zero model calls, fallback to AI for unsupported wording |
+| Multi-dataset Analysis Lab | Up to five retained files, inferred key candidates, confirmed many-to-one SQL joins and independent row-level verification |
+| Dependent workflows | Two verified scalar tasks plus a verified share, ratio or difference, with exportable evidence |
+| Session observability | Query-generation attempts, provider-reported token counts, latency, error category, per-answer traces and metrics JSON |
 | Self-correcting execution | Up to three attempts with validation and execution feedback |
 | Provider resilience | Groq, Gemini, Mistral, Cerebras and Cohere; preferred provider then configured fallbacks |
 | Interactive workspace | Resizable schema sidebar, result-aware follow-ups, Stop control and a 90-second analysis deadline |
@@ -55,6 +60,22 @@ The live run includes three HTTP 502 failures in its denominator. Offline result
 | Exports | Full-precision result CSV, chart PNG and conversation Markdown |
 | Performance | Worker-based computation, lazy workspace/history routes, lazy chart and Excel dependencies |
 | Design | Responsive light/dark interface, animated sample dashboard, controlled motion and keyboard-accessible controls |
+
+## Analysis Lab: cross-file and multi-step analysis
+
+Open a dataset, then select **Analysis Lab**. Add up to four additional CSV, Excel or JSON files; the primary and lookup stay loaded when switching views. Select two datasets and explicitly confirm a detected candidate or choose the two key columns. A lookup key must be unique and non-blank; the SQL compiler uses a left join and keeps unmatched primary rows. The JavaScript verifier independently constructs the same relationship from raw parsed strings (including leading zeros). Lookup fields get a `lookup_` prefix.
+
+Try with bundled sales and [region-teams.csv](public/region-teams.csv):
+
+- `Total revenue by lookup_team, highest to lowest`
+- `Share of total revenue where lookup_team = 'Alpine' versus total revenue`
+- `Difference of maximum revenue versus minimum revenue`
+
+The Lab decomposes the supported composite question grammar into two scalar tasks, executes each through DuckDB, checks each independently, then executes and verifies the final arithmetic. No generative narration or raw data is sent to a model. Inspect the evidence and export JSON. An invalid step, zero denominator or mismatch prevents publication. This bounded workflow is not an unrestricted autonomous agent or arbitrary multi-table query engine.
+
+Session observability shows per-provider query-generation attempts, HTTP success, elapsed milliseconds, actual reported input/output tokens when available, and failure categories; optional narration/caption calls are outside this view. Metrics stay in memory and can be exported without questions, prompts or data values. The provider's HTTP success is not the same as semantic answer accuracy.
+
+See [case studies and independent-user pilot protocol](docs/case-studies.md) and [performance evaluation](docs/benchmark.md).
 
 ## Explore two files without model credits
 
@@ -84,10 +105,13 @@ flowchart TD
     NORMAL --> PY["Pyodide / pandas worker"]
     QUESTION["Natural-language question"] --> CACHE{"Local cache / display tweak?"}
     CACHE -->|Hit| RESULT["Interactive result"]
-    CACHE -->|Miss| API["Vercel query API"]
+    CACHE -->|Miss| LOCAL{"Local grammar matches?"}
+    LOCAL -->|Yes| PLAN
+    LOCAL -->|No| API["Vercel query API"]
     PARSE -->|Selected context| API
     API --> PROVIDERS["Preferred LLM + configured fallback chain"]
     PROVIDERS --> ROUTE{"Engine routing"}
+    PROVIDERS --> METRICS["Session request telemetry"]
     ROUTE -->|Structured plan| PLAN["Validate plan and compile SQL"]
     PLAN --> DUCK
     PLAN --> CHECK["Independent JavaScript calculation"]
@@ -269,8 +293,9 @@ The check tests arithmetic and grouping **for the interpreted plan**, not whethe
 ### Reproducible benchmarks
 
 - `npm run benchmark`: 150 deterministic DuckDB numerical checks on bundled sales data (no model).
+- `npm run benchmark:accuracy`: 116 question-to-answer evaluations across six synthetic domains and the real Iris dataset; 116/116 first attempt, no model calls.
 - `npm run benchmark:plans`: 15 fixed, manually specified gold-answer cases across synthetic sales, school and inventory datasets, using the plan compiler, real DuckDB-WASM and independent calculation (no model).
-- `BENCH_LIMIT=8 npm run benchmark:ai`: opt-in live test of actual AI-generated structured plans against the same gold answers. One API request per case, synthetic schema only, no captions or retries from the benchmark; provider failover may use additional upstream calls. Set `BENCH_URL`, `BENCH_PROVIDER`, and `BENCH_OUTPUT` to choose endpoint, provider, and JSON report path. Requires Node 24+. API errors, incorrect plans, and non-plan responses count as failures; rate limiting stops the run. This assesses the supported plan subset, not arbitrary SQL/Python model accuracy.
+- `BENCH_LIMIT=8 npm run benchmark:ai`: opt-in live test of actual AI-generated structured plans against the same gold answers. One API request per case, synthetic schema only, no captions or retries by default (set `BENCH_CORRECT=1` to measure a single malformed-format compatibility retry); provider failover may use additional upstream calls. Set `BENCH_URL`, `BENCH_PROVIDER`, and `BENCH_OUTPUT` to choose endpoint, provider, and JSON report path. Requires Node 24+. API errors, incorrect plans, and non-plan responses count as failures; rate limiting stops the run. This assesses the supported plan subset, not arbitrary SQL/Python model accuracy.
 
 See [benchmark methodology and published results](docs/benchmark.md) for scope and reproducibility. The initial live run returned no structured plans (0/8); after improving the contract, 5/8 live cases were correct and independently verified, with three HTTP 502 failures. The browser now performs one compatibility retry only for explicitly malformed model responses; this was not included in the one-request benchmark.
 
@@ -283,7 +308,7 @@ See [benchmark methodology and published results](docs/benchmark.md) for scope a
 
 ## Limitations
 
-- One active table. The local join accepts a unique lookup key and produces a flat table. Many-to-many joins and arbitrary cross-file SQL are unsupported.
+- Chat uses one active table; Analysis Lab retains up to five datasets and queries one primary/lookup pair at a time with unique lookup keys. Many-to-many joins, composite keys, unrestricted autonomous task graphs and arbitrary cross-file SQL are unsupported.
 - Excel uses the first sheet; JSON requires a top-level array of objects. Uploads are limited to 25 MB, 512 columns and 2 million cells. Excel values use stored precision, not display formatting.
 - Results depend on the uploaded file's quality, schema inference and generated analysis code.
 - The SQL token policy restricts tables and functions, clamps the outer result to 5,000 rows, and disables DuckDB external access after loading. The Python AST policy restricts imports, operations and attributes, and each run uses a clean namespace and copied dataframe. Neither policy is a formally isolated sandbox; hostile code requires stronger isolation.

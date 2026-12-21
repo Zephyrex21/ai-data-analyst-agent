@@ -12,7 +12,7 @@ import type { ProviderId } from "./providers";
 
 export interface CachedAnswer {
   plan?: AnalysisPlan | null;
-  planSource?: "model" | "sql_recovery" | null;
+  planSource?: "model" | "sql_recovery" | "local" | null;
   verification?: Verification | null;
   engine: Engine;
   sql: string | null;

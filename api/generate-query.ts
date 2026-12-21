@@ -249,18 +249,19 @@ export default async function handler(req: Request): Promise<Response> {
       .replace('{"engine": "sql", "code": "..."}', '{"engine": "sql", "plan": {...}} (required for supported single-aggregate questions, see the plan contract above)\nor, only for unsupported complex queries,\n{"engine": "sql", "code": "..."}')
       : SYSTEM_PROMPT;
     if (supportsPlan) userPrompt += "\nReturn the version-1 plan JSON object for supported single-aggregate questions, not SQL code.";
-    const { raw, providerUsed } = await callWithFallback(preferredProvider, prompt, userPrompt, log, req.signal);
+    const { raw, providerUsed, telemetry } = await callWithFallback(preferredProvider, prompt, userPrompt, log, req.signal);
 
+    const respond=(body:Record<string,unknown>,status:number)=>jsonResponse({...body,telemetry},status);
     const parsed = parseModelJson<ParsedModelResponse>(raw);
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-      return jsonResponse(
+      return respond(
         { reason:"invalid_model_response", error: "Model response wasn't valid JSON and couldn't be parsed." },
         502
       );
     }
 
     if (parsed.error === "OFF_TOPIC") {
-      return jsonResponse(
+      return respond(
         {
           reason: "off_topic",
           error:
@@ -271,30 +272,30 @@ export default async function handler(req: Request): Promise<Response> {
     }
 
     if (parsed.error === "NO_QUERY_POSSIBLE") {
-      return jsonResponse(
+      return respond(
         { reason: "unavailable", error: "That question doesn't seem answerable from this dataset's columns." },
         200
       );
     }
 
     if (parsed.engine === "insights") {
-      return jsonResponse({ engine: "insights", provider: providerUsed }, 200);
+      return respond({ engine: "insights", provider: providerUsed }, 200);
     }
 
     if (parsed.engine === "meta") {
-      return jsonResponse({ engine: "meta", provider: providerUsed }, 200);
+      return respond({ engine: "meta", provider: providerUsed }, 200);
     }
 
     if (parsed.engine !== "sql" && parsed.engine !== "python") {
-      return jsonResponse({ reason:"invalid_model_response", error: "Model returned an unknown engine." }, 502);
+      return respond({ reason:"invalid_model_response", error: "Model returned an unknown engine." }, 502);
     }
     if (parsed.plan !== undefined && body.planVersion === PLAN_VERSION && parsed.engine === "sql") {
       try {
-        return jsonResponse({ engine: "sql", plan: parsePlan(parsed.plan), planSource:"model", provider: providerUsed }, 200);
-      } catch { return jsonResponse({ reason:"invalid_model_response", error: "Model returned an invalid analytical plan." }, 502); }
+        return respond({ engine: "sql", plan: parsePlan(parsed.plan), planSource:"model", provider: providerUsed }, 200);
+      } catch { return respond({ reason:"invalid_model_response", error: "Model returned an invalid analytical plan." }, 502); }
     }
     if (!validText(parsed.code,20000)) {
-      return jsonResponse({ reason:"invalid_model_response", error: "Model response was missing code." }, 502);
+      return respond({ reason:"invalid_model_response", error: "Model response was missing code." }, 502);
     }
 
     const code = parsed.engine === "sql" ? cleanSql(parsed.code) : parsed.code.trim();
@@ -302,13 +303,13 @@ export default async function handler(req: Request): Promise<Response> {
     if (supportsPlan && parsed.engine === "sql") {
       const recovered = recoverPlanFromSql(code);
       // Keep original SQL as a fallback if the typed plan is outside supported schema/types.
-      if (recovered) return jsonResponse({engine:"sql",plan:recovered,planSource:"sql_recovery",code,provider:providerUsed},200);
+      if (recovered) return respond({engine:"sql",plan:recovered,planSource:"sql_recovery",code,provider:providerUsed},200);
     }
-    return jsonResponse({ engine: parsed.engine, code, provider: providerUsed }, 200);
+    return respond({ engine: parsed.engine, code, provider: providerUsed }, 200);
   } catch (err) {
     if (err instanceof ProviderError) {
       log("all_providers_failed", { preferredProvider, status: err.status });
-      return jsonResponse({ error: err.message }, err.status);
+      return jsonResponse({ error: err.message, reason:"provider_failure", telemetry:err.attempts??[] }, err.status);
     }
     log("unhandled_exception", {
       preferredProvider,

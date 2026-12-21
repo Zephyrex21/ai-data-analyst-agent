@@ -1,3 +1,5 @@
+import { Observability } from "../components/Observability";
+import { RelationalWorkspace } from "../components/RelationalWorkspace";
 import { DataStudio } from "../components/DataStudio";
 import { PanelDivider } from "../components/PanelDivider";
 import { ResultPanel, type Snapshot } from "../components/ResultPanel";
@@ -35,7 +37,7 @@ export function ToolPage() {
   const [pins, setPins] = useState<Snapshot[]>([]);
   const studioPin = useRef(-1);
   const [studioAdvanced,setStudioAdvanced] = useState(false);
-  const [view, setView] = useState<"analysis" | "preview" | "studio" | "dashboard">("analysis");
+  const [view, setView] = useState<"analysis" | "preview" | "studio" | "dashboard" | "lab">("analysis");
   const [jumpTarget, setJumpTarget] = useState<number | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -199,6 +201,7 @@ export function ToolPage() {
               <button aria-pressed={view === "analysis"} className="workspace-tab" onClick={() => setView("analysis")}><WorkspaceIcon name="chat" width={16}/><span>Analysis</span></button>
               <button aria-pressed={view === "preview"} className="workspace-tab" disabled={!csv.data} onClick={() => setView("preview")}><WorkspaceIcon name="table" width={16}/><span>Data preview</span></button>
               {csv.data && <button aria-pressed={view === "studio"} className="workspace-tab" onClick={() => setView("studio")}><WorkspaceIcon name="table" width={16}/><span>Data Studio</span></button>}
+              {csv.data && <button aria-pressed={view === "lab"} className="workspace-tab" onClick={() => setView("lab")}><WorkspaceIcon name="layers" width={16}/><span>Analysis Lab</span></button>}
               {csv.data && <button aria-pressed={view === "dashboard"} className="workspace-tab" onClick={() => setView("dashboard")}><WorkspaceIcon name="layers" width={16}/><span>Dashboard{pins.length ? " · " + pins.length : ""}</span></button>}
             </div>
             {ask.isBusy ? <button className="workspace-small-button" onClick={ask.stop}>Stop</button> : csv.data && <div className="engine-state flex gap-2 items-center shrink-0 text-xs text-[var(--color-text-muted)]" role="status">
@@ -232,6 +235,7 @@ export function ToolPage() {
                   <ResultPanel {...pin}/>
                 </article>)}</div>
               </section>}
+              {csv.data && <div hidden={view!=="lab"}><RelationalWorkspace key={uploadedFile?.lastModified+":"+uploadedFile?.name} data={csv.data} busy={resetDisabled}/><Observability metrics={ask.metrics} turns={ask.turns}/></div>}
               {csv.data && view === "studio" && <DataStudio data={csv.data} initialAdvanced={studioAdvanced} busy={resetDisabled} apply={file => {
                 if (ask.turns.length && !window.confirm("Apply cleaning and clear this session? Export your conversation first if needed.")) return;
                 void loadFile(file,false);

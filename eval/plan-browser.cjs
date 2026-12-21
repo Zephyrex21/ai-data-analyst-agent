@@ -31,13 +31,13 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),path
   }
   await load("sales.csv","Sales Amount,private_note\n10,SECRET_ROW\n20,SECRET_ROW_2");
   assert.equal(await page.getByLabel("Share sample values and results with AI").isChecked(),false);
-  await ask("What is the sum of Sales Amount?",30);
+  await ask("Please calculate the sum across the Sales Amount column.",30);
   assert.ok(!JSON.stringify(calls).includes("SECRET_ROW"));
   assert.equal(calls.length,1);
   await page.getByRole("button",{name:"Replace dataset"}).click();
   await load("new.csv","Sales Amount,private_note\n7,SECOND_SECRET\n8,SECOND_SECRET");
   await page.getByLabel("Share sample values and results with AI").check();
-  await ask("What is the sum of Sales Amount?",15);
+  await ask("Please calculate the sum across the Sales Amount column.",15);
   assert.ok(calls.some(c=>JSON.stringify(c.body).includes("SECOND_SECRET")));
   assert.ok(!JSON.stringify(calls).includes("SECRET_ROW"));
   console.log("PASS: structured plan, compiled SQL, independent verification, fresh datasets, privacy; no live provider requests");

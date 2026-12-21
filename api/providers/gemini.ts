@@ -1,3 +1,4 @@
+import { parseUsage, type Usage } from "../../src/lib/telemetry";
 import { ProviderError } from "./types";
 
 // Free-tier model as of mid-2026. Google's free-tier lineup shifts fairly
@@ -13,7 +14,8 @@ export async function callGemini(
   apiKey: string,
   systemPrompt: string,
   userPrompt: string,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  onUsage?: (usage: Usage) => void
 ): Promise<string> {
   const res = await fetch(`${GEMINI_API_URL}?key=${encodeURIComponent(apiKey)}`, {
     method: "POST",
@@ -39,6 +41,7 @@ export async function callGemini(
   }
 
   const data = await res.json();
+  onUsage?.(parseUsage(data?.usageMetadata?.promptTokenCount, data?.usageMetadata?.candidatesTokenCount));
   const raw: string | undefined = data?.candidates?.[0]?.content?.parts?.[0]?.text;
   if (!raw) throw new ProviderError("Gemini returned an empty response.", 502);
   return raw;

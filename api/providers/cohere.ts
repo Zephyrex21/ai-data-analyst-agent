@@ -1,3 +1,4 @@
+import { parseUsage, type Usage } from "../../src/lib/telemetry";
 import { ProviderError } from "./types";
 
 const COHERE_API_URL = "https://api.cohere.com/v2/chat";
@@ -13,7 +14,8 @@ export async function callCohere(
   apiKey: string,
   systemPrompt: string,
   userPrompt: string,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  onUsage?: (usage: Usage) => void
 ): Promise<string> {
   const res = await fetch(COHERE_API_URL, {
     method: "POST",
@@ -43,6 +45,7 @@ export async function callCohere(
   }
 
   const data = await res.json();
+  onUsage?.(parseUsage(data?.usage?.tokens?.input_tokens, data?.usage?.tokens?.output_tokens));
   // Cohere v2's response shape differs from the OpenAI-style providers:
   // message.content is an array of typed blocks, not a single string —
   // find the text block rather than assuming index 0 is always it.
