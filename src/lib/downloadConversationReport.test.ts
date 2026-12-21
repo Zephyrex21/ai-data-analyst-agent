@@ -95,6 +95,14 @@ describe("buildConversationReport", () => {
     expect(report).toContain("That question doesn't seem answerable.");
   });
 
+  it("exports an answer-only report without code or technical metadata in normal mode", () => {
+    const report=buildConversationReport([makeTurn({sql:"SELECT 180",summary:"Revenue is 180.",result:{columns:["sum"],rows:[{sum:180}]},verification:{status:"verified",detail:"Checked"}})],"sales.csv",false);
+    expect(report).toContain("Revenue is 180.");
+    expect(report).toContain("| 180 |");
+    expect(report).not.toContain("SELECT 180");
+    expect(report).not.toContain("Verification:");
+    expect(report).not.toContain("Engine:");
+  });
   it("excludes in-progress turns — only done/error turns are reported", () => {
     const report = buildConversationReport(
       [makeTurn({ stage: "generating-sql" as ConversationTurn["stage"] })],

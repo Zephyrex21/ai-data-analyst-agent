@@ -22,10 +22,10 @@ function formatResultAsMarkdownTable(turn: ConversationTurn): string | null {
   return `${header}\n${divider}\n${body}${truncatedNote}`;
 }
 
-function formatTurnAsMarkdown(turn: ConversationTurn, index: number): string {
+function formatTurnAsMarkdown(turn: ConversationTurn, index: number, includeDiagnostics: boolean): string {
   const lines: string[] = [`## ${index + 1}. ${turn.question}`];
 
-  if (turn.engine) {
+  if (includeDiagnostics && turn.engine) {
     const label = ENGINE_LABELS[turn.engine] ?? turn.engine;
     lines.push(`*Engine: ${label}*`);
   }
@@ -39,15 +39,25 @@ function formatTurnAsMarkdown(turn: ConversationTurn, index: number): string {
     lines.push(`\n${turn.narrative}`);
   }
 
-  if (turn.memory) lines.push(`\nContext: turn #${turn.memory.sourceTurnId} — ${turn.memory.sourceQuestion}; filters retained.`);
-  if (turn.sourceTurnId) lines.push(`\nReused result from turn #${turn.sourceTurnId}.`);
-  if (turn.verification) lines.push(`\nVerification: ${turn.verification.status} — ${turn.verification.detail}`);
-  if (turn.workflow) {
+  if(turn.summary && turn.summary!==turn.narrative) lines.push(`
+### Key takeaway
+
+${turn.summary}`);
+  if(turn.statsSummary) lines.push(`
+### Data summary
+
+${turn.statsSummary}`);
+  if(turn.result?.truncated) lines.push("\nResult limited to the first 5,000 rows.");
+  if(!includeDiagnostics&&turn.result&&turn.verification?.status==="not_checked") lines.push("\nThis calculation has not been independently cross-checked.");
+  if (includeDiagnostics && turn.memory) lines.push(`\nContext: turn #${turn.memory.sourceTurnId} — ${turn.memory.sourceQuestion}; filters retained.`);
+  if (includeDiagnostics && turn.sourceTurnId) lines.push(`\nReused result from turn #${turn.sourceTurnId}.`);
+  if (includeDiagnostics && turn.verification) lines.push(`\nVerification: ${turn.verification.status} — ${turn.verification.detail}`);
+  if (includeDiagnostics && turn.workflow) {
     lines.push("\nVerified task graph:");
     for(const step of turn.workflow.evidence)lines.push(`\n- ${step.id}: ${step.question} (dependencies: ${step.dependencies.join(", ")||"source data"}; ${step.verification})\n\x60\x60\x60sql\n${step.sql}\n\x60\x60\x60\n${JSON.stringify(step.result.rows.slice(0,20))}`);
   }
-  if (turn.plan) lines.push(`\n\`\`\`json\n${JSON.stringify(turn.plan,null,2)}\n\`\`\``);
-  if (turn.sql) {
+  if (includeDiagnostics && turn.plan) lines.push(`\n\`\`\`json\n${JSON.stringify(turn.plan,null,2)}\n\`\`\``);
+  if (includeDiagnostics && turn.sql) {
     const lang = turn.engine === "python" ? "python" : "sql";
     lines.push(`\n\`\`\`${lang}\n${turn.sql}\n\`\`\``);
   }
@@ -59,15 +69,15 @@ function formatTurnAsMarkdown(turn: ConversationTurn, index: number): string {
 }
 
 /** Builds a self-contained Markdown report of the whole conversation so far. Exported for testing. */
-export function buildConversationReport(turns: ConversationTurn[], datasetName: string): string {
+export function buildConversationReport(turns: ConversationTurn[], datasetName: string, includeDiagnostics = true): string {
   const doneTurns = turns.filter((t) => t.stage === "done" || t.stage === "error");
   const header = `# Conversation report — ${datasetName}\n\n${doneTurns.length} question${doneTurns.length === 1 ? "" : "s"} answered.`;
-  const body = doneTurns.map((t, i) => formatTurnAsMarkdown(t, i)).join("\n\n---\n\n");
+  const body = doneTurns.map((t, i) => formatTurnAsMarkdown(t, i, includeDiagnostics)).join("\n\n---\n\n");
   return `${header}\n\n---\n\n${body}\n`;
 }
 
-export function downloadConversationReport(turns: ConversationTurn[], datasetName: string): void {
-  const markdown = buildConversationReport(turns, datasetName);
+export function downloadConversationReport(turns: ConversationTurn[], datasetName: string, includeDiagnostics = true): void {
+  const markdown = buildConversationReport(turns, datasetName, includeDiagnostics);
   const blob = new Blob([markdown], { type: "text/markdown;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
 

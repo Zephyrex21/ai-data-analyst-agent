@@ -1,3 +1,4 @@
+import { planMetricLabel, planScope } from "../lib/resultPresentation";
 import { EvidencePanel } from "./EvidencePanel";
 import type { ParsedCsv } from "../lib/csv";
 import { useMemo, useState } from "react";
@@ -58,6 +59,17 @@ function applyChartOverride(
   if (!base || !override?.chartType) return { spec: base, forceTable: false };
   if (override.chartType === "table") return { spec: base, forceTable: true };
   return { spec: { ...base, type: override.chartType }, forceTable: false };
+}
+
+/** Preserve the model's wording while giving multiline answers readable paragraph and list structure. */
+function AnswerText({text}:{text:string}) {
+  const lines=text.split("\n");
+  return <div className="answer-text">{lines.filter(line=>line.trim()).map((line,i)=>{
+    const list=line.match(/^\s*([-*•]|\d+[.)])\s+(.+)$/);
+    const heading=line.match(/^#{1,4}\s+(.+)$/);
+    const content=(list?.[2]??heading?.[1]??line).split(/(\*\*[^*]+\*\*)/g).map((part,j)=>part.startsWith("**")&&part.endsWith("**")?<strong key={j}>{part.slice(2,-2)}</strong>:part);
+    return heading?<h4 key={i}>{content}</h4>:list?<div key={i} className="answer-text-item"><span aria-hidden="true">{list[1].match(/^\d/)?list[1]:"•"}</span><p>{content}</p></div>:<p key={i}>{content}</p>;
+  })}</div>;
 }
 
 export function AnswerCard({
@@ -125,7 +137,7 @@ export function AnswerCard({
   const displayedResult = displayResult ?? result;
 
   return (
-    <article className="analysis-turn turn-enter" data-stage={stage} aria-label={`Analysis ${number}`}>
+    <article className="analysis-turn turn-enter" data-stage={stage} data-dev-mode={devMode} aria-label={`Analysis ${number}`}>
       <div className="analysis-user-row"><div className="analysis-question"><span className="analysis-question-label">You</span><p>{question}</p></div></div>
       <div className="analysis-answer-row">
         <div className="analysis-avatar"><WorkspaceIcon name="spark" width={18} height={18}/></div>
@@ -133,16 +145,16 @@ export function AnswerCard({
           <header className="analysis-answer-header">
             <div className="min-w-0 flex items-center gap-2 flex-wrap">
               <span className="analysis-agent-name">Data Analyst</span>
-              {engine && <span className={`analysis-engine-tag ${ENGINE_BADGE_STYLES[engine]}`}>{ENGINE_LABELS[engine]}</span>}
-              {engine && <span className="analysis-provider-tag">{turn.planSource === "local" ? "Local planner" : providerLabel}</span>}
+              {devMode && engine && <span className={`analysis-engine-tag ${ENGINE_BADGE_STYLES[engine]}`}>{ENGINE_LABELS[engine]}</span>}
+              {devMode && engine && <span className="analysis-provider-tag">{turn.planSource === "local" ? "Local planner" : providerLabel}</span>}
             </div>
-            {stage === "done" && <span className="analysis-complete"><WorkspaceIcon name="check" width={13} height={13}/> Complete</span>}
+            {devMode && stage === "done" && <span className="analysis-complete"><WorkspaceIcon name="check" width={13} height={13}/> Complete</span>}
           </header>
-          {usedFallback && <p className="text-xs text-[var(--color-text-muted)] mb-3">Answered by {providerLabel} instead of the requested provider.</p>}
-          {!turn.reuse && stage === "done" && attemptsUsed > 1 && <p className="analysis-retry-note"><WorkspaceIcon name="check" width={13} height={13}/> Completed after {attemptsUsed} attempts</p>}
+          {devMode && usedFallback && <p className="text-xs text-[var(--color-text-muted)] mb-3">Answered by {providerLabel} instead of the requested provider.</p>}
+          {devMode && !turn.reuse && stage === "done" && attemptsUsed > 1 && <p className="analysis-retry-note"><WorkspaceIcon name="check" width={13} height={13}/> Completed after {attemptsUsed} attempts</p>}
 
-          {turn.reuse && <p className="analysis-retry-note">{turn.reuse === "cache" ? "Reused a cached result" : "Updated the previous visualization locally"}</p>}
-          {turn.trace?.length && <details className="run-trace">
+          {devMode && turn.reuse && <p className="analysis-retry-note">{turn.reuse === "cache" ? "Reused a cached result" : "Updated the previous visualization locally"}</p>}
+          {devMode && !!turn.trace?.length && <details className="run-trace">
             <summary>Execution timeline · {turn.trace.at(-1)?.elapsed} ms</summary>
             <ol>{turn.trace.map((event,i) => <li key={i}>
               <span>{event.stage === "generating-sql" && i > 0 ? "Retrying with error feedback" :
@@ -152,27 +164,30 @@ export function AnswerCard({
           </details>}
           {isBusy && <div className="analysis-execution" role="status" aria-live="polite">
             <span className="analysis-execution-orb" aria-hidden="true"><WorkspaceIcon name={stage === "validating" ? "shield" : stage === "running-query" || stage === "loading-python" ? "cpu" : stage === "computing-stats" ? "bar" : "spark"} width={22} height={22}/></span>
-            <div className="min-w-0"><p className="analysis-stage-text" key={stage}>{STAGE_LABELS[stage]}</p><div className="analysis-indeterminate" aria-hidden="true"><span/></div></div>
+            <div className="min-w-0"><p className="analysis-stage-text" key={stage}>{devMode ? STAGE_LABELS[stage] : "Analyzing your data…"}</p><div className="analysis-indeterminate" aria-hidden="true"><span/></div></div>
           </div>}
 
           {error && <div className="analysis-error" role="alert"><WorkspaceIcon name="warning" width={20} height={20}/><div className="min-w-0"><p className="font-medium text-sm">Analysis could not complete</p><p className="text-sm mt-1 break-words">{error}</p></div></div>}
 
+          {displayedResult && <ResultPanel pinned={pinned} onPin={onPin} key={`${turn.id}:${turn.displayOverride?.chartType ?? "auto"}:${turn.displayOverride?.sort ?? "auto"}`} result={displayedResult} spec={chartSpec} forceTable={forceTable} question={question} answerMode={!devMode} metricLabel={planMetricLabel(turn.plan)} scope={planScope(turn.plan)} showFinding={!narrative&&!summary}/>}
+          {displayedResult?.truncated && <p className="analysis-result-notice">Result limited to the first 5,000 rows. Narrow your question for a complete result.</p>}
+          {!devMode && stage==="done" && result && turn.verification?.status==="not_checked" && <p className="analysis-result-notice">This calculation has not been independently cross-checked.</p>}
           {narrative && <div className="analysis-narrative">
-            <p className="whitespace-pre-wrap leading-relaxed break-words">{narrative}</p>
-            {result?.truncated && <p className="text-xs text-[var(--color-text-muted)]">Result limited to the first 5,000 rows. Narrow your question for a complete result.</p>}
-            {statsSummary && <details className="analysis-code mt-3"><summary><WorkspaceIcon name="table" width={16} height={16}/> Computed statistics <WorkspaceIcon name="chevron" width={14} height={14} className="ml-auto"/></summary><pre>{statsSummary}</pre></details>}
+            {result&&<h3 className="analysis-answer-subheading">Explanation</h3>}<AnswerText text={narrative}/>
+            {statsSummary && devMode && <details className="analysis-code mt-3"><summary><WorkspaceIcon name="table" width={16} height={16}/> Computed statistics <WorkspaceIcon name="chevron" width={14} height={14} className="ml-auto"/></summary><pre>{statsSummary}</pre></details>}
           </div>}
 
+          {statsSummary && !devMode && <section className="answer-statistics"><h3 className="analysis-answer-subheading">Data summary</h3><AnswerText text={statsSummary}/></section>}
           {summary && (engine === "sql" || engine === "python") && (
-            <div className="analysis-insight"><WorkspaceIcon name="spark" width={16} height={16}/><p>{summary}</p></div>
+            <div className="analysis-insight"><WorkspaceIcon name="spark" width={16} height={16}/><div><h3 className="analysis-answer-subheading">Key takeaway</h3><AnswerText text={summary}/></div></div>
           )}
 
-          {turn.memory && <div className="analysis-retry-note"><WorkspaceIcon name="layers" width={15}/><span>Context from “{turn.memory.sourceQuestion}” · prior filters retained · recalculated locally.</span></div>}
-          {stage==="done" && result && data && <EvidencePanel key={turn.id+":"+turn.sql} data={data} turn={turn}/>}
-          {turn.workflow && <details className="analysis-code mb-3"><summary>Verified task graph · {turn.workflow.evidence.length} steps</summary>{turn.workflow.evidence.map(step=><div className="p-3 border-b border-[var(--color-border)]" key={step.id}><p className="font-medium text-sm">{step.id} · {step.question}</p><p className="text-xs">Dependencies: {step.dependencies.join(", ")||"source data"} · verified · {step.ms} ms</p><pre>{step.sql}</pre><ResultPanel result={step.result} spec={null} forceTable={true} question={step.question}/></div>)}</details>}
-          {turn.plan && <details className="analysis-code mb-3"><summary><WorkspaceIcon name="code" width={16} height={16}/> Analytical plan {turn.planSource === "local" && "(local, no API call)"} {turn.planSource === "sql_recovery" && "(recovered from SQL)"} <WorkspaceIcon name="chevron" className="ml-auto" width={14} height={14}/></summary><pre>{JSON.stringify(turn.plan,null,2)}</pre></details>}
-          {turn.verification && (stage === "done" || stage === "error") && <div className="analysis-retry-note" role="status"><WorkspaceIcon name={turn.verification.status === "verified" ? "shield" : "warning"} width={15} height={15}/><span><strong>{turn.verification.status === "verified" ? "Numerically cross-checked" : turn.verification.status === "mismatch" ? "Verification failed" : "Not independently verified"}</strong> · {turn.verification.detail}{turn.verification.status === "verified" && " This checks the calculation, not the interpretation of your question."}</span></div>}
-          {displayedResult && <ResultPanel pinned={pinned} onPin={onPin} key={`${turn.id}:${turn.displayOverride?.chartType ?? "auto"}:${turn.displayOverride?.sort ?? "auto"}`} result={displayedResult} spec={chartSpec} forceTable={forceTable} question={question}/>}
+          {devMode && turn.memory && <div className="analysis-retry-note"><WorkspaceIcon name="layers" width={15}/><span>Context from “{turn.memory.sourceQuestion}” · prior filters retained · recalculated locally.</span></div>}
+          {devMode && stage==="done" && result && data && <EvidencePanel key={turn.id+":"+turn.sql} data={data} turn={turn}/>}
+          {devMode && turn.workflow && <details className="analysis-code mb-3"><summary>Verified task graph · {turn.workflow.evidence.length} steps</summary>{turn.workflow.evidence.map(step=><div className="p-3 border-b border-[var(--color-border)]" key={step.id}><p className="font-medium text-sm">{step.id} · {step.question}</p><p className="text-xs">Dependencies: {step.dependencies.join(", ")||"source data"} · verified · {step.ms} ms</p><pre>{step.sql}</pre><ResultPanel result={step.result} spec={null} forceTable={true} question={step.question}/></div>)}</details>}
+          {devMode && turn.plan && <details className="analysis-code mb-3"><summary><WorkspaceIcon name="code" width={16} height={16}/> Analytical plan {turn.planSource === "local" && "(local, no API call)"} {turn.planSource === "sql_recovery" && "(recovered from SQL)"} <WorkspaceIcon name="chevron" className="ml-auto" width={14} height={14}/></summary><pre>{JSON.stringify(turn.plan,null,2)}</pre></details>}
+          {devMode && turn.verification && (stage === "done" || stage === "error") && <div className="analysis-retry-note" role="status"><WorkspaceIcon name={turn.verification.status === "verified" ? "shield" : "warning"} width={15} height={15}/><span><strong>{turn.verification.status === "verified" ? "Numerically cross-checked" : turn.verification.status === "mismatch" ? "Verification failed" : "Not independently verified"}</strong> · {turn.verification.detail}{turn.verification.status === "verified" && " This checks the calculation, not the interpretation of your question."}</span></div>}
+
 
           {devMode && sql && <details className="analysis-code">
             <summary><WorkspaceIcon name="code" width={16} height={16}/> {turn.plan ? "Compiled SQL" : `Generated ${engine === "python" ? "Python" : "SQL"}`} <WorkspaceIcon name="chevron" className="ml-auto" width={14} height={14}/></summary>

@@ -1,3 +1,5 @@
+import { readableLabel, resultFinding } from "../lib/resultPresentation";
+import { downloadResultAsCsv } from "../lib/downloadCsv";
 import { numericFields } from "../lib/distribution";
 import { useMemo, lazy, Suspense, useRef, useState } from "react";
 import type { QueryResult } from "../lib/duckdb";
@@ -17,9 +19,9 @@ export type Snapshot = {
   id: number; result: QueryResult; spec: ChartSpec | null; forceTable: boolean;
   question: string; distribution?: Distribution; filter?: string; tone?: string;
 };
-type PanelProps = Omit<Snapshot,"id"> & { pinned?: boolean; onPin?: (item: Omit<Snapshot,"id">) => void };
+type PanelProps = Omit<Snapshot,"id"> & { pinned?: boolean; onPin?: (item: Omit<Snapshot,"id">) => void; answerMode?: boolean; metricLabel?: string; scope?: string; showFinding?: boolean };
 
-export function ResultPanel({ result: source, spec, forceTable, question, pinned, onPin, distribution, filter = "", tone = "" }: PanelProps) {
+export function ResultPanel({ result: source, spec, forceTable, question, pinned, onPin, distribution, filter = "", tone = "", answerMode=false, metricLabel, scope, showFinding=true }: PanelProps) {
   const [search,setSearch] = useState(filter);
   const [color,setColor] = useState(tone);
   const [expanded,setExpanded] = useState(false);
@@ -50,7 +52,18 @@ export function ResultPanel({ result: source, spec, forceTable, question, pinned
       });
     } catch { setExportError(true); }
   }
-  const content = () => !result.rows.length ? <p className="result-export-status">No matching rows.</p> :
+  const [csvError,setCsvError]=useState(false);
+  function exportCsv(){try{downloadResultAsCsv(result,question);setCsvError(false);}catch{setCsvError(true);}}
+  const scalar=isSingleScalar(result);
+  const friendlyMetric=metricLabel??(result.columns[0]?readableLabel(result.columns[0]):"Answer");
+  const finding=answerMode&&showFinding&&!forceTable?resultFinding(result,spec,metricLabel):null;
+  if(answerMode&&scalar&&!forceTable)return <section className="result-panel result-answer-scalar" aria-label="Analysis result">
+    <BigNumberDisplay result={result} displayLabel={friendlyMetric}/>
+    {scope&&<p className="result-answer-scope">For {scope}</p>}
+    <div className="result-answer-actions"><button type="button" className="analysis-action" onClick={exportCsv}><WorkspaceIcon name="download" width={14}/> CSV</button>{onPin&&<button className="analysis-action" aria-pressed={pinned} onClick={()=>onPin({result:source,question,spec:null,forceTable:false})}><WorkspaceIcon name="layers" width={15}/>{pinned?"Unpin":"Pin to dashboard"}</button>}</div>
+    {csvError&&<p role="status" className="result-export-status">CSV download failed. Please try again.</p>}
+  </section>;
+  const content = () => !result.rows.length ? <p className="result-export-status">{source.rows.length?"No matching rows.":"No rows returned for this question."}</p> :
     view === "scatter" || view === "histogram" ? <Suspense fallback={<p>Loading visualization…</p>}>
       <DistributionChart result={result} fields={fields} mode={view} color={color}/>
     </Suspense> : view !== "table" && spec ? <div className="result-view-enter" key={view}>
@@ -59,13 +72,17 @@ export function ResultPanel({ result: source, spec, forceTable, question, pinned
       </Suspense>
     </div> : <div className="result-view-enter"><ResultTable key={search} result={result} questionForFilename={question}/></div>;
   return (
-    <section className="result-panel" aria-label="Analysis result">
-      {isSingleScalar(result) && <BigNumberDisplay result={result}/>}
+    <section className={"result-panel"+(answerMode?" result-answer-panel":"")} aria-label="Analysis result">
+      {isSingleScalar(result) && !answerMode && <BigNumberDisplay result={result} displayLabel={answerMode?friendlyMetric:undefined}/>}
+      {answerMode && scope && <p className="result-answer-scope">For {scope}</p>}
+      {finding&&<p className="result-answer-finding"><strong>Key finding</strong><span>{finding}</span></p>}
       <div className="result-panel-header">
-        <span className="result-panel-title">Results <small>{result.rows.length.toLocaleString("en-US")} {result.rows.length === 1 ? "row" : "rows"}</small></span>
+        <span className="result-panel-title">{answerMode&&spec? (metricLabel??readableLabel(spec.valueKey))+" by "+readableLabel(spec.labelKey).toLowerCase():"Results"} <small>{result.rows.length.toLocaleString("en-US")} {result.rows.length === 1 ? "row" : "rows"}</small></span>
         {spec && <div className="result-view-switch" role="group" aria-label="Result view">{MODES.map(mode => <button key={mode.type} type="button" aria-pressed={view === mode.type} disabled={mode.type === "pie" && !pieAllowed} title={mode.type === "pie" && !pieAllowed ? "Donut charts require 2–6 unique categories with nonnegative values and a positive total" : mode.label} onClick={() => { setMode(undefined); setSelection(mode.type); setExportError(false); }}><WorkspaceIcon name={mode.icon} width={15} height={15}/><span>{mode.label}</span></button>)}</div>}
+        {answerMode&&view!=="table"&&!!result.rows.length&&<button className="analysis-action" onClick={exportCsv}><WorkspaceIcon name="download" width={14}/> CSV</button>}
         {view !== "table" && !!result.rows.length && <button className="analysis-action" type="button" onClick={exportChart} title="Download chart as PNG"><WorkspaceIcon name="download" width={14} height={14}/> PNG</button>}
       </div>
+      {csvError&&<p role="status" className="result-export-status">CSV download failed. Please try again.</p>}
       {exportError && <p role="status" className="result-export-status">Chart download unavailable. Try again after it loads.</p>}
       <div className="chart-tools">
         {fields.length > 0 && <select aria-label="Explore distribution" value={mode ?? ""} onChange={e => setMode((e.target.value || undefined) as Distribution | undefined)}>

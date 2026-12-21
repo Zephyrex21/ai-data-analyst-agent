@@ -40,6 +40,15 @@ describe("result presentation", () => {
     expect(host.querySelector(".result-metric strong")?.textContent).toBe("100");
     expect(host.querySelector(".result-view-switch")).toBeNull();
   });
+  it("shows a single friendly answer metric without a duplicate table and preserves CSV", () => {
+    const scalar={columns:["sum"],rows:[{sum:180}]};
+    act(() => root.render(createElement(ResultPanel,{result:scalar,spec:null,forceTable:false,question:"Total revenue for North",answerMode:true,metricLabel:"Total revenue",scope:"Region = North"})));
+    expect(host.textContent).toContain("Total revenue");
+    expect(host.textContent).toContain("For Region = North");
+    expect(host.querySelector("table")).toBeNull();
+    click(".result-answer-actions button");
+    expect(download).toHaveBeenCalledWith(scalar,"Total revenue for North");
+  });
   it("honors the table override and disables invalid donuts", () => {
     act(() => root.render(createElement(ResultPanel, { result, spec: { type: "bar", labelKey: "name", valueKey: "value" }, forceTable: true, question: "test" })));
     expect(host.querySelector('[title="Table"]')?.getAttribute("aria-pressed")).toBe("true");

@@ -503,3 +503,21 @@ button:not(:disabled),summary { cursor:pointer }
 .proactive-grid button{font-size:12px;display:flex;align-items:center;gap:5px;margin-top:9px;color:var(--color-primary);cursor:pointer}
 .proactive-grid button:disabled{opacity:.5;cursor:not-allowed}
 .memory-suggestions{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:12px 0}.memory-suggestions>span{width:100%;font-size:12px;color:var(--color-text-muted)}
+
+/* Answer-first presentation: normal mode does not mount engineering diagnostics. */
+.analysis-answer-subheading{font-size:13px;font-weight:650;letter-spacing:-.01em;color:var(--color-text);margin-bottom:6px}
+.answer-text{display:grid;gap:8px;min-width:0;overflow-wrap:anywhere;line-height:1.65}
+.answer-text h4{font-weight:650;font-size:15px}
+.answer-text p{margin:0;white-space:pre-wrap}
+.answer-text-item{display:flex;gap:8px;align-items:flex-start}
+.answer-text-item>span{color:var(--color-accent);flex:none}
+.answer-statistics{padding:14px 16px;border:1px solid var(--color-border);border-radius:12px;background:var(--color-surface-muted);font-size:13px}
+.analysis-result-notice{font-size:12px;color:var(--color-text-muted);line-height:1.5}
+.result-answer-scalar .result-metric{border-bottom:0;padding:22px 24px;background:linear-gradient(120deg,var(--color-accent-soft),var(--color-surface) 80%)}
+.result-answer-scalar .result-metric p{font-size:14px;font-weight:550;color:var(--color-text)}
+.result-answer-scalar .result-metric strong{font-size:clamp(29px,4vw,44px)}
+.result-answer-actions{display:flex;justify-content:flex-end;align-items:center;gap:6px;padding:7px 11px;border-top:1px solid var(--color-border)}
+.result-answer-scope{font-size:12px;margin:0;padding:0 24px 12px;color:var(--color-text-muted);overflow-wrap:anywhere}
+.result-answer-panel .result-answer-scope{padding:12px 15px;border-bottom:1px solid var(--color-border)}
+.result-answer-finding{display:grid;gap:4px;padding:13px 16px;background:var(--color-accent-soft);border-bottom:1px solid var(--color-border);font-size:13px;line-height:1.5;color:var(--color-text);overflow-wrap:anywhere}
+.result-answer-finding strong{font-size:12px;color:var(--color-accent)}

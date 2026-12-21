@@ -13,6 +13,11 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),path
   await page.goto(base);
   await page.getByRole("button",{name:"Analytical memory",exact:true}).click();
   await page.getByRole("button",{name:"Try with example data"}).click();
+  await page.locator(".analysis-turn .result-metric strong").waitFor({timeout:45000});
+  assert.equal(await page.getByText("Result provenance",{exact:true}).count(),0);
+  assert.equal(await page.getByText(/Execution timeline/).count(),0);
+  assert.equal(await page.locator(".analysis-turn table").count(),0);
+  await page.getByRole("button",{name:"Turn on Dev Mode"}).click();
   await page.getByText("Numerically cross-checked",{exact:true}).waitFor({timeout:45000});
   assert.equal(await page.locator(".analysis-turn").last().locator(".result-metric strong").last().getAttribute("title"),"180");
   await page.getByRole("button",{name:"Same but average",exact:true}).click({timeout:15000});

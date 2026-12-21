@@ -54,6 +54,8 @@ describe("conversation controls", () => {
   });
   it("shows real execution stage without claiming completion", () => {
     act(() => root.render(createElement(AnswerCard, { turn: { ...complete, stage: "validating", summary: null }, number: 1, disableActions: true, onRegenerate: vi.fn() })));
+    expect(host.querySelector('[role="status"]')?.textContent).toContain("Analyzing your data");
+    act(() => root.render(createElement(AnswerCard, { turn: { ...complete, stage: "validating", summary: null }, number: 1, devMode: true, disableActions: true, onRegenerate: vi.fn() })));
     expect(host.querySelector('[role="status"]')?.textContent).toContain("Checking the code");
     expect(host.querySelector(".analysis-complete")).toBeNull();
   });
@@ -64,6 +66,20 @@ describe("conversation controls", () => {
     act(() => root.render(createElement(AnswerCard, { turn: { ...complete, provider: "gemini" }, number: 1, devMode: true, disableActions: false, onRegenerate: vi.fn() })));
     expect(host.textContent).toContain("Answered by Gemini instead of the requested provider");
     expect(host.querySelector("pre")?.textContent).toBe("SELECT 1");
+  });
+  it("shows the answer in both modes but only mounts execution diagnostics in Dev Mode", () => {
+    const turn: ConversationTurn = {...complete,result:{columns:["sum"],rows:[{sum:180}]},plan:{version:1,operation:"sum",column:"revenue",groupBy:[],filters:[],sort:"desc",limit:5000},verification:{status:"verified",detail:"Matched source rows"},trace:[{stage:"running-query",elapsed:10},{stage:"done",elapsed:20}],summary:"Total revenue is 180."};
+    const props = {turn,number:1,disableActions:false,onRegenerate:vi.fn()};
+    act(() => root.render(createElement(AnswerCard, props)));
+    expect(host.textContent).toContain("Total revenue");
+    expect(host.textContent).toContain("Key takeaway");
+    expect(host.querySelector(".result-metric strong")?.textContent).toBe("180");
+    for(const label of ["Execution timeline","Analytical plan","Numerically cross-checked","Compiled SQL"]) expect(host.textContent).not.toContain(label);
+    act(() => root.render(createElement(AnswerCard, {...props,devMode:true})));
+    for(const label of ["Execution timeline","Analytical plan","Numerically cross-checked","Compiled SQL"]) expect(host.textContent).toContain(label);
+    act(() => root.render(createElement(AnswerCard, props)));
+    expect(host.querySelector(".run-trace")).toBeNull();
+    expect(host.querySelector(".result-metric strong")?.textContent).toBe("180");
   });
   it("copies the actual explanation without regenerating the answer", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);

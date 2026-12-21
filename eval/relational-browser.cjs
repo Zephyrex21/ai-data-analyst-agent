@@ -13,6 +13,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),path
   await page.goto(new URL("/app",process.env.EVAL_BASE_URL||"http://localhost:4173").href);
   await page.locator('input[type=file]').setInputFiles({name:"orders.csv",mimeType:"text/csv",buffer:Buffer.from("customer_id,revenue\n001,120\n002,80\n001,40\n003,60")});
   await page.getByText("Ready",{exact:true}).waitFor();
+  await page.getByRole("button",{name:"Turn on Dev Mode"}).click();
   await page.getByLabel("Ask a question about your data").fill("Total revenue");
   await page.getByLabel("Send question").click();
   await page.getByText("Numerically cross-checked",{exact:true}).waitFor();

@@ -30,6 +30,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),path
     await page.getByText("Analytical plan",{exact:true}).last().waitFor();
   }
   await load("sales.csv","Sales Amount,private_note\n10,SECRET_ROW\n20,SECRET_ROW_2");
+  await page.getByRole("button",{name:"Turn on Dev Mode"}).click();
   assert.equal(await page.getByLabel("Share sample values and results with AI").isChecked(),false);
   await ask("Please calculate the sum across the Sales Amount column.",30);
   assert.ok(!JSON.stringify(calls).includes("SECRET_ROW"));

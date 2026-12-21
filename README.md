@@ -24,11 +24,11 @@ The application includes a **bundled sales dataset** (1,440 rows) for a quick de
 
 ## Engineering highlights
 
-> Engineered an agentic data analysis system featuring structured analytical planning, deterministic SQL compilation, independent numerical verification for supported queries, self-correction, multi-provider LLM failover, and a reproducible evaluation framework with 391 passing automated tests.
+> Engineered an agentic data analysis system featuring structured analytical planning, deterministic SQL compilation, independent numerical verification for supported queries, self-correction, multi-provider LLM failover, and a reproducible evaluation framework with 394 passing automated tests.
 
 | Evidence | Result |
 |---|---:|
-| Automated tests | **391 / 391 passed** |
+| Automated tests | **394 / 394 passed** |
 | Offline numerical execution checks | **150 / 150 passed** |
 | Structured-plan gold-answer cases | **15 / 15 passed** |
 | Natural-language local planner → DuckDB → independent check | **116 / 116 first-attempt correct** (108 synthetic + 8 Iris) |
@@ -59,7 +59,7 @@ The live run includes three HTTP 502 failures in its denominator. The local-lang
 | Advanced analytics | Automated descriptive statistics, IQR screening, time-series analysis, validated trend forecasts, HTML reports and versioned workflow replay |
 | Dashboard | Filter results, change chart colors, expand charts, inspect distributions and pin views for printing |
 | Visualizations | Adaptive bar, line, donut and scalar results; manual chart switching, sortable tables and pagination |
-| Transparency | Per-answer engine/provider attribution and opt-in Dev Mode showing generated code |
+| Transparency | Answer-first interface; opt-in Dev Mode reveals engine/provider, execution timeline, analytical plans, generated code, verification and provenance |
 | Data formats | CSV, XLSX, XLS and flat JSON objects; shared normalized execution input |
 | Exports | Full-precision result CSV, chart PNG and conversation Markdown |
 | Performance | Worker-based computation, lazy workspace/history routes, lazy chart and Excel dependencies |
@@ -104,7 +104,7 @@ For a live model demonstration, ask “Which team generated the most revenue?”
 2. Launch the workspace and upload a file (up to 25 MB), or select the bundled sales dataset.
 3. Ask a question such as **Which region generated the most revenue?**
 4. Explore the result by switching its visualization or viewing the underlying table.
-5. Enable Dev Mode to inspect the generated SQL or Python.
+5. Enable Dev Mode to inspect the generated SQL or Python, execution timeline, analytical plan, verification, and exportable result provenance. Normal mode shows readable results, charts, explanations and key takeaways without technical metadata.
 
 More demonstration ideas: [demo-script.md](demo-script.md).
 

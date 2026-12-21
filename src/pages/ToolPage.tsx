@@ -184,7 +184,7 @@ export function ToolPage() {
   }
 
   function handleExportConversation() {
-    if (csv.data) downloadConversationReport(ask.turns, csv.data.fileName);
+    if (csv.data) downloadConversationReport(ask.turns, csv.data.fileName, devMode.devMode);
   }
 
   return (
@@ -238,7 +238,7 @@ export function ToolPage() {
                   <ResultPanel {...pin}/>
                 </article>)}</div>
               </section>}
-              {csv.data && <div hidden={view!=="lab"}><RelationalWorkspace key={uploadedFile?.lastModified+":"+uploadedFile?.name} data={csv.data} busy={resetDisabled} demo={labDemo}/><Observability metrics={ask.metrics} turns={ask.turns}/></div>}
+              {csv.data && <div hidden={view!=="lab"}><div className="flex justify-end mb-3"><DevModeToggle devMode={devMode.devMode} onChange={devMode.setDevMode}/></div><RelationalWorkspace key={uploadedFile?.lastModified+":"+uploadedFile?.name} data={csv.data} busy={resetDisabled} demo={labDemo} devMode={devMode.devMode}/>{devMode.devMode&&<Observability metrics={ask.metrics} turns={ask.turns}/>}</div>}
               {csv.data && view === "studio" && <DataStudio data={csv.data} initialAdvanced={studioAdvanced} busy={resetDisabled} apply={file => {
                 if (ask.turns.length && !window.confirm("Apply cleaning and clear this session? Export your conversation first if needed.")) return;
                 void loadFile(file,false);
@@ -278,7 +278,7 @@ export function ToolPage() {
                           ? prev.filter(pin => pin.id !== turn.id) : [...prev, { ...snapshot, id: turn.id }])} number={i + 1} devMode={devMode.devMode} disableActions={isBusy || cooling} onRegenerate={ask.regenerate}/>
                     </div>
                   ))}
-                  {latestTurn?.plan && latestTurn.verification?.status==="verified" && latestStage==="done" && <div className="memory-suggestions"><span>Continue the verified analysis</span>{["Same again","Same but overall",...(latestTurn.plan.column?["Same but average"]:[]),...csv.data.columns.filter(c=>c.type==="string").slice(0,2).map(c=>"Same but by "+c.name)].map(q=><button key={q} disabled={isBusy||cooling} className="workspace-small-button" onClick={()=>handleAsk(q)}>{q}</button>)}</div>}
+                  {latestTurn?.plan && latestTurn.verification?.status==="verified" && latestStage==="done" && <div className="memory-suggestions"><span>Continue this analysis</span>{["Same again","Same but overall",...(latestTurn.plan.column?["Same but average"]:[]),...csv.data.columns.filter(c=>c.type==="string").slice(0,2).map(c=>"Same but by "+c.name)].map(q=><button key={q} disabled={isBusy||cooling} className="workspace-small-button" onClick={()=>handleAsk(q)}>{q}</button>)}</div>}
                   {ask.turns.length > 0 && latestStage === "done" && <FollowUpChips suggestions={followUps} onAsk={handleAsk} isBusy={isBusy} cooldownUntil={ask.cooldownUntil}/>}
                 </>
               )}

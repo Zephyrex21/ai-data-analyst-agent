@@ -22,6 +22,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),path
   await page.waitForTimeout(3200);
   await ask("What percentage of rows have gross revenue USD above its average?");
   await page.getByText(/Percentage = 33.333333%/).waitFor({timeout:45000});
+  await page.getByRole("button",{name:"Turn on Dev Mode"}).click();
   await page.getByText("Verified task graph · 4 steps").waitFor();
   assert.ok(Math.abs(Number(await page.locator(".analysis-turn").last().locator(".result-metric strong").last().getAttribute("title"))-100/3)<1e-9);
   await page.getByRole("button",{name:"Analysis Lab"}).click();

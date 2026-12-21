@@ -10,7 +10,7 @@ import { downloadText } from "../lib/analysisReport";
 import { ResultPanel } from "./ResultPanel";
 
 const demoLookup:ParsedCsv={fileName:"region-teams-demo.csv",columns:[{name:"region",type:"string"},{name:"team",type:"string"}],rows:[{region:"North",team:"Alpine"},{region:"West",team:"Coastal"},{region:"South",team:"Delta"}],totalRows:3,warnings:[]};
-export function RelationalWorkspace({data,busy,demo=false}:{data:ParsedCsv;busy:boolean;demo?:boolean}){
+export function RelationalWorkspace({data,busy,demo=false,devMode=false}:{data:ParsedCsv;busy:boolean;demo?:boolean;devMode?:boolean}){
   const [sources,setSources]=useState<ParsedCsv[]>(()=>demo?[data,demoLookup]:[data]);
   const [left,setLeft]=useState(0),[right,setRight]=useState(demo?1:-1);
   const [keyLeft,setKeyLeft]=useState(""),[keyRight,setKeyRight]=useState("");
@@ -84,10 +84,10 @@ export function RelationalWorkspace({data,busy,demo=false}:{data:ParsedCsv;busy:
       <button className="workspace-small-button" disabled={locked||!question.trim()} type="submit">{running?"Computing…":"Run verified analysis"}</button>
       {error&&<p className="workspace-error" role="alert">{error}</p>}
     </form>
-    {output&&<div className="dataset-lab studio-section"><h2 className="lab-title">Verified conclusion</h2><p role="status">{output.conclusion}</p><ResultPanel spec={null} forceTable={true} result={output.result} question={question}/>
-      {output.evidence.map(e=><details className="analysis-code" key={e.id}><summary>{e.id} · {e.question} · verified · {e.ms} ms</summary>{e.dependencies.length>0&&<p className="text-sm">Depends on: {e.dependencies.join(", ")}</p>}<pre>{e.sql}</pre><ResultPanel spec={null} forceTable={true} result={e.result} question={e.question}/></details>)}
-      {output.formulaSql&&<details className="analysis-code"><summary>Final calculation SQL</summary><pre>{output.formulaSql}</pre></details>}
-      <button className="workspace-small-button" disabled={locked} onClick={()=>void exportEvidence()}>Export evidence JSON</button>
+    {output&&<div className="dataset-lab studio-section"><h2 className="lab-title">Verified conclusion</h2><p role="status">{output.conclusion}</p><ResultPanel spec={null} forceTable={false} result={output.result} question={question} answerMode={!devMode}/>
+      {devMode&&output.evidence.map(e=><details className="analysis-code" key={e.id}><summary>{e.id} · {e.question} · verified · {e.ms} ms</summary>{e.dependencies.length>0&&<p className="text-sm">Depends on: {e.dependencies.join(", ")}</p>}<pre>{e.sql}</pre><ResultPanel spec={null} forceTable={true} result={e.result} question={e.question}/></details>)}
+      {devMode&&output.formulaSql&&<details className="analysis-code"><summary>Final calculation SQL</summary><pre>{output.formulaSql}</pre></details>}
+      {devMode&&<button className="workspace-small-button" disabled={locked} onClick={()=>void exportEvidence()}>Export evidence JSON</button>}
     </div>}
   </section>;
 }

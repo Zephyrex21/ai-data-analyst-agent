@@ -45,7 +45,7 @@ Record task completion, correctness compared to a separately computed answer, ti
 |---|---|---|
 | 1 | Homepage → Analytical memory → Try with example data | Total revenue where region = 'North' = 180 |
 | 2 | Select “Same but average” | 90, with the same North filter and a new independent numeric check |
-| 3 | Inspect Result provenance → Export evidence JSON | Dataset SHA-256, source turn, retained filter, compiled query, check status, result preview |
+| 3 | Enable Dev Mode → Result provenance → Export evidence JSON | Dataset SHA-256, source turn, retained filter, compiled query, check status, result preview |
 | 4 | Homepage → Semantic intelligence | “Total revenue” asks whether gross USD or net EUR is intended; no calculation |
 | 5 | Homepage → Multi-dataset analysis → confirm region → region | 4/4 exact matches; Alpine 180, Coastal 80, Delta 45 |
 | 6 | Homepage → Verified task graphs | Average 76.25, two above-average rows, four total; 50% |
