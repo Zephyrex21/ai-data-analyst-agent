@@ -1,3 +1,4 @@
+import { validatePlan, compilePlan, verifyPlanResult, type AnalysisPlan, type Verification } from "./analysisPlan";
 import { DatasetGuidance } from "./llm";
 import type { ParsedCsv } from "./csv";
 import { buildSchemaDescription } from "./schema";
@@ -13,11 +14,14 @@ export type OrchestratorStage =
   | "loading-python"
   | "computing-stats"
   | "running-query"
+  | "verifying"
   | "done"
   | "error";
 
 export interface OrchestratorUpdate {
   stage: OrchestratorStage;
+  plan?: AnalysisPlan | null;
+  verification?: Verification | null;
   sql?: string;
   engine?: Engine;
   /** Which provider actually answered this step — may change between the routing call and (for insights) the narration call if server-side fallback (Phase 30) kicked in on either. */
@@ -35,7 +39,7 @@ export interface OrchestratorDeps {
     schemaDescription: string,
     previousAttempt: PreviousAttempt | null,
     history: HistoryTurn[]
-  ) => Promise<{ engine: Engine; code: string; provider: ProviderId }>;
+  ) => Promise<{ engine: Engine; code: string; provider: ProviderId; plan?: AnalysisPlan }>;
   runSql: (sql: string) => Promise<QueryResult>;
   runPython: (code: string) => Promise<QueryResult>;
   isDataFrameLoaded: () => boolean;
@@ -78,11 +82,13 @@ export async function* runQueryWithRetries(
     let engine: Engine;
     let code: string;
     let routingProvider: ProviderId;
+    let plan: AnalysisPlan | undefined;
     try {
       const generated = await deps.generateQuery(question, schemaDescription, previousAttempt, history);
       engine = generated.engine;
       code = generated.code;
       routingProvider = generated.provider;
+      plan = generated.plan;
     } catch (err) {
       if (err instanceof DatasetGuidance) {
         yield { stage: "done", engine: "meta", sql: "", narrative: err.message, attemptsUsed: attempt };
@@ -95,7 +101,20 @@ export async function* runQueryWithRetries(
       return;
     }
 
-    yield { stage: "validating", sql: code, engine, provider: routingProvider };
+    yield { stage: "validating", sql: code, engine, provider: routingProvider, plan: null, verification: null };
+
+    if (plan && engine === "sql") {
+      try {
+        plan = validatePlan(plan, csvData);
+        code = compilePlan(plan,csvData);
+        yield { stage: "validating", plan, sql: code };
+      } catch (err) {
+        const reason = err instanceof Error ? err.message : "Invalid plan";
+        previousAttempt = {engine,code: JSON.stringify(plan).slice(0,20000),error:reason};
+        if (attempt < MAX_ATTEMPTS) continue;
+        yield {stage:"error",error:reason}; return;
+      }
+    }
 
     if (engine === "meta") {
       // Fully synchronous and local — nothing to await, nothing that can fail.
@@ -164,7 +183,19 @@ export async function* runQueryWithRetries(
       yield { stage: "running-query", sql: validation.sql };
       try {
         const result = await deps.runSql(validation.sql);
-        yield { stage: "done", result, attemptsUsed: attempt };
+        if (plan) {
+          yield {stage:"verifying"};
+          const verification = verifyPlanResult(plan,csvData,result);
+          if (verification.status === "mismatch") {
+            // Do not display a disagreeing calculation as a successful answer.
+            // Do not send source values or the independently computed result in retry feedback.
+            yield {stage:"error",verification,error:"The independent calculation disagreed with SQL. No result was published. Try a narrower question or check column types.",attemptsUsed:attempt};
+            return;
+          }
+          yield {stage:"done",result,verification,attemptsUsed:attempt};
+        } else {
+          yield {stage:"done",result,verification:{status:"not_checked",detail:"Free-form SQL was executed but has no independent plan check."},attemptsUsed:attempt};
+        }
         return;
       } catch (err) {
         const message = err instanceof Error ? err.message : "Query execution failed.";
@@ -200,7 +231,7 @@ export async function* runQueryWithRetries(
         }
         yield { stage: "running-query" };
         const result = await deps.runPython(code);
-        yield { stage: "done", result, attemptsUsed: attempt };
+        yield { stage: "done", result, verification:{status:"not_checked",detail:"Free-form Python was executed but has no independent plan check."}, attemptsUsed: attempt };
         return;
       } catch (err) {
         const message = err instanceof Error ? err.message : "Python execution failed.";

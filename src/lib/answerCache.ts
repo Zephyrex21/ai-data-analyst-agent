@@ -1,3 +1,4 @@
+import type { AnalysisPlan, Verification } from "./analysisPlan";
 import type { Engine } from "./llm";
 import type { QueryResult } from "./duckdb";
 import type { ProviderId } from "./providers";
@@ -10,6 +11,8 @@ import type { ProviderId } from "./providers";
 // or a new upload, not carried between sessions.
 
 export interface CachedAnswer {
+  plan?: AnalysisPlan | null;
+  verification?: Verification | null;
   engine: Engine;
   sql: string | null;
   result: QueryResult | null;

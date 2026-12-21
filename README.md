@@ -235,6 +235,20 @@ Coverage includes file parsing, schema and code validation, self-correction orch
 
 Import this repository into Vercel and configure at least one model provider key. Optional authentication requires applying the included Supabase migration and configuring Google OAuth. Optional shared rate limiting requires Upstash credentials. Preview deployments are useful for reviewing UI changes before updating production.
 
+## Structured planning and independent verification
+
+Supported analytical questions now use a versioned JSON plan (one metric, optional groups, AND filters, ranking and explicit result limit) instead of arbitrary generated SQL. The model returns a plan in the same API call; the browser validates column names, operations and types, then deterministically compiles it. A separate JavaScript implementation calculates the same operation directly from the parsed rows and compares its labels, shape and numeric values with the real DuckDB result. A mismatch blocks publishing that answer. The workspace exposes the plan, execution timeline, verification status, and compiled SQL in Developer Mode; reports retain the plan and verification evidence.
+
+The check tests arithmetic and grouping **for the interpreted plan**, not whether the model understood the user's intent. Complex SQL/Python questions still work but are explicitly marked not independently verified. Unsupported precision, non-ISO dates and excessive group cardinality also prevent a verified badge. The numerical comparison uses a relative tolerance of 1e-10 and an absolute tolerance of 1e-9 (counts and group labels are exact). No additional AI calls or raw-data sharing are needed for verification.
+
+### Reproducible benchmarks
+
+- `npm run benchmark`: 150 deterministic DuckDB numerical checks on bundled sales data (no model).
+- `npm run benchmark:plans`: 15 fixed, manually specified gold-answer cases across synthetic sales, school and inventory datasets, using the plan compiler, real DuckDB-WASM and independent calculation (no model).
+- `BENCH_LIMIT=8 npm run benchmark:ai`: opt-in live test of actual AI-generated structured plans against the same gold answers. One API request per case, synthetic schema only, no captions or retries from the benchmark; provider failover may use additional upstream calls. Set `BENCH_URL`, `BENCH_PROVIDER`, and `BENCH_OUTPUT` to choose endpoint, provider, and JSON report path. Requires Node 24+. API errors, incorrect plans, and non-plan responses count as failures; rate limiting stops the run. This assesses the supported plan subset, not arbitrary SQL/Python model accuracy.
+
+See [benchmark methodology](docs/benchmark.md) for scope and reproducibility.
+
 ## Security and performance hardening
 
 - Input bounds: 128 KiB maximum API body, 2,000-character question, bounded conversation context and 20,000-character generated code.

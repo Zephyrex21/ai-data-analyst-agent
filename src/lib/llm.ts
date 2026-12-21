@@ -1,3 +1,4 @@
+import { PLAN_VERSION, type AnalysisPlan } from "./analysisPlan";
 import { isProviderId, DEFAULT_PROVIDER, type ProviderId } from "./providers";
 
 export class LlmError extends Error {}
@@ -19,6 +20,7 @@ export interface HistoryTurn {
 }
 
 export interface GeneratedQuery {
+  plan?: AnalysisPlan;
   engine: Engine;
   code: string;
   /** Which provider actually answered — may differ from what was requested if server-side fallback (Phase 30) kicked in. */
@@ -26,6 +28,7 @@ export interface GeneratedQuery {
 }
 
 interface GenerateQueryResponse {
+  plan?: AnalysisPlan;
   reason?: string;
   engine?: string;
   code?: string;
@@ -49,6 +52,7 @@ export async function generateQuery(
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         question,
+        planVersion: PLAN_VERSION,
         schemaDescription,
         previousAttempt: previousAttempt ?? null,
         history: history ?? [],
@@ -88,12 +92,13 @@ export async function generateQuery(
     throw new LlmError(`Server returned an unrecognized engine: ${data.engine}.`);
   }
   // Only sql/python need actual code — insights and meta run no code at all.
-  if (data.engine !== "insights" && data.engine !== "meta" && !data.code) {
+  if (data.engine !== "insights" && data.engine !== "meta" && !data.code && !(data.engine === "sql" && data.plan)) {
     throw new LlmError("Server didn't return any code.");
   }
   return {
     engine: data.engine,
     code: data.code ?? "",
+    plan: data.plan,
     provider: isProviderId(data.provider) ? data.provider : DEFAULT_PROVIDER,
   };
 }

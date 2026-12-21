@@ -30,7 +30,9 @@
     "benchmark": "node eval/numbers.cjs",
     "eval:workspace": "node eval/workspace.cjs",
     "test:watch": "vitest",
-    "eval": "vitest run --config eval.vitest.config.ts"
+    "eval": "vitest run --config eval.vitest.config.ts",
+    "benchmark:plans": "node eval/plan-benchmark.mjs",
+    "benchmark:ai": "node eval/plan-benchmark.mjs --live"
   },
   "dependencies": {
     "@duckdb/duckdb-wasm": "^1.33.1-dev57.0",

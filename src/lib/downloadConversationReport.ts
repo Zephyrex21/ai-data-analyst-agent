@@ -39,6 +39,8 @@ function formatTurnAsMarkdown(turn: ConversationTurn, index: number): string {
     lines.push(`\n${turn.narrative}`);
   }
 
+  if (turn.verification) lines.push(`\nVerification: ${turn.verification.status} — ${turn.verification.detail}`);
+  if (turn.plan) lines.push(`\n\`\`\`json\n${JSON.stringify(turn.plan,null,2)}\n\`\`\``);
   if (turn.sql) {
     const lang = turn.engine === "python" ? "python" : "sql";
     lines.push(`\n\`\`\`${lang}\n${turn.sql}\n\`\`\``);

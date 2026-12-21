@@ -22,6 +22,7 @@ const STAGE_LABELS: Record<AskStage, string> = {
   "loading-python": "Starting the Python engine (first time only, ~10-20s)…",
   "computing-stats": "Computing real statistics about your data…",
   "running-query": "Running it…",
+  verifying: "Independently checking the result…",
   done: "",
   error: "",
 };
@@ -29,7 +30,7 @@ const STAGE_LABELS: Record<AskStage, string> = {
 const eventNames: Record<AskStage, string> = {
   "generating-sql": "Requesting analysis", validating: "Checking response",
   "loading-python": "Loading Python", "computing-stats": "Computing statistics",
-  "running-query": "Running calculation", done: "Result ready", error: "Stopped",
+  "running-query": "Running calculation", verifying: "Independent numerical check", done: "Result ready", error: "Stopped",
 };
 
 const ENGINE_BADGE_STYLES: Record<Engine, string> = {
@@ -84,7 +85,7 @@ export function AnswerCard({
     stage === "validating" ||
     stage === "loading-python" ||
     stage === "computing-stats" ||
-    stage === "running-query";
+    stage === "running-query" || stage === "verifying";
 
   const rawChartSpec = useMemo(() => result ? chooseChartType(result) : null, [result]);
   const { spec: chartSpec, forceTable } = applyChartOverride(rawChartSpec, turn.displayOverride);
@@ -163,10 +164,12 @@ export function AnswerCard({
             <div className="analysis-insight"><WorkspaceIcon name="spark" width={16} height={16}/><p>{summary}</p></div>
           )}
 
+          {turn.plan && <details className="analysis-code mb-3"><summary><WorkspaceIcon name="code" width={16} height={16}/> Analytical plan <WorkspaceIcon name="chevron" className="ml-auto" width={14} height={14}/></summary><pre>{JSON.stringify(turn.plan,null,2)}</pre></details>}
+          {turn.verification && (stage === "done" || stage === "error") && <div className="analysis-retry-note" role="status"><WorkspaceIcon name={turn.verification.status === "verified" ? "shield" : "warning"} width={15} height={15}/><span><strong>{turn.verification.status === "verified" ? "Numerically cross-checked" : turn.verification.status === "mismatch" ? "Verification failed" : "Not independently verified"}</strong> · {turn.verification.detail}{turn.verification.status === "verified" && " This checks the calculation, not the interpretation of your question."}</span></div>}
           {displayedResult && <ResultPanel pinned={pinned} onPin={onPin} key={`${turn.id}:${turn.displayOverride?.chartType ?? "auto"}:${turn.displayOverride?.sort ?? "auto"}`} result={displayedResult} spec={chartSpec} forceTable={forceTable} question={question}/>}
 
           {devMode && sql && <details className="analysis-code">
-            <summary><WorkspaceIcon name="code" width={16} height={16}/> Generated {engine === "python" ? "Python" : "SQL"} <WorkspaceIcon name="chevron" className="ml-auto" width={14} height={14}/></summary>
+            <summary><WorkspaceIcon name="code" width={16} height={16}/> {turn.plan ? "Compiled SQL" : `Generated ${engine === "python" ? "Python" : "SQL"}`} <WorkspaceIcon name="chevron" className="ml-auto" width={14} height={14}/></summary>
             <div className="analysis-code-toolbar"><span>{engine === "python" ? "python" : "sql"}</span><button className="analysis-action" onClick={handleCopyCode}><WorkspaceIcon name="copy" width={14} height={14}/>{copyState === "copied" ? "Copied" : "Copy code"}</button></div>
             <pre>{sql}</pre>
             {copyState === "error" && <p role="status" className="px-3 pb-3 text-xs">Clipboard unavailable. Select and copy the code manually.</p>}

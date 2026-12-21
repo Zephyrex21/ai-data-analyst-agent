@@ -1,3 +1,4 @@
+import { parsePlan, PLAN_VERSION } from "../src/lib/analysisPlan";
 import { DEFAULT_PROVIDER, isProviderId, ProviderError, callWithFallback, type ProviderId } from "./providers";
 import { jsonResponse, log, parseModelJson, readRequestObject, validText } from "./_lib/util";
 import { checkRateLimit } from "./_lib/rateLimit";
@@ -25,6 +26,7 @@ interface RequestBody {
   previousAttempt?: PreviousAttempt | null;
   history?: HistoryTurn[];
   provider?: string;
+  planVersion?: number;
 }
 
 const SYSTEM_PROMPT = `You are a data analysis assistant. Given a table schema and a question in plain English,
@@ -163,12 +165,28 @@ All engines — these rules apply regardless of which one is chosen:
   full table. Never assume any variable, temp table, or prior result persists — it doesn't. If the current
   question is unrelated to the history, ignore the history entirely and answer it fresh.`;
 
+// Capability negotiation keeps older cached clients compatible.
+const PLAN_PROMPT = `
+STRUCTURED ANALYTICAL PLAN (v1): Prefer this response instead of raw SQL for
+single-aggregate questions, optionally grouped by up to 3 columns, with up to 8 AND filters.
+{"engine":"sql","plan":{"version":1,"operation":"sum","column":"revenue","groupBy":["region"],"filters":[{"column":"product","op":"eq","value":"Widget A"}],"sort":"desc","limit":5000}}
+Operations: count_rows (omit column), count (non-null values), count_distinct, sum, avg, min, max.
+sum/avg/min/max require numeric columns. Use exact schema names. groupBy and filters are required arrays
+(empty for an overall metric). Filters: eq, ne, gt, gte, lt, lte, is_null, not_null. Numeric filters use
+JSON numbers, text/date use exact eq/ne, ISO date strings; null filters omit value. No boolean columns.
+Sort by metric asc/desc with nulls last; limit 1–5000, use 5000 unless top/bottom N is requested.
+Do not simplify or omit conditions; if a question needs OR, multiple metrics, ratios, expressions, windows,
+non-ISO date logic, complex statistics or row-level results, use the ordinary SQL/Python response instead.
+Never include both code and plan. Never guess a column or assume an earlier result exists.
+`;
+
 const MAX_HISTORY_TURNS = 5;
 
 interface ParsedModelResponse {
   engine?: string;
   code?: string;
   error?: string;
+  plan?: unknown;
 }
 
 export default async function handler(req: Request): Promise<Response> {
@@ -225,7 +243,7 @@ export default async function handler(req: Request): Promise<Response> {
   }
 
   try {
-    const { raw, providerUsed } = await callWithFallback(preferredProvider, SYSTEM_PROMPT, userPrompt, log, req.signal);
+    const { raw, providerUsed } = await callWithFallback(preferredProvider, SYSTEM_PROMPT + (body.planVersion === PLAN_VERSION ? PLAN_PROMPT : ""), userPrompt, log, req.signal);
 
     const parsed = parseModelJson<ParsedModelResponse>(raw);
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
@@ -263,6 +281,11 @@ export default async function handler(req: Request): Promise<Response> {
 
     if (parsed.engine !== "sql" && parsed.engine !== "python") {
       return jsonResponse({ error: "Model returned an unknown engine." }, 502);
+    }
+    if (parsed.plan !== undefined && body.planVersion === PLAN_VERSION && parsed.engine === "sql") {
+      try {
+        return jsonResponse({ engine: "sql", plan: parsePlan(parsed.plan), provider: providerUsed }, 200);
+      } catch { return jsonResponse({ error: "Model returned an invalid analytical plan." }, 502); }
     }
     if (!validText(parsed.code,20000)) {
       return jsonResponse({ error: "Model response was missing code." }, 502);
