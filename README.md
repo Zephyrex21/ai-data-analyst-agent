@@ -30,6 +30,7 @@ The application includes a **bundled sales dataset** (1,440 rows) for a quick de
 | Self-correcting execution | Up to three attempts with validation and execution feedback |
 | Provider resilience | Groq, Gemini, Mistral, Cerebras and Cohere; preferred provider then configured fallbacks |
 | Interactive workspace | Resizable schema sidebar, result-aware follow-ups, Stop control and a 90-second analysis deadline |
+| Data Studio | Full-file quality scan, previewable cleaning, cleaned CSV export and local grouped aggregations |
 | Dashboard | Filter results, change chart colors, expand charts, inspect distributions and pin views for printing |
 | Visualizations | Adaptive bar, line, donut and scalar results; manual chart switching, sortable tables and pagination |
 | Transparency | Per-answer engine/provider attribution and opt-in Dev Mode showing generated code |
@@ -170,6 +171,16 @@ At least one provider key is required for live AI analysis; unconfigured provide
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Optional shared API rate limiter |
 
 Keep provider keys and Redis credentials server-side. Never commit real credentials. Provider plans and quotas may change; configure only providers and plans you intend to use.
+
+## Data Studio
+
+Open Data Studio from the workspace toolbar after loading a file.
+
+- **Inspect quality** scans the parsed records for missing cells, exact duplicate rows, surrounding whitespace and invalid entries in inferred numeric columns.
+- **Prepare data** previews optional whitespace trimming, duplicate removal and missing-value filtering before generating a new CSV. Fully blank rows are excluded for compatibility with CSV ingestion. Download the result or apply it to start a fresh analysis session. The original file is never modified.
+- **Grouped analysis** computes row counts, sums, means, minima and maxima across all parsed rows, without contacting an AI provider. Missing or nonnumeric measurements are excluded from numeric aggregations. Empty groups remain visible, and the tool rejects more than 200 groups rather than silently truncating. Export the summary or add its table to the dashboard. Charts are available for up to 25 groups with valid measurements.
+
+All three operations run in the browser. Numeric aggregation uses JavaScript floating-point arithmetic. Quality and cleaning operate on parsed cells, so they do not repair malformed source file syntax. CSV downloads preserve cell contents, including text that spreadsheet software may interpret as formulas.
 
 ## Exploring results
 

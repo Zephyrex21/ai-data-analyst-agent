@@ -1,3 +1,4 @@
+import { DataStudio } from "../components/DataStudio";
 import { PanelDivider } from "../components/PanelDivider";
 import { ResultPanel, type Snapshot } from "../components/ResultPanel";
 import { DatasetLab } from "../components/DatasetLab";
@@ -33,7 +34,8 @@ export function ToolPage() {
   const [panelWidth,setPanelWidth] = useState(280);
   const [sidebarOpen, setSidebarOpen] = useState(() => window.matchMedia("(min-width: 1024px)").matches);
   const [pins, setPins] = useState<Snapshot[]>([]);
-  const [view, setView] = useState<"analysis" | "preview" | "dashboard">("analysis");
+  const studioPin = useRef(-1);
+  const [view, setView] = useState<"analysis" | "preview" | "studio" | "dashboard">("analysis");
   const [jumpTarget, setJumpTarget] = useState<number | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -195,6 +197,7 @@ export function ToolPage() {
             <div className="flex items-center gap-1 min-w-0" role="group" aria-label="Workspace view">
               <button aria-pressed={view === "analysis"} className="workspace-tab" onClick={() => setView("analysis")}><WorkspaceIcon name="chat" width={16}/><span>Analysis</span></button>
               <button aria-pressed={view === "preview"} className="workspace-tab" disabled={!csv.data} onClick={() => setView("preview")}><WorkspaceIcon name="table" width={16}/><span>Data preview</span></button>
+              {csv.data && <button aria-pressed={view === "studio"} className="workspace-tab" onClick={() => setView("studio")}><WorkspaceIcon name="table" width={16}/><span>Data Studio</span></button>}
               {csv.data && <button aria-pressed={view === "dashboard"} className="workspace-tab" onClick={() => setView("dashboard")}><WorkspaceIcon name="layers" width={16}/><span>Dashboard{pins.length ? " · " + pins.length : ""}</span></button>}
             </div>
             {ask.isBusy ? <button className="workspace-small-button" onClick={ask.stop}>Stop</button> : csv.data && <div className="engine-state flex gap-2 items-center shrink-0 text-xs text-[var(--color-text-muted)]" role="status">
@@ -228,6 +231,13 @@ export function ToolPage() {
                   <ResultPanel {...pin}/>
                 </article>)}</div>
               </section>}
+              {csv.data && view === "studio" && <DataStudio data={csv.data} busy={resetDisabled} apply={file => {
+                if (ask.turns.length && !window.confirm("Apply cleaning and clear this session? Export your conversation first if needed.")) return;
+                void loadFile(file,false);
+              }} pin={snapshot => {
+                const id = studioPin.current--;
+                setPins(prev => [...prev,{...snapshot,id}]);
+              }}/>}
               {csv.data && view === "preview" && <div className="hero-enter">
                 <DatasetLab data={csv.data} profile={welcome.profile} busy={resetDisabled || welcome.loading}
                   apply={file => {

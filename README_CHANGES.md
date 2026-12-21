@@ -24,3 +24,4 @@ See [README.md](README.md) for current functionality and setup. Historical imple
 
 - Phase 13 added local dataset profiles, lookup joins, execution timelines and a reproducible numerical benchmark.
 - Phase 14 added cancellation, timeout recovery, result-aware suggestions, a resizable sidebar, scatter plots, histograms, dashboard snapshots and an opt-in browser evaluation. Unsupported questions now appear as guidance.
+- Phase 15 introduces Data Studio with a complete parsed-row quality scan, previewed cleaning and CSV export, local grouped aggregates and dashboard integration.
