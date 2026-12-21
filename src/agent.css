@@ -398,3 +398,23 @@ button:not(:disabled),summary { cursor:pointer }
 .studio-group { grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr)); }
 .workspace-toolbar > [role=group] { flex-wrap:wrap; }
 @media (max-width: 650px) { .studio-heading h1 { font-size:24px; } }
+
+.studio-tabs { display:flex; gap:6px; flex-wrap:wrap; padding:5px; border:1px solid var(--color-border); border-radius:12px; background:var(--color-surface); width:fit-content; max-width:100%; }
+.studio-tabs button { display:flex; align-items:center; gap:7px; padding:8px 14px; border-radius:8px; color:var(--color-text-muted); font-weight:530; font-size:13px; }
+.studio-tabs button[aria-pressed=true] { background:var(--color-accent-soft); color:var(--color-accent); }
+.studio-tabs button:hover { color:var(--color-accent); }
+.studio-basic,.studio-advanced { display:grid; gap:18px; min-width:0; }
+.studio-basic[hidden] { display:none; }
+.advanced-fields { min-width:0; }
+.advanced-primary { background:var(--color-accent)!important; color:white!important; border-color:transparent!important; }
+.advanced-import { position:relative; display:inline-flex; align-items:center; gap:6px; cursor:pointer; }
+.advanced-import input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; margin:0; }
+.advanced-import:focus-within { outline:2px solid var(--color-accent); outline-offset:3px; }
+.advanced-fields:disabled .advanced-import { opacity:.5; cursor:default; }
+.advanced-export { margin-top:18px; padding:14px; border:1px solid var(--color-border); border-radius:12px; background:var(--color-surface-muted); display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; }
+.advanced-export p { font-size:12px; margin:4px 0 0; }
+.advanced-export button,.studio-advanced .workspace-small-button { display:inline-flex; align-items:center; gap:6px; }
+.forecast-validation { margin:12px 0; padding:14px; border:1px solid var(--color-border); border-radius:12px; }
+.studio-advanced .result-panel { margin:14px 0; }
+.studio-advanced .studio-quality-table th,.studio-advanced .studio-quality-table td { white-space:nowrap; }
+@media(max-width:650px) { .studio-tabs { width:100%; }.studio-tabs button { flex:1; justify-content:center; padding:8px 5px; font-size:12px; }.studio-advanced .lab-stats strong { overflow-wrap:anywhere; } }

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { AdvancedAnalysis } from "./AdvancedAnalysis";
 import { aggregations, inspectQuality, planCleaning, summarizeGroups, type Aggregation } from "../lib/dataStudio";
 import type { ParsedCsv } from "../lib/csv";
 import { ResultPanel, type Snapshot } from "./ResultPanel";
@@ -11,6 +12,7 @@ type Summary = ReturnType<typeof summarizeGroups> & { title: string };
 export function DataStudio({data, busy, apply, pin}: {
   data: ParsedCsv; busy: boolean; apply: (file: File) => void; pin: (item: Omit<Snapshot,"id">) => void;
 }) {
+  const [advanced,setAdvanced] = useState(false);
   const [quality,setQuality] = useState<ReturnType<typeof inspectQuality> | null>(null);
   const [trim,setTrim] = useState(false);
   const [deduplicate,setDeduplicate] = useState(false);
@@ -49,6 +51,12 @@ export function DataStudio({data, busy, apply, pin}: {
   }
   return <section className="studio">
     <header className="studio-heading"><div><h1>Data Studio</h1><p>Inspect, prepare and explore {data.fileName} locally.</p></div><span className="studio-local"><span className="workspace-status-dot ready"/> Local computation</span></header>
+    <div className="studio-tabs" role="group" aria-label="Data Studio views">
+      <button aria-pressed={!advanced} onClick={()=>setAdvanced(false)}><WorkspaceIcon name="table"/> Prepare &amp; summarize</button>
+      <button aria-pressed={advanced} onClick={()=>setAdvanced(true)}><WorkspaceIcon name="line"/> Advanced analysis</button>
+    </div>
+    <div hidden={!advanced}><AdvancedAnalysis data={data} pin={pin}/></div>
+    <div className="studio-basic" hidden={advanced}>
     <div className="dataset-lab studio-section">
       <div className="lab-title"><WorkspaceIcon name="table"/> Data quality</div>
       <p>Scan every parsed row for blank cells, repeated records and numeric anomalies.</p>
@@ -91,6 +99,7 @@ export function DataStudio({data, busy, apply, pin}: {
         <ResultPanel key={summary.title} result={summary.result} question={summary.title} spec={summary.result.rows.length > 1 && summary.result.rows.length <= 25 && summary.result.rows.every(r => r[summary.result.columns[1]] !== null) ? {type:"bar",labelKey:"Group",valueKey:summary.result.columns[1]} : null} forceTable={false}/>
         <button className="workspace-small-button" disabled={pinned} onClick={() => {pin({result:summary.result,question:summary.title,spec:null,forceTable:true});setPinned(true);}}>{pinned ? "Added to dashboard" : "Add summary table to dashboard"}</button>
       </div>}
+    </div>
     </div>
   </section>;
 }

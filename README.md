@@ -31,6 +31,7 @@ The application includes a **bundled sales dataset** (1,440 rows) for a quick de
 | Provider resilience | Groq, Gemini, Mistral, Cerebras and Cohere; preferred provider then configured fallbacks |
 | Interactive workspace | Resizable schema sidebar, result-aware follow-ups, Stop control and a 90-second analysis deadline |
 | Data Studio | Full-file quality scan, previewable cleaning, cleaned CSV export and local grouped aggregations |
+| Advanced analytics | Automated descriptive statistics, IQR screening, time-series analysis, validated trend forecasts, HTML reports and versioned workflow replay |
 | Dashboard | Filter results, change chart colors, expand charts, inspect distributions and pin views for printing |
 | Visualizations | Adaptive bar, line, donut and scalar results; manual chart switching, sortable tables and pagination |
 | Transparency | Per-answer engine/provider attribution and opt-in Dev Mode showing generated code |
@@ -181,6 +182,25 @@ Open Data Studio from the workspace toolbar after loading a file.
 - **Grouped analysis** computes row counts, sums, means, minima and maxima across all parsed rows, without contacting an AI provider. Missing or nonnumeric measurements are excluded from numeric aggregations. Empty groups remain visible, and the tool rejects more than 200 groups rather than silently truncating. Export the summary or add its table to the dashboard. Charts are available for up to 25 groups with valid measurements.
 
 All three operations run in the browser. Numeric aggregation uses JavaScript floating-point arithmetic. Quality and cleaning operate on parsed cells, so they do not repair malformed source file syntax. CSV downloads preserve cell contents, including text that spreadsheet software may interpret as formulas.
+
+### Advanced analysis and reproducible workflows
+
+In Data Studio, select **Advanced analysis**. Choose a measurement, optionally select a date column, and run the analysis. The deterministic pipeline executes entirely in the browser and does not consume model quota.
+
+| Capability | Method and limits |
+| --- | --- |
+| Descriptive statistics | Count, missing and invalid values, mean, sample standard deviation, min/max, Q1/median/Q3. Profiles the selected measurement and up to 32 columns in total; flags omitted numeric columns. |
+| Outlier screening | Tukey's 1.5-IQR fences with one-based parsed record positions. A minimum of four valid observations is required. Zero IQR uses the shared quartile as both fences and warns about the degenerate distribution. Reports the full count and first 200 flagged records. |
+| Time series | Strict ISO calendar dates (YYYY-MM-DD), UTC daily, Monday-start weekly or monthly buckets; sum or mean; invalid rows and missing periods reported. A limit of 2,000 observed buckets prevents oversized charts. |
+| Forecasting | Linear least-squares extrapolation, 1–12 periods ahead, requiring at least five contiguous observations. Compare chronological holdout MAE against a last-value baseline; the displayed forecast is fitted on all available periods. Forecast values are shown separately from observations. |
+| Analytical report | Download a standalone printable HTML report containing statistics, flagged records, historical and forecast values, holdout errors, methods and dataset identity. |
+| Replay | Export a versioned JSON recipe with measurement, date, aggregation, frequency, horizon and SHA-256 of the ordered parsed schema and records. Import it in Advanced analysis to recompute the same report. A different dataset or unsupported recipe version is rejected. No raw dataset rows or executable code are included in the recipe. |
+
+Forecasts are exploratory point estimates, without prediction intervals, seasonality modeling or causal claims. Compare the reported error before using results. Outlier flags are candidates for inspection; they never automatically delete rows. HTML report downloads include analytical values and should be handled as potentially sensitive data.
+
+For browser regression testing, start the built site with `npm run preview`, install Chromium with `npx playwright install chromium`, and run `node eval/advanced.cjs`. Set `CHROME_BIN` for an existing Chromium or `EVAL_BASE_URL` for another running frontend. This check blocks AI requests and verifies CSV and JSON analysis, forecasts, outlier flags, report download, recipe replay and dashboard integration.
+
+For a quick reproducibility check, select the bundled sales dataset, run daily analysis for revenue, export the workflow, refresh and reopen the sample data, then replay the JSON. Replaying requires the same ordered parsed records; a cleaned or reordered dataset has a different fingerprint.
 
 ## Exploring results
 

@@ -6,6 +6,8 @@ export interface ChartSpec {
   type: ChartType;
   labelKey: string;
   valueKey: string;
+  /** Marks forecast rows for a separate dashed line in time-series results. */
+  forecastStatusKey?: string;
 }
 
 const DATE_LIKE_REGEX = /^\d{4}-\d{2}-\d{2}(?:[ T]\d{2}:\d{2}:\d{2}(?:\.\d+)?Z?)?$/;

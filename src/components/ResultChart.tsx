@@ -31,10 +31,15 @@ export function ResultChart({ spec, result, accentColor }: { accentColor?: strin
   const surface = dark ? "#151822" : "#ffffff";
   const grid = dark ? "#303545" : "#e7e9f1";
   // Keep the original precision. Missing measurements become gaps, never zeros.
-  const data = result.rows.map(row => ({
-    label: String(row[spec.labelKey] ?? "Missing"),
-    value: chartNumber(row[spec.valueKey]),
-  }));
+  const data = result.rows.map((row,i) => {
+    const value = chartNumber(row[spec.valueKey]);
+    const isForecast = !!spec.forecastStatusKey && row[spec.forecastStatusKey]==="Forecast";
+    const nextIsForecast = !!spec.forecastStatusKey && result.rows[i+1]?.[spec.forecastStatusKey]==="Forecast";
+    return {
+      label: isForecast ? String(row[spec.labelKey]).replace(/^Forecast · /,"") : String(row[spec.labelKey] ?? "Missing"),
+      value, observed:isForecast ? null : value, forecast:isForecast || nextIsForecast ? value : null,
+    };
+  });
   const total = data.reduce((sum, item) => sum + (item.value ?? 0), 0);
   const tooltip = {
     formatter: (value: unknown) => formatDisplayValue(value),
@@ -66,7 +71,9 @@ export function ResultChart({ spec, result, accentColor }: { accentColor?: strin
               <XAxis dataKey="label" {...axis} tickFormatter={shorten} minTickGap={18}/>
               <YAxis {...axis} width={60} tickFormatter={v => compact.format(v)}/>
               <Tooltip {...tooltip}/>
-              <Line type="linear" dataKey="value" name={spec.valueKey} stroke={accent} strokeWidth={2.5} dot={data.length <= 20 ? { r: 3, fill: surface, strokeWidth: 2 } : false} activeDot={{ r: 5 }} connectNulls={false} isAnimationActive={motion} animationDuration={650}/>
+              {spec.forecastStatusKey && <Legend iconSize={12} wrapperStyle={{fontSize:12}}/>}
+              {spec.forecastStatusKey && <Line type="linear" dataKey="forecast" name="Forecast" stroke={dark?"#5eead4":"#0d9488"} strokeWidth={2.5} strokeDasharray="6 4" dot={data.length<=20?{r:3}:false} connectNulls={false} isAnimationActive={motion} animationDuration={650}/>}
+              <Line type="linear" dataKey={spec.forecastStatusKey ? "observed" : "value"} name={spec.forecastStatusKey ? "Observed" : spec.valueKey} stroke={accent} strokeWidth={2.5} dot={data.length <= 20 ? { r: 3, fill: surface, strokeWidth: 2 } : false} activeDot={{ r: 5 }} connectNulls={false} isAnimationActive={motion} animationDuration={650}/>
             </LineChart>
           ) : (
             <PieChart>
