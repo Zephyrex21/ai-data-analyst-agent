@@ -3,11 +3,13 @@ import type { AskStage, ConversationTurn } from "../hooks/useAskQuestion";
 import type { Engine } from "../lib/llm";
 import { PROVIDER_OPTIONS } from "../lib/providers";
 import { chartNumber, chooseChartType, type ChartSpec } from "../lib/chartSelection";
-import { ResultPanel } from "./ResultPanel";
+import { ResultPanel, type Snapshot } from "./ResultPanel";
 import { WorkspaceIcon } from "./WorkspaceIcon";
 
 interface AnswerCardProps {
   turn: ConversationTurn;
+  pinned?: boolean;
+  onPin?: (item: Omit<Snapshot,"id">) => void;
   number: number;
   devMode?: boolean;
   disableActions: boolean;
@@ -57,7 +59,7 @@ function applyChartOverride(
 export function AnswerCard({
   turn,
   number,
-  devMode = false,
+  devMode = false, pinned, onPin,
   disableActions,
   onRegenerate,
 }: AnswerCardProps) {
@@ -160,7 +162,7 @@ export function AnswerCard({
             <div className="analysis-insight"><WorkspaceIcon name="spark" width={16} height={16}/><p>{summary}</p></div>
           )}
 
-          {displayedResult && <ResultPanel key={`${turn.id}:${turn.displayOverride?.chartType ?? "auto"}:${turn.displayOverride?.sort ?? "auto"}`} result={displayedResult} spec={chartSpec} forceTable={forceTable} question={question}/>}
+          {displayedResult && <ResultPanel pinned={pinned} onPin={onPin} key={`${turn.id}:${turn.displayOverride?.chartType ?? "auto"}:${turn.displayOverride?.sort ?? "auto"}`} result={displayedResult} spec={chartSpec} forceTable={forceTable} question={question}/>}
 
           {devMode && sql && <details className="analysis-code">
             <summary><WorkspaceIcon name="code" width={16} height={16}/> Generated {engine === "python" ? "Python" : "SQL"} <WorkspaceIcon name="chevron" className="ml-auto" width={14} height={14}/></summary>

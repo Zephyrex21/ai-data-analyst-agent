@@ -1,10 +1,11 @@
-import { useCallback, useState } from "react";
+import { runControl } from "../lib/runControl";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { ParsedCsv } from "../lib/csv";
 import { summarizeResultForHistory } from "../lib/schema";
 import { generateQuery, generateInsight, generateAnswerSummary, type Engine, type HistoryTurn } from "../lib/llm";
 import { useAuth } from "../contexts/AuthContext";
 import { saveHistoryEntry } from "../lib/history";
-import { runQuery, type QueryResult } from "../lib/duckdb";
+import { interruptDatabase, runQuery, type QueryResult } from "../lib/duckdb";
 import {
   computeDatasetSummary,
   formatDatasetSummaryForPrompt,
@@ -84,7 +85,7 @@ function updateTurn(
   return turns.map((t) => (t.id === id ? { ...t, ...patch } : t));
 }
 
-export function useAskQuestion(csvData: ParsedCsv | null, file: File | null) {
+export function useAskQuestion(csvData: ParsedCsv | null, file: File | null, reload: (file: File) => Promise<void>) {
   const [turns, setTurns] = useState<ConversationTurn[]>([]);
   const [cooldownUntil, setCooldownUntil] = useState(0);
   const [provider, setProviderState] = useState<ProviderId>(loadStoredProvider);
@@ -100,7 +101,10 @@ export function useAskQuestion(csvData: ParsedCsv | null, file: File | null) {
     }
   }, []);
 
-  const isBusy = turns.length > 0 && !["done", "error"].includes(turns[turns.length - 1].stage);
+  const active = useRef<ReturnType<typeof runControl> | null>(null);
+  const isBusy = turns.some(turn => turn.stage !== "done" && turn.stage !== "error");
+  const stop = useCallback(() => active.current?.stop(), []);
+  useEffect(() => () => active.current?.stop("Session closed"), []);
 
   // Shared by ask() and regenerate() — the only real differences between
   // "ask something new" and "regenerate this answer" are (1) whether a turn
@@ -110,7 +114,19 @@ export function useAskQuestion(csvData: ParsedCsv | null, file: File | null) {
   // state, populating the cache) is identical, so it lives here once.
   const executeTurn = useCallback(
     async (startTurn: ConversationTurn, pushNew: boolean, excludeFromHistoryId: number | null) => {
-      if (!csvData || !file) return;
+      if (!csvData || !file || active.current) return;
+      let computing: "sql" | "python" | null = null;
+      const run = runControl(error => {
+        active.current = null;
+        if (computing === "python") resetPythonState();
+        if (computing === "sql") {
+          interruptDatabase();
+          if (error !== "Session closed") void reload(file);
+        }
+        setTurns(prev => updateTurn(prev, startTurn.id, { stage: "error", error }));
+        setCooldownUntil(0);
+      });
+      active.current = run;
 
       setTurns((prev) => (pushNew ? [...prev, startTurn] : updateTurn(prev, startTurn.id, startTurn)));
 
@@ -133,7 +149,7 @@ export function useAskQuestion(csvData: ParsedCsv | null, file: File | null) {
       const question = startTurn.question;
 
       const generator = runQueryWithRetries(question, csvData, history, {
-        generateQuery: (q, s, p, h) => generateQuery(q, s, p, h, provider),
+        generateQuery: (q, s, p, h) => generateQuery(q, s, p, h, provider, run.signal),
         runSql: runQuery,
         runPython: runPythonCode,
         isDataFrameLoaded: () => isDataFrameLoaded(file),
@@ -143,68 +159,83 @@ export function useAskQuestion(csvData: ParsedCsv | null, file: File | null) {
           const summary = await computeDatasetSummary(csvData, runQuery, { onlyColumns });
           return formatDatasetSummaryForPrompt(summary);
         },
-        narrate: (q, statsSummary) => generateInsight(q, statsSummary, provider),
+        narrate: (q, statsSummary) => generateInsight(q, statsSummary, provider, run.signal),
         buildMetaAnswer: () => buildMetaAnswer(csvData, question),
       });
 
       const started = performance.now();
       const trace: NonNullable<ConversationTurn["trace"]> = [];
       let merged: ConversationTurn = startTurn;
-      for await (const update of generator) {
-        trace.push({ stage: update.stage, elapsed: Math.round(performance.now() - started),
-          engine: update.engine ?? merged.engine ?? undefined });
-        merged = { ...merged, ...update };
-        setTurns((prev) => updateTurn(prev, startTurn.id, { ...update, trace: [...trace] }));
-        if (update.stage === "done") {
-          cache.set(question, provider, {
-            engine: merged.engine as Engine,
-            sql: merged.sql,
-            result: merged.result,
-            narrative: merged.narrative,
-            statsSummary: merged.statsSummary,
-            attemptsUsed: merged.attemptsUsed,
-            actualProvider: merged.provider ?? provider,
-          });
-
-          // Fired and forgotten deliberately: this is a cosmetic 1-2 line
-          // caption, not the answer itself. It runs AFTER the real result is
-          // already on screen (never blocks it) and updates the turn in
-          // place whenever it resolves — including never, if it fails,
-          // since generateAnswerSummary swallows its own errors to null.
-          const engineForSummary = merged.engine;
-          const resultText =
-            engineForSummary === "insights" || engineForSummary === "meta"
-              ? merged.narrative
-              : merged.result
-                ? summarizeResultForHistory(merged.result)
-                : null;
-          if (engineForSummary && resultText && !merged.error) {
-            generateAnswerSummary(question, resultText, merged.provider ?? provider).then((summary) => {
-              if (summary) setTurns((prev) => updateTurn(prev, startTurn.id, { summary }));
-
-              // History save waits for the caption on purpose — one write
-              // with the final summary already attached beats two writes
-              // (one immediate, one to patch the summary in afterward).
-              // Silently does nothing if the user isn't logged in or
-              // Supabase isn't configured — same fail-soft shape as the
-              // summary call right above it.
-              if (user) {
-                saveHistoryEntry({
-                  userId: user.id,
-                  datasetName: file?.name ?? "unknown dataset",
-                  question,
-                  engine: engineForSummary,
-                  code: merged.sql,
-                  resultSummary: resultText,
-                  answerSummary: summary,
-                });
-              }
+      try {
+        for await (const update of generator) {
+          if (run.signal.aborted) return;
+          computing = update.stage === "loading-python" ? "python" :
+            update.stage === "computing-stats" ? "sql" :
+            update.stage === "running-query" && merged.engine !== "insights" ?
+              (merged.engine === "python" ? "python" : "sql") : null;
+          trace.push({ stage: update.stage, elapsed: Math.round(performance.now() - started),
+            engine: update.engine ?? merged.engine ?? undefined });
+          merged = { ...merged, ...update };
+          setTurns((prev) => updateTurn(prev, startTurn.id, { ...update, trace: [...trace] }));
+          if (update.stage === "done" && merged.engine) {
+            cache.set(question, provider, {
+              engine: merged.engine as Engine,
+              sql: merged.sql,
+              result: merged.result,
+              narrative: merged.narrative,
+              statsSummary: merged.statsSummary,
+              attemptsUsed: merged.attemptsUsed,
+              actualProvider: merged.provider ?? provider,
             });
+
+            // Fired and forgotten deliberately: this is a cosmetic 1-2 line
+            // caption, not the answer itself. It runs AFTER the real result is
+            // already on screen (never blocks it) and updates the turn in
+            // place whenever it resolves — including never, if it fails,
+            // since generateAnswerSummary swallows its own errors to null.
+            const engineForSummary = merged.engine;
+            const resultText =
+              engineForSummary === "insights" || engineForSummary === "meta"
+                ? merged.narrative
+                : merged.result
+                  ? summarizeResultForHistory(merged.result)
+                  : null;
+            if (engineForSummary && resultText && !merged.error) {
+              const caption = merged.result ? generateAnswerSummary(question, resultText, merged.provider ?? provider) : Promise.resolve(null);
+              caption.then((summary) => {
+                if (summary) setTurns(prev => prev.map(t => t.id === startTurn.id && t.result === merged.result ? { ...t, summary } : t));
+
+                // History save waits for the caption on purpose — one write
+                // with the final summary already attached beats two writes
+                // (one immediate, one to patch the summary in afterward).
+                // Silently does nothing if the user isn't logged in or
+                // Supabase isn't configured — same fail-soft shape as the
+                // summary call right above it.
+                if (user) {
+                  saveHistoryEntry({
+                    userId: user.id,
+                    datasetName: file?.name ?? "unknown dataset",
+                    question,
+                    engine: engineForSummary,
+                    code: merged.sql,
+                    resultSummary: resultText,
+                    answerSummary: summary,
+                  });
+                }
+              });
+            }
           }
         }
+      } catch (err) {
+        if (!run.signal.aborted) setTurns(prev => updateTurn(prev, startTurn.id, {
+          stage: "error", error: err instanceof Error ? err.message : "Execution failed",
+        }));
+      } finally {
+        run.finish();
+        if (active.current === run) active.current = null;
       }
     },
-    [csvData, file, turns, provider, cache, user]
+    [csvData, file, turns, provider, cache, user, reload]
   );
 
   const ask = useCallback(
@@ -239,7 +270,9 @@ export function useAskQuestion(csvData: ParsedCsv | null, file: File | null) {
       // bypasses the cooldown gate entirely (and never sets one) — the
       // cooldown exists to protect the shared LLM quota, and a cache hit
       // never touches that quota in the first place.
-      const cached = cache.get(question, provider);
+      // Identical follow-ups can refer to different preceding results.
+      const contextual = /^(and|then|also|now|what about|how about|just|only)|(it|this|that|these|those|same|previous|last result|them)/i.test(question.trim());
+      const cached = contextual ? undefined : cache.get(question, provider);
       if (cached) {
         const id = nextTurnId++;
         setTurns((prev) => [
@@ -270,20 +303,10 @@ export function useAskQuestion(csvData: ParsedCsv | null, file: File | null) {
             : cached.result
               ? summarizeResultForHistory(cached.result)
               : null;
-        if (resultText) {
-          generateAnswerSummary(question, resultText, cached.actualProvider ?? provider).then((summary) => {
-            if (summary) setTurns((prev) => updateTurn(prev, id, { summary }));
-            if (user) {
-              saveHistoryEntry({
-                userId: user.id,
-                datasetName: file?.name ?? "unknown dataset",
-                question,
-                engine: cached.engine,
-                code: cached.sql,
-                resultSummary: resultText,
-                answerSummary: summary,
-              });
-            }
+        if (resultText && user) {
+          void saveHistoryEntry({
+            userId: user.id, datasetName: file.name, question, engine: cached.engine,
+            code: cached.sql, resultSummary: resultText, answerSummary: null,
           });
         }
         return;
@@ -357,5 +380,5 @@ export function useAskQuestion(csvData: ParsedCsv | null, file: File | null) {
     cache.clear();
   }, [cache]);
 
-  return { turns, isBusy, ask, regenerate, reset, cooldownUntil, provider, setProvider };
+  return { turns, isBusy, stop, ask, regenerate, reset, cooldownUntil, provider, setProvider };
 }

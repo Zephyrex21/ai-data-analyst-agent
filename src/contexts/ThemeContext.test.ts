@@ -1,7 +1,8 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
-import { ThemeProvider, useTheme } from "./ThemeContext";
+import { ThemeProvider } from "./ThemeProvider";
+import { useTheme } from "./ThemeContext";
 import { ThemeToggle } from "../components/ThemeToggle";
 
 function Probe() {

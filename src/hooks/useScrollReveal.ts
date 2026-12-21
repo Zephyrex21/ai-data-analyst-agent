@@ -7,18 +7,13 @@ import { useEffect, useRef, useState } from "react";
  */
 export function useScrollReveal<T extends HTMLElement>(threshold = 0.15) {
   const ref = useRef<T | null>(null);
-  const [isVisible, setIsVisible] = useState(false);
+  const [isVisible, setIsVisible] = useState(() => typeof IntersectionObserver === "undefined");
 
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
 
-    // If IntersectionObserver isn't available for some reason, just show
-    // the content immediately rather than leaving it permanently hidden.
-    if (typeof IntersectionObserver === "undefined") {
-      setIsVisible(true);
-      return;
-    }
+    if (typeof IntersectionObserver === "undefined") return;
 
     const observer = new IntersectionObserver(
       ([entry]) => {

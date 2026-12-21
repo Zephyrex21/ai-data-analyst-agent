@@ -12,6 +12,14 @@ export class SqlExecutionError extends Error {}
 let dbSingleton: AsyncDuckDB | null = null;
 let dbInitPromise: Promise<AsyncDuckDB> | null = null;
 
+export function interruptDatabase() {
+  const db = dbSingleton;
+  if (!db) return;
+  dbSingleton = null;
+  dbInitPromise = null;
+  void db.terminate().catch(() => {});
+}
+
 /**
  * Lazily initializes a single shared AsyncDuckDB instance for the whole app.
  * Both @duckdb/duckdb-wasm and apache-arrow are dynamically imported here

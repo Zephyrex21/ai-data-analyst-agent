@@ -52,3 +52,22 @@ one does, on every single run, against a shared free-tier Groq key — so it:
 Run it manually after touching `SYSTEM_PROMPT` in `api/generate-query.ts`.
 Pass bar: all 28 cases green in one run, without needing more retries than
 the app's own built-in 3-attempt self-correction already allows.
+
+## Multi-file browser evaluation
+
+Run against an application with working API routes. The runner sends synthetic fixtures only. Set a question limit explicitly. Model retries and answer summaries can consume additional quota.
+
+```sh
+npx playwright install chromium
+EVAL_BASE_URL=https://ai-data-analyst-agent-one.vercel.app EVAL_LIMIT=13 npm run eval:workspace
+```
+
+Set CHROME_BIN to use an existing Chromium executable. The first 13 cases cover three files in one browser session. Limits up to 113 add 100 generated arithmetic checks for 25 teams. The runner checks displayed values and table cells, clears the previous conversation on file replacement and exits with a failure if any case fails. Text checks depend on phrasing.
+
+| Fixture | Expected results in the live run |
+| --- | --- |
+| scores.csv | Total 270, follow-up for A 160, means A 80 and B 55, greeting, column list and thanks |
+| stock.json | Same total question now returns 12, inventory value 126, student question declined |
+| trips.xlsx | Average duration 20, Blue trips 5, capabilities explained, joke declined |
+
+The local browser build used the production API. Seven numerical answers and four conversational responses matched expectations. The original interface treated two appropriate refusals as errors. Replaying the recorded responses with the new guidance field and summaries disabled passed all 13 checks. This run did not evaluate Python or the additional 100 cases. The offline benchmark measures execution of fixed SQL separately.

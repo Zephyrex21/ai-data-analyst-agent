@@ -88,13 +88,15 @@ export function loadCsvIntoDataframe(file: File): Promise<void> {
   if (loadedFile === file) return Promise.resolve();
   if (loadingFile === file && loadingPromise) return loadingPromise;
 
+  const version = generation;
   loadingFile = file;
   loadingPromise = (async () => {
     const text = await file.text();
+    if (version !== generation) throw new PythonExecutionError("Load cancelled");
     await sendToWorker("loadCsv", text);
     loadedFile = file;
   })().finally(() => {
-    if (loadingFile === file) {
+    if (version === generation && loadingFile === file) {
       loadingFile = null;
       loadingPromise = null;
     }
@@ -133,7 +135,13 @@ export function warmUpPyodide(file: File): void {
 }
 
 /** Forces the next loadCsvIntoDataframe call to actually reload, e.g. after the app-level reset. */
+let generation = 0;
 export function resetPythonState(): void {
+  generation++;
+  worker?.terminate();
+  worker = null;
+  for (const request of pending.values()) request.reject(new PythonExecutionError("Execution stopped"));
+  pending.clear();
   loadedFile = null;
   loadingFile = null;
   loadingPromise = null;

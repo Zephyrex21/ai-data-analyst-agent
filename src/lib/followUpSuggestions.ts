@@ -1,3 +1,5 @@
+import type { QueryResult } from "./duckdb";
+import { chartNumber, chooseChartType } from "./chartSelection";
 import type { ParsedCsv } from "./csv";
 
 // Phase 29 — suggested follow-ups after every answer. Deliberately NOT an
@@ -14,17 +16,36 @@ function normalize(question: string): string {
   return question.trim().toLowerCase().replace(/\s+/g, " ").replace(/[?.!]+$/, "");
 }
 
-export function suggestFollowUps(csv: ParsedCsv, askedQuestions: string[]): string[] {
+export function suggestFollowUps(csv: ParsedCsv, askedQuestions: string[], result?: QueryResult | null): string[] {
   const realColumns = csv.columns.filter((c) => c.type !== "empty");
   const numericColumns = realColumns.filter((c) => c.type === "number");
   const dateColumns = realColumns.filter((c) => c.type === "date");
   const categoricalColumns = realColumns.filter((c) => c.type === "string" || c.type === "boolean");
 
-  const primaryNumeric = numericColumns[0]?.name;
+  const question = normalize(askedQuestions.at(-1) ?? "");
+  const spec = result && chooseChartType(result);
+  const mentioned = numericColumns.find(c => question.includes(c.name.toLowerCase()));
+  const primaryNumeric = numericColumns.find(c => c.name === spec?.valueKey)?.name ?? mentioned?.name ?? numericColumns[0]?.name;
   const primaryCategorical = categoricalColumns[0]?.name;
   const primaryDate = dateColumns[0]?.name;
 
   const candidates: string[] = [];
+  if (spec && result && result.rows.length > 1) {
+    const group = categoricalColumns.find(c => c.name === spec.labelKey);
+    if (group) {
+      const top = result.rows.reduce((a,b) =>
+        (chartNumber(b[spec.valueKey]) ?? -Infinity) > (chartNumber(a[spec.valueKey]) ?? -Infinity) ? b : a);
+      const name = String(top[group.name] ?? "");
+      const metric = mentioned?.name ?? numericColumns.find(c => c.name === spec.valueKey)?.name;
+      // Avoid putting arbitrary raw cell text into suggested prompts.
+      if (metric && /^[a-zA-Z0-9 -]{1,36}$/.test(name) && primaryDate) {
+        candidates.push(`Show ${metric} over time for ${group.name} "${name}"`);
+      }
+      const other = categoricalColumns.find(c => c !== group);
+      if (metric && other) candidates.push(`Break down ${metric} by ${group.name} and ${other.name}`);
+    }
+    if (spec.type === "line") candidates.push("Which period had the largest change in the last result?");
+  }
 
   if (primaryNumeric && primaryCategorical) {
     candidates.push(`which ${primaryCategorical} has the highest ${primaryNumeric}`);

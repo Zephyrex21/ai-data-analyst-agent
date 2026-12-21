@@ -240,6 +240,7 @@ export default async function handler(req: Request): Promise<Response> {
     if (parsed.error === "OFF_TOPIC") {
       return jsonResponse(
         {
+          reason: "off_topic",
           error:
             "I can only answer questions about your uploaded dataset — try asking something about the data itself.",
         },
@@ -249,7 +250,7 @@ export default async function handler(req: Request): Promise<Response> {
 
     if (parsed.error === "NO_QUERY_POSSIBLE" || parsed.error) {
       return jsonResponse(
-        { error: "That question doesn't seem answerable from this dataset's columns." },
+        { reason: "unavailable", error: "That question doesn't seem answerable from this dataset's columns." },
         200
       );
     }

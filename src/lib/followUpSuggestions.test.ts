@@ -80,3 +80,10 @@ describe("suggestFollowUps", () => {
     expect(unique.size).toBe(suggestions.length);
   });
 });
+
+it("grounds follow-ups in the last result even when the leading row is last", () => {
+  const suggestions = suggestFollowUps(csv, ["total units_sold by region"], {
+    columns:["region","total"],rows:[{region:"West",total:12},{region:"East",total:90}],
+  });
+  expect(suggestions[0]).toBe('Show units_sold over time for region "East"');
+});

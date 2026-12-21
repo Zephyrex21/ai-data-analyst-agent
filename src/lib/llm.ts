@@ -1,6 +1,7 @@
 import { isProviderId, DEFAULT_PROVIDER, type ProviderId } from "./providers";
 
 export class LlmError extends Error {}
+export class DatasetGuidance extends LlmError {}
 
 export type Engine = "sql" | "python" | "insights" | "meta";
 
@@ -25,6 +26,7 @@ export interface GeneratedQuery {
 }
 
 interface GenerateQueryResponse {
+  reason?: string;
   engine?: string;
   code?: string;
   error?: string;
@@ -36,11 +38,13 @@ export async function generateQuery(
   schemaDescription: string,
   previousAttempt?: PreviousAttempt | null,
   history?: HistoryTurn[],
-  provider?: string
+  provider?: string,
+  signal?: AbortSignal
 ): Promise<GeneratedQuery> {
   let res: Response;
   try {
     res = await fetch("/api/generate-query", {
+      signal,
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -74,6 +78,9 @@ export async function generateQuery(
     throw new LlmError("Server returned a response that claimed to be JSON but wasn't.");
   }
 
+  if (res.ok && data.error && (data.reason === "off_topic" || data.reason === "unavailable")) {
+    throw new DatasetGuidance(data.error);
+  }
   if (!res.ok || data.error) {
     throw new LlmError(data.error ?? `Request failed (${res.status}).`);
   }
@@ -105,11 +112,13 @@ export interface GeneratedInsight {
 export async function generateInsight(
   question: string,
   statsSummary: string,
-  provider?: string
+  provider?: string,
+  signal?: AbortSignal
 ): Promise<GeneratedInsight> {
   let res: Response;
   try {
     res = await fetch("/api/generate-insights", {
+      signal,
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ question, statsSummary, provider }),

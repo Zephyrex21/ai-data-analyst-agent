@@ -21,3 +21,6 @@ See [README.md](README.md) for current functionality and setup. Historical imple
 - Phase 11: start an analysis from the homepage with a file or the sample dataset. Inspect example SQL, pause the animated ribbons and explore the refreshed workspace in either theme. Added mobile sidebar resizing, queued question feedback and engine retry controls.
 
 - Phase 12: upright gradient headlines, a new chart favicon, interactive feature examples and coordinated demo, workflow and closing sections.
+
+- Phase 13 added local dataset profiles, lookup joins, execution timelines and a reproducible numerical benchmark.
+- Phase 14 added cancellation, timeout recovery, result-aware suggestions, a resizable sidebar, scatter plots, histograms, dashboard snapshots and an opt-in browser evaluation. Unsupported questions now appear as guidance.

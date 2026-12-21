@@ -29,7 +29,8 @@ The application includes a **bundled sales dataset** (1,440 rows) for a quick de
 | Natural-language analysis | SQL, Python, computed insights and local schema answers |
 | Self-correcting execution | Up to three attempts with validation and execution feedback |
 | Provider resilience | Groq, Gemini, Mistral, Cerebras and Cohere; preferred provider then configured fallbacks |
-| Interactive workspace | Dataset/schema sidebar, data preview, persistent question composer and conversation navigation |
+| Interactive workspace | Resizable schema sidebar, result-aware follow-ups, Stop control and a 90-second analysis deadline |
+| Dashboard | Filter results, change chart colors, expand charts, inspect distributions and pin views for printing |
 | Visualizations | Adaptive bar, line, donut and scalar results; manual chart switching, sortable tables and pagination |
 | Transparency | Per-answer engine/provider attribution and opt-in Dev Mode showing generated code |
 | Data formats | CSV, XLSX, XLS and flat JSON objects; shared normalized execution input |
@@ -170,6 +171,12 @@ At least one provider key is required for live AI analysis; unconfigured provide
 
 Keep provider keys and Redis credentials server-side. Never commit real credentials. Provider plans and quotas may change; configure only providers and plans you intend to use.
 
+## Exploring results
+
+Drag the sidebar divider or use the arrow keys while it has focus. Double-click to reset its width. Stop cancels the current browser request. A provider may still bill work it already received.
+
+Filter a result before pinning it to the dashboard. A histogram uses the first numeric field and a scatter plot uses the first two. Pins capture the current result subset and clear when you replace the dataset or refresh. Use the browser print dialog to save the dashboard as a PDF. Use data export for full tables that extend beyond the visible page.
+
 ## Testing
 
 ```bash
@@ -178,6 +185,10 @@ npm run lint       # lint checks
 npm run build      # TypeScript + Vite production build
 npm run test:watch # iterative test development
 ```
+
+### Live workspace checks
+
+The [browser evaluation](eval-set.md) uses synthetic CSV, JSON and Excel files. In a 13-question run against the production API, all seven numerical answers matched the fixtures. Four conversational and schema requests received relevant responses. Two unsupported questions were declined but displayed as failures. The revised workspace presents those replies as guidance and passed a replay of all 13 cases.
 
 ### Offline numerical benchmark
 

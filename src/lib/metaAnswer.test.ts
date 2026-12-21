@@ -177,3 +177,10 @@ describe("buildWelcomeSummary (Phase 29)", () => {
     expect(text).not.toContain("Heads up");
   });
 });
+
+it("greets users with examples grounded in the active file", () => {
+  const text = buildMetaAnswer({fileName:"exam.csv",totalRows:1,rows:[{subject:"Math",score:"90"}],
+    columns:[{name:"subject",type:"string"},{name:"score",type:"number"}],warnings:[]}, "hi");
+  expect(text).toContain("score");
+  expect(text).not.toContain("revenue");
+});

@@ -1,3 +1,4 @@
+import { DatasetGuidance } from "./llm";
 import type { ParsedCsv } from "./csv";
 import { buildSchemaDescription } from "./schema";
 import { validateSql } from "./sqlValidator";
@@ -82,6 +83,10 @@ export async function* runQueryWithRetries(
       code = generated.code;
       routingProvider = generated.provider;
     } catch (err) {
+      if (err instanceof DatasetGuidance) {
+        yield { stage: "done", narrative: err.message, attemptsUsed: attempt };
+        return;
+      }
       // A failure to even reach the LLM isn't something retrying will fix —
       // fail immediately rather than burning more calls on a problem that
       // won't self-correct.

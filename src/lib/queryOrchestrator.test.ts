@@ -300,3 +300,12 @@ describe("runQueryWithRetries — insights routing", () => {
     expect(last.stage).toBe("error");
   });
 });
+
+it("handles unavailable columns as guidance without executing or retrying", async () => {
+  const { DatasetGuidance } = await import("./llm");
+  const deps = baseDeps({ generateQuery: vi.fn().mockRejectedValue(new DatasetGuidance("Use an available column.")) });
+  const events = await collect(runQueryWithRetries("Show profit",csv,[],deps));
+  expect(events.at(-1)).toMatchObject({stage:"done", narrative:"Use an available column."});
+  expect(deps.generateQuery).toHaveBeenCalledTimes(1);
+  expect(deps.runSql).not.toHaveBeenCalled();
+});

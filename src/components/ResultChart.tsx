@@ -19,13 +19,13 @@ function reducedMotion() {
   return typeof window.matchMedia !== "function" || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-export function ResultChart({ spec, result }: { spec: ChartSpec; result: QueryResult }) {
+export function ResultChart({ spec, result, accentColor }: { accentColor?: string; spec: ChartSpec; result: QueryResult }) {
   const { theme } = useTheme();
   const dark = theme === "dark";
   const motion = !useSyncExternalStore(subscribeMotion, reducedMotion, () => true);
   const id = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const palette = PIE_COLORS[theme];
-  const accent = dark ? "#b0adff" : "#5353c7";
+  const accent = accentColor || (dark ? "#a4adff" : "#4658e6");
   const text = dark ? "#a5adc1" : "#62697b";
   const foreground = dark ? "#f1f3fb" : "#161925";
   const surface = dark ? "#151822" : "#ffffff";
@@ -80,7 +80,7 @@ export function ResultChart({ spec, result }: { spec: ChartSpec; result: QueryRe
           )}
         </ResponsiveContainer>
       </div>
-      <p className="result-chart-note">{data.length.toLocaleString("en-US")} data points{data.some(d => d.value === null) ? " · Missing values omitted" : ""}</p>
+      <p className="result-chart-note">{data.length.toLocaleString("en-US")} data {data.length === 1 ? "point" : "points"}{data.some(d => d.value === null) ? " · Missing values omitted" : ""}</p>
     </figure>
   );
 }

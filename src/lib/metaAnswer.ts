@@ -1,5 +1,5 @@
 import type { ParsedCsv } from "./csv";
-import { SAMPLE_QUESTIONS } from "./sampleData";
+import { suggestFollowUps } from "./followUpSuggestions";
 
 // The meta engine answers questions about the TOOL/dataset STRUCTURE (what
 // columns exist, what can be asked) rather than its data VALUES — plus, as
@@ -57,7 +57,7 @@ function buildAcknowledgmentAnswer(seed: number = Date.now()): string {
 
 function buildGreetingAnswer(csv: ParsedCsv): string {
   const rowCountText = `${csv.totalRows.toLocaleString("en-US")} row${csv.totalRows === 1 ? "" : "s"}`;
-  const examples = SAMPLE_QUESTIONS.slice(0, 2)
+  const examples = suggestFollowUps(csv, []).slice(0, 2)
     .map((q) => `"${q}"`)
     .join(" or ");
   return (
@@ -80,14 +80,14 @@ export function buildMetaAnswer(csv: ParsedCsv, question: string): string {
   const exampleRow = formatExampleRow(csv);
   const exampleSentence = exampleRow ? ` For example, the first row is: ${exampleRow}.` : "";
 
-  const examples = SAMPLE_QUESTIONS.slice(0, 3)
+  const examples = suggestFollowUps(csv, []).slice(0, 3)
     .map((q) => `"${q}"`)
     .join(", ");
   const capabilitySentence =
     `You can ask about counts, sums, averages, filters, grouped breakdowns, correlations, trends, ` +
     `outliers, or open-ended questions like "give me an overview" — every answer is either computed ` +
-    `and verified against the real data or, for open-ended questions, narrated from real precomputed ` +
-    `statistics. It never just guesses. A few examples: ${examples}.`;
+    `from the uploaded data or, for open-ended questions, summarized from precomputed ` +
+    `statistics. A few examples: ${examples}.`;
 
   if (intent === "columns") {
     return (

@@ -1,6 +1,8 @@
+import { PanelDivider } from "../components/PanelDivider";
+import { ResultPanel, type Snapshot } from "../components/ResultPanel";
 import { DatasetLab } from "../components/DatasetLab";
 import { takeLaunch } from "../lib/workspaceLaunch";
-import { useEffectEvent, useEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, useEffectEvent, useEffect, useMemo, useRef, useState } from "react";
 import { createEngineFile } from "../lib/engineFile";
 import { useCsvData } from "../hooks/useCsvData";
 import { useDuckDb } from "../hooks/useDuckDb";
@@ -28,15 +30,17 @@ import { WorkspaceIcon } from "../components/WorkspaceIcon";
 export function ToolPage() {
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
   const [isSampleData, setIsSampleData] = useState(false);
+  const [panelWidth,setPanelWidth] = useState(280);
   const [sidebarOpen, setSidebarOpen] = useState(() => window.matchMedia("(min-width: 1024px)").matches);
-  const [view, setView] = useState<"analysis" | "preview">("analysis");
+  const [pins, setPins] = useState<Snapshot[]>([]);
+  const [view, setView] = useState<"analysis" | "preview" | "dashboard">("analysis");
   const [jumpTarget, setJumpTarget] = useState<number | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const [showLatest, setShowLatest] = useState(false);
   const csv = useCsvData();
   const duckDb = useDuckDb();
-  const ask = useAskQuestion(csv.data, uploadedFile);
+  const ask = useAskQuestion(csv.data, uploadedFile, duckDb.loadTable);
   const devMode = useDevMode();
   const welcome = useWelcomeSummary(csv.data, duckDb.isTableReady);
 
@@ -62,6 +66,7 @@ export function ToolPage() {
 
   async function loadFile(file: File, isSample: boolean, question = "") {
     setLaunchQuestion(question);
+    setPins([]);
     setUploadedFile(null);
     setIsSampleData(isSample);
     setView("analysis");
@@ -81,6 +86,7 @@ export function ToolPage() {
     if (ask.isBusy || csv.isLoading || duckDb.isLoadingTable) return;
     if (ask.turns.length && !window.confirm("Replace the dataset and clear this analysis session? Export your conversation first if you want to keep it.")) return;
     setLaunchQuestion("");
+    setPins([]);
     setUploadedFile(null);
     setIsSampleData(false);
     setView("analysis");
@@ -100,8 +106,12 @@ export function ToolPage() {
   const latestStage = latestTurn?.stage;
   const followUps = useMemo(() => {
     if (!csv.data || !latestTurn || latestTurn.stage !== "done") return [];
-    return suggestFollowUps(csv.data, askedQuestions);
+    return suggestFollowUps(csv.data, askedQuestions, latestTurn.result);
   }, [csv.data, latestTurn, askedQuestions]);
+
+  useEffect(() => {
+    if (listRef.current && jumpTarget === null) listRef.current.scrollTop = 0;
+  }, [view, jumpTarget]);
 
   function updateLatestVisibility() {
     const list = listRef.current;
@@ -172,20 +182,22 @@ export function ToolPage() {
   return (
     <div className="workspace-shell workspace-route-enter" data-loaded={Boolean(csv.data)} data-sidebar={sidebarOpen ? "open" : "closed"}>
       <WorkspaceHeader onToggle={() => setSidebarOpen((open) => !open)} sidebarExpanded={sidebarOpen}/>
-      <div className="workspace-body">
+      <div className="workspace-body" style={{"--panel-width":panelWidth+"px"} as CSSProperties}>
         {sidebarOpen && <button className="workspace-backdrop" aria-label="Close sidebar" onClick={() => setSidebarOpen(false)}/>}
         {sidebarOpen && (
           <aside id="workspace-dataset-sidebar" className="workspace-sidebar" aria-label="Dataset navigation">
             <WorkspaceSidebar key={uploadedFile ? `${uploadedFile.name}-${uploadedFile.lastModified}` : "empty"} data={csv.data} turns={ask.turns} isSample={isSampleData} onReset={handleReset} onPreview={() => { setView("preview"); if (!window.matchMedia("(min-width: 1024px)").matches) setSidebarOpen(false); }} onJump={handleJump} busy={resetDisabled}/>
           </aside>
         )}
+        {sidebarOpen && <PanelDivider width={panelWidth} setWidth={setPanelWidth}/>}
         <main className="workspace-main">
           <div className="workspace-toolbar">
             <div className="flex items-center gap-1 min-w-0" role="group" aria-label="Workspace view">
               <button aria-pressed={view === "analysis"} className="workspace-tab" onClick={() => setView("analysis")}><WorkspaceIcon name="chat" width={16}/><span>Analysis</span></button>
               <button aria-pressed={view === "preview"} className="workspace-tab" disabled={!csv.data} onClick={() => setView("preview")}><WorkspaceIcon name="table" width={16}/><span>Data preview</span></button>
+              {csv.data && <button aria-pressed={view === "dashboard"} className="workspace-tab" onClick={() => setView("dashboard")}><WorkspaceIcon name="layers" width={16}/><span>Dashboard{pins.length ? " · " + pins.length : ""}</span></button>}
             </div>
-            {csv.data && <div className="flex gap-2 items-center shrink-0 text-xs text-[var(--color-text-muted)]" role="status">
+            {ask.isBusy ? <button className="workspace-small-button" onClick={ask.stop}>Stop</button> : csv.data && <div className="engine-state flex gap-2 items-center shrink-0 text-xs text-[var(--color-text-muted)]" role="status">
               <span className={`workspace-status-dot ${duckDb.isTableReady ? "ready" : ""}`}/>
               {duckDb.tableError ? "Engine unavailable" : duckDb.isTableReady ? "Ready" : "Preparing"}
             </div>}
@@ -203,6 +215,19 @@ export function ToolPage() {
               )}
               {csv.error && <div role="alert" className="workspace-error">{csv.error}</div>}
               {duckDb.tableError && <div role="alert" className="workspace-error">The analysis engine could not load. {duckDb.tableError} {uploadedFile && <button type="button" className="workspace-small-button" onClick={() => void duckDb.loadTable(uploadedFile)}>Retry loading</button>}</div>}
+              {csv.data && view === "dashboard" && <section className="board">
+                <header><h1>Dashboard</h1>
+                  <p>{pins.length ? "Snapshots from this session. Changing datasets or refreshing clears them." : "Pin a result from Analysis to compare charts and tables here."}</p>
+                  {pins.length > 0 && <button className="workspace-small-button" onClick={() => window.print()}>Print / Save PDF</button>}
+                </header>
+                <div className="board-grid">{pins.map((pin,i) => <article key={pin.id}>
+                  <header><h2>{pin.question}</h2>
+                    {i > 0 && <button className="analysis-action" onClick={() => setPins([pin,...pins.filter(x => x !== pin)])}>Move first</button>}
+                    <button className="analysis-action" onClick={() => setPins(pins.filter(x => x !== pin))}>Remove</button>
+                  </header>
+                  <ResultPanel {...pin}/>
+                </article>)}</div>
+              </section>}
               {csv.data && view === "preview" && <div className="hero-enter">
                 <DatasetLab data={csv.data} profile={welcome.profile} busy={resetDisabled || welcome.loading}
                   apply={file => {
@@ -230,7 +255,9 @@ export function ToolPage() {
                   </div>}
                   {ask.turns.map((turn, i) => (
                     <div key={turn.id} id={`workspace-turn-${turn.id}`} className="workspace-turn-anchor">
-                      <AnswerCard turn={turn} number={i + 1} devMode={devMode.devMode} disableActions={isBusy || cooling} onRegenerate={ask.regenerate}/>
+                      <AnswerCard turn={turn} pinned={pins.some(pin => pin.id === turn.id)}
+                        onPin={snapshot => setPins(prev => prev.some(pin => pin.id === turn.id)
+                          ? prev.filter(pin => pin.id !== turn.id) : [...prev, { ...snapshot, id: turn.id }])} number={i + 1} devMode={devMode.devMode} disableActions={isBusy || cooling} onRegenerate={ask.regenerate}/>
                     </div>
                   ))}
                   {ask.turns.length > 0 && latestStage === "done" && <FollowUpChips suggestions={followUps} onAsk={handleAsk} isBusy={isBusy} cooldownUntil={ask.cooldownUntil}/>}
