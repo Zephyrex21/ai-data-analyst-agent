@@ -1,5 +1,5 @@
 import {describe,it,expect,vi} from "vitest";
-import {compilePlan,evaluatePlan,parsePlan,validatePlan,verifyPlanResult,type AnalysisPlan} from "./analysisPlan";
+import {compilePlan,evaluatePlan,recoverPlanFromSql,parsePlan,validatePlan,verifyPlanResult,type AnalysisPlan} from "./analysisPlan";
 import {validateSql} from "./sqlValidator";
 import {runQueryWithRetries,type OrchestratorDeps} from "./queryOrchestrator";
 import type {ParsedCsv} from "./csv";
@@ -62,4 +62,14 @@ describe("structured analytical plan",()=>{
     expect(updates.at(-1)).toMatchObject({stage:"done",verification:{status:"verified"}});
     expect(generateQuery).toHaveBeenCalledTimes(1);
   });
+});
+
+describe("conservative SQL recovery",()=>{
+ it("recovers aggregates, grouping, filters and ranking",()=>{
+   expect(recoverPlanFromSql('SELECT region, SUM("Sales Amount") AS total FROM data GROUP BY region ORDER BY total DESC LIMIT 1')).toEqual({...base,limit:1});
+   expect(recoverPlanFromSql("SELECT COUNT(*) FROM data WHERE region = 'A' AND \"Sales Amount\" > 5")).toMatchObject({operation:"count_rows",filters:[{column:"region",op:"eq",value:"A"},{column:"Sales Amount",op:"gt",value:5}]});
+ });
+ it("does not reinterpret unsupported syntax",()=>{
+   for(const sql of ["SELECT SUM(revenue)+1 FROM data","SELECT SUM(revenue),AVG(revenue) FROM data","SELECT SUM(revenue) FROM data WHERE x=1 OR y=2","SELECT region,SUM(revenue) FROM data GROUP BY region LIMIT 1","SELECT SUM(revenue) FROM data; DROP TABLE data","SELECT SUM(revenue) FROM other"])expect(recoverPlanFromSql(sql)).toBeNull();
+ });
 });

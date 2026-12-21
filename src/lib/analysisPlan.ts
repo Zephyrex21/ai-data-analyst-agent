@@ -204,3 +204,83 @@ export function verifyPlanResult(input:unknown,csv:ParsedCsv,actual:QueryResult)
   return matchesResult ? {status:"verified",detail:"DuckDB and independent JavaScript calculations agree on the interpreted plan.",rowsChecked:expected.rows.length} :
     {status:"mismatch",detail:"Independent calculation disagrees with the SQL result."};
 }
+
+/** Conservative recovery for providers that ignore the JSON-plan contract.
+ * Accept only a fully consumed, simple aggregate SELECT grammar. Unknown syntax
+ * stays free-form SQL; do not guess a plan or execute unvalidated fragments. */
+export function recoverPlanFromSql(sql: string): AnalysisPlan | null {
+  type Tok={raw:string;kind:"word"|"quoted"|"string"|"number"|"symbol"};
+  const tokens:Tok[]=[];
+  const re=/\s+|'(?:[^']|'')*'|"(?:[^"]|"")*"|[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?|[A-Za-z_][A-Za-z0-9_]*|<>|!=|>=|<=|[(),*=<>;]/giy;
+  let offset=0;
+  while(offset<sql.length){
+    re.lastIndex=offset;const m=re.exec(sql);if(!m)return null;offset=re.lastIndex;
+    const raw=m[0];if(/^\s/.test(raw))continue;
+    tokens.push({raw,kind:raw.startsWith("'")?"string":raw.startsWith('"')?"quoted":/^[A-Z_]/i.test(raw)?"word":/^[+\-.\d]/.test(raw)?"number":"symbol"});
+  }
+  let i=0;
+  const word=(w:string)=>tokens[i]?.kind==="word"&&tokens[i].raw.toUpperCase()===w;
+  const sym=(s:string)=>tokens[i]?.kind==="symbol"&&tokens[i].raw===s;
+  const accept=(s:string)=>{if(word(s)||sym(s)){i++;return true;}return false;};
+  const require=(s:string)=>{if(!accept(s))throw Error("Unsupported syntax");};
+  const col=()=>{const t=tokens[i++];if(!t||!["word","quoted"].includes(t.kind))throw Error("Expected column");return t.kind==="quoted"?t.raw.slice(1,-1).replace(/""/g,'"'):t.raw;};
+  const agg=():{operation:Operation;column?:string}=>{
+    const token=tokens[i++];const func=token?.raw.toLowerCase();
+    if(token?.kind!=="word"||!["count","sum","avg","min","max"].includes(func))throw Error("Unsupported aggregate");
+    require("(");let operation=func as Operation;let column:string|undefined;
+    if(func==="count"&&accept("*"))operation="count_rows";
+    else {if(func==="count"&&accept("DISTINCT"))operation="count_distinct";column=col();}
+    require(")");return {operation,...(column?{column}:{})};
+  };
+  try{
+    require("SELECT");
+    const groups:string[]=[];let metric:ReturnType<typeof agg>|undefined;let alias:string|undefined;let metricPosition=0;
+    const isAggregate=()=>tokens[i]?.kind==="word"&&["COUNT","SUM","AVG","MIN","MAX"].includes(tokens[i].raw.toUpperCase())&&tokens[i+1]?.raw==="(";
+    do{
+      if(isAggregate()){
+        if(metric) return null;
+        metricPosition=groups.length+1;metric=agg();
+        if(accept("AS"))alias=col();
+        else if(tokens[i]&&(tokens[i].kind==="quoted"||tokens[i].kind==="word"&&!word("FROM")))alias=col();
+      }else groups.push(col());
+    }while(accept(","));
+    if(!metric)return null;
+    require("FROM");if(col().toLowerCase()!=="data")return null;
+    const filters:PlanFilter[]=[];
+    if(accept("WHERE")){
+      do{
+        const column=col();
+        if(accept("IS")){
+          const not=accept("NOT");require("NULL");filters.push({column,op:not?"not_null":"is_null"});
+        }else{
+          const ops:Record<string,Operator>={"=":"eq","<>":"ne","!=":"ne",">":"gt",">=":"gte","<":"lt","<=":"lte"};
+          const op=ops[tokens[i++]?.raw];const t=tokens[i++];
+          if(!op||!t||!["number","string"].includes(t.kind))return null;
+          filters.push({column,op,value:t.kind==="number"?Number(t.raw):t.raw.slice(1,-1).replace(/''/g,"'")});
+        }
+      }while(accept("AND"));
+    }
+    if(accept("GROUP")){
+      require("BY");const groupBy=[col()];while(accept(","))groupBy.push(col());
+      if(JSON.stringify(groupBy)!==JSON.stringify(groups))return null;
+    }else if(groups.length)return null;
+    let sort:"asc"|"desc"="desc",ordered=false;
+    if(accept("ORDER")){
+      require("BY");
+      if(isAggregate()){if(JSON.stringify(agg())!==JSON.stringify(metric))return null;}
+      else if(tokens[i]?.kind==="number"){if(Number(tokens[i++].raw)!==metricPosition)return null;}
+      else if(!alias||col()!==alias)return null;
+      sort=accept("DESC")?"desc":(accept("ASC"),"asc");ordered=true;
+      if(accept("NULLS"))require("LAST");
+      // Accept only the canonical group tie-breakers, if present.
+      let j=0;while(accept(",")){if(col()!==groups[j++])return null;accept("ASC");if(accept("NULLS"))require("LAST");}
+    }
+    let limit=5000;
+    if(accept("LIMIT")){
+      if(tokens[i]?.kind!=="number")return null;
+      limit=Number(tokens[i++].raw);if(groups.length&&!ordered)return null;
+    }
+    accept(";");if(i!==tokens.length)return null;
+    return parsePlan({version:1,...metric,groupBy:groups,filters,sort,limit});
+  }catch{return null;}
+}

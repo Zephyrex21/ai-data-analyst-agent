@@ -60,6 +60,7 @@ export interface ConversationTurn {
   id: number;
   stage: AskStage;
   plan?: AnalysisPlan | null;
+  planSource?: "model" | "sql_recovery" | null;
   verification?: Verification | null;
   trace?: { stage: AskStage; elapsed: number; engine?: Engine }[];
   reuse?: "cache" | "display";
@@ -184,7 +185,7 @@ export function useAskQuestion(csvData: ParsedCsv | null, file: File | null, rel
           setTurns((prev) => updateTurn(prev, startTurn.id, { ...update, trace: [...trace] }));
           if (update.stage === "done" && merged.engine) {
             cache.set(question, provider, {
-              plan: merged.plan, verification: merged.verification,
+              plan: merged.plan, planSource: merged.planSource, verification: merged.verification,
               engine: merged.engine as Engine,
               sql: merged.sql,
               result: merged.result,
@@ -290,7 +291,7 @@ export function useAskQuestion(csvData: ParsedCsv | null, file: File | null, rel
             error: null,
             displayOverride: null,
             summary: null,
-            plan: cached.plan, verification: cached.verification,
+            plan: cached.plan, planSource: cached.planSource, verification: cached.verification,
             engine: cached.engine,
             sql: cached.sql,
             result: cached.result,
@@ -361,7 +362,7 @@ export function useAskQuestion(csvData: ParsedCsv | null, file: File | null, rel
 
       const resetTurn: ConversationTurn = {
         ...target,
-        plan: null, verification: null,
+        plan: null, planSource: null, verification: null,
         trace: undefined, reuse: undefined,
         provider,
         requestedProvider: provider,

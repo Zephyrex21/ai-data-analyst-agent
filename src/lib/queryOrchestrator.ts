@@ -21,6 +21,7 @@ export type OrchestratorStage =
 export interface OrchestratorUpdate {
   stage: OrchestratorStage;
   plan?: AnalysisPlan | null;
+  planSource?: "model" | "sql_recovery" | null;
   verification?: Verification | null;
   sql?: string;
   engine?: Engine;
@@ -39,7 +40,7 @@ export interface OrchestratorDeps {
     schemaDescription: string,
     previousAttempt: PreviousAttempt | null,
     history: HistoryTurn[]
-  ) => Promise<{ engine: Engine; code: string; provider: ProviderId; plan?: AnalysisPlan }>;
+  ) => Promise<{ engine: Engine; code: string; provider: ProviderId; plan?: AnalysisPlan; planSource?: "model" | "sql_recovery" }>;
   runSql: (sql: string) => Promise<QueryResult>;
   runPython: (code: string) => Promise<QueryResult>;
   isDataFrameLoaded: () => boolean;
@@ -83,12 +84,13 @@ export async function* runQueryWithRetries(
     let code: string;
     let routingProvider: ProviderId;
     let plan: AnalysisPlan | undefined;
+    let planSource: "model" | "sql_recovery" | undefined;
     try {
       const generated = await deps.generateQuery(question, schemaDescription, previousAttempt, history);
       engine = generated.engine;
       code = generated.code;
       routingProvider = generated.provider;
-      plan = generated.plan;
+      plan = generated.plan; planSource = generated.planSource;
     } catch (err) {
       if (err instanceof DatasetGuidance) {
         yield { stage: "done", engine: "meta", sql: "", narrative: err.message, attemptsUsed: attempt };
@@ -101,18 +103,23 @@ export async function* runQueryWithRetries(
       return;
     }
 
-    yield { stage: "validating", sql: code, engine, provider: routingProvider, plan: null, verification: null };
+    yield { stage: "validating", sql: code, engine, provider: routingProvider, plan: null, planSource: null, verification: null };
 
     if (plan && engine === "sql") {
       try {
         plan = validatePlan(plan, csvData);
         code = compilePlan(plan,csvData);
-        yield { stage: "validating", plan, sql: code };
+        yield { stage: "validating", plan, planSource: planSource ?? "model", sql: code };
       } catch (err) {
+        if (planSource === "sql_recovery" && code) {
+          // A recovered plan may not support the actual schema; preserve the safe SQL path.
+          plan = undefined;
+        } else {
         const reason = err instanceof Error ? err.message : "Invalid plan";
         previousAttempt = {engine,code: JSON.stringify(plan).slice(0,20000),error:reason};
         if (attempt < MAX_ATTEMPTS) continue;
         yield {stage:"error",error:reason}; return;
+        }
       }
     }
 

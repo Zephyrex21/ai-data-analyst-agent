@@ -1,4 +1,4 @@
-import { parsePlan, PLAN_VERSION } from "../src/lib/analysisPlan";
+import { parsePlan, recoverPlanFromSql, PLAN_VERSION } from "../src/lib/analysisPlan";
 import { DEFAULT_PROVIDER, isProviderId, ProviderError, callWithFallback, type ProviderId } from "./providers";
 import { jsonResponse, log, parseModelJson, readRequestObject, validText } from "./_lib/util";
 import { checkRateLimit } from "./_lib/rateLimit";
@@ -167,7 +167,7 @@ All engines — these rules apply regardless of which one is chosen:
 
 // Capability negotiation keeps older cached clients compatible.
 const PLAN_PROMPT = `
-STRUCTURED ANALYTICAL PLAN (v1): Prefer this response instead of raw SQL for
+STRUCTURED ANALYTICAL PLAN (v1): You MUST return the plan response for supported questions instead of raw SQL for
 single-aggregate questions, optionally grouped by up to 3 columns, with up to 8 AND filters.
 {"engine":"sql","plan":{"version":1,"operation":"sum","column":"revenue","groupBy":["region"],"filters":[{"column":"product","op":"eq","value":"Widget A"}],"sort":"desc","limit":5000}}
 Operations: count_rows (omit column), count (non-null values), count_distinct, sum, avg, min, max.
@@ -243,7 +243,13 @@ export default async function handler(req: Request): Promise<Response> {
   }
 
   try {
-    const { raw, providerUsed } = await callWithFallback(preferredProvider, SYSTEM_PROMPT + (body.planVersion === PLAN_VERSION ? PLAN_PROMPT : ""), userPrompt, log, req.signal);
+    const supportsPlan = body.planVersion === PLAN_VERSION;
+    const prompt = supportsPlan ? PLAN_PROMPT + "\n" + SYSTEM_PROMPT
+      .replace("then write ONLY the code for that engine (insights and meta need no code).", "then return a structured plan for supported SQL questions; otherwise return executable code (insights and meta need no code).")
+      .replace('{"engine": "sql", "code": "..."}', '{"engine": "sql", "plan": {...}} (required for supported single-aggregate questions, see the plan contract above)\nor, only for unsupported complex queries,\n{"engine": "sql", "code": "..."}')
+      : SYSTEM_PROMPT;
+    if (supportsPlan) userPrompt += "\nReturn the version-1 plan JSON object for supported single-aggregate questions, not SQL code.";
+    const { raw, providerUsed } = await callWithFallback(preferredProvider, prompt, userPrompt, log, req.signal);
 
     const parsed = parseModelJson<ParsedModelResponse>(raw);
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
@@ -284,7 +290,7 @@ export default async function handler(req: Request): Promise<Response> {
     }
     if (parsed.plan !== undefined && body.planVersion === PLAN_VERSION && parsed.engine === "sql") {
       try {
-        return jsonResponse({ engine: "sql", plan: parsePlan(parsed.plan), provider: providerUsed }, 200);
+        return jsonResponse({ engine: "sql", plan: parsePlan(parsed.plan), planSource:"model", provider: providerUsed }, 200);
       } catch { return jsonResponse({ error: "Model returned an invalid analytical plan." }, 502); }
     }
     if (!validText(parsed.code,20000)) {
@@ -293,6 +299,11 @@ export default async function handler(req: Request): Promise<Response> {
 
     const code = parsed.engine === "sql" ? cleanSql(parsed.code) : parsed.code.trim();
 
+    if (supportsPlan && parsed.engine === "sql") {
+      const recovered = recoverPlanFromSql(code);
+      // Keep original SQL as a fallback if the typed plan is outside supported schema/types.
+      if (recovered) return jsonResponse({engine:"sql",plan:recovered,planSource:"sql_recovery",code,provider:providerUsed},200);
+    }
     return jsonResponse({ engine: parsed.engine, code, provider: providerUsed }, 200);
   } catch (err) {
     if (err instanceof ProviderError) {

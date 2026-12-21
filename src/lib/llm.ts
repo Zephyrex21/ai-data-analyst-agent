@@ -21,6 +21,7 @@ export interface HistoryTurn {
 
 export interface GeneratedQuery {
   plan?: AnalysisPlan;
+  planSource?: "model" | "sql_recovery";
   engine: Engine;
   code: string;
   /** Which provider actually answered — may differ from what was requested if server-side fallback (Phase 30) kicked in. */
@@ -29,6 +30,7 @@ export interface GeneratedQuery {
 
 interface GenerateQueryResponse {
   plan?: AnalysisPlan;
+  planSource?: "model" | "sql_recovery";
   reason?: string;
   engine?: string;
   code?: string;
@@ -98,7 +100,7 @@ export async function generateQuery(
   return {
     engine: data.engine,
     code: data.code ?? "",
-    plan: data.plan,
+    plan: data.plan, planSource: data.planSource,
     provider: isProviderId(data.provider) ? data.provider : DEFAULT_PROVIDER,
   };
 }

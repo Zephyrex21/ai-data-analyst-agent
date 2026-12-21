@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "mode": "live_model",
+  "endpoint": "https://ai-data-analyst-agent-one.vercel.app",
+  "requestedProvider": "groq",
+  "runAt": "2026-12-21T11:09:22.162Z",
+  "suiteSize": 15,
+  "requestedCases": 8,
+  "attempted": 8,
+  "correct": 0,
+  "accuracyOverAttempted": 0,
+  "results": [
+    {
+      "id": "sales-total",
+      "outcome": "no_plan",
+      "actualProvider": "groq",
+      "ms": 6983
+    },
+    {
+      "id": "school-avg",
+      "outcome": "no_plan",
+      "actualProvider": "groq",
+      "ms": 603
+    },
+    {
+      "id": "stock-top",
+      "outcome": "no_plan",
+      "actualProvider": "groq",
+      "ms": 610
+    },
+    {
+      "id": "sales-filter",
+      "outcome": "no_plan",
+      "actualProvider": "groq",
+      "ms": 618
+    },
+    {
+      "id": "school-count",
+      "outcome": "no_plan",
+      "actualProvider": "groq",
+      "ms": 455
+    },
+    {
+      "id": "stock-threshold",
+      "outcome": "no_plan",
+      "actualProvider": "groq",
+      "ms": 436
+    },
+    {
+      "id": "sales-group",
+      "outcome": "no_plan",
+      "actualProvider": "groq",
+      "ms": 395
+    },
+    {
+      "id": "school-distinct",
+      "outcome": "no_plan",
+      "actualProvider": "groq",
+      "ms": 538
+    }
+  ],
+  "commit": "ab5facfb5d7478925c7ce2233fb9f041379c5a92",
+  "note": "All eight requests returned free-form SQL rather than a structured plan. This is a plan-adherence failure, not a measurement of the arithmetic accuracy of those SQL responses."
+}

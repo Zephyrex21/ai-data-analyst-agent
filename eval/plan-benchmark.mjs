@@ -35,7 +35,7 @@ try {
       current=c.fixture;
     }
     const started=performance.now();
-    let plan=c.plan,actualProvider=null;
+    let plan=c.plan,actualProvider=null,planSource=null;
     try {
       if(live){
         const schemaDescription="Table name: data\nColumns:\n"+fixture.columns.map(col=>"  - "+col.name+" ("+col.type+")").join("\n")+"\nSample values withheld by privacy setting.";
@@ -43,13 +43,13 @@ try {
         if(!res.ok){results.push({id:c.id,outcome:"api_error",httpStatus:res.status,ms:Math.round(performance.now()-started)});console.log(c.id,"api_error",res.status);if(res.status===429)break;continue;}
         const json=await res.json();actualProvider=json.provider??null;
         if(json.engine!=="sql"||!json.plan){results.push({id:c.id,outcome:"no_plan",actualProvider,ms:Math.round(performance.now()-started)});console.log(c.id,"no_plan");continue;}
-        plan=validatePlan(json.plan,fixture);
+        plan=validatePlan(json.plan,fixture);planSource=json.planSource??"model";
       }
       const result=execute(plan,fixture),verification=verifyPlanResult(plan,fixture,result);
       const correct=equal(matrix(result),c.gold);
       // Gold-plan offline check also ensures the independent implementation matches expected values.
       if(!live){assert.ok(equal(matrix(evaluatePlan(plan,fixture)),c.gold),c.id+" independent gold");assert.ok(correct&&verification.status==="verified",c.id+" execution gold");}
-      results.push({id:c.id,outcome:correct&&verification.status==="verified"?"correct":"incorrect",actualProvider,verification:verification.status,plan,expected:c.gold,observed:matrix(result),ms:Math.round(performance.now()-started)});
+      results.push({id:c.id,outcome:correct&&verification.status==="verified"?"correct":"incorrect",actualProvider,planSource,verification:verification.status,plan,expected:c.gold,observed:matrix(result),ms:Math.round(performance.now()-started)});
       console.log(c.id,results.at(-1).outcome,verification.status);
     }catch(error){
       if(!live)throw error;
@@ -59,6 +59,6 @@ try {
   }
 }finally{conn.close();}
 const correct=results.filter(r=>r.outcome==="correct").length;
-const report={version:1,mode:live?"live_model":"offline_gold_plan",...(live?{endpoint:base,requestedProvider:provider}:{}),runAt:new Date().toISOString(),suiteSize:cases.length,requestedCases:limit,attempted:results.length,correct,accuracyOverAttempted:results.length?correct/results.length:null,results};
+const report={version:1,mode:live?"live_model":"offline_gold_plan",...(live?{endpoint:base,requestedProvider:provider}:{}),runAt:new Date().toISOString(),suiteSize:cases.length,requestedCases:limit,nativePlans:results.filter(r=>r.planSource==="model").length,recoveredPlans:results.filter(r=>r.planSource==="sql_recovery").length,attempted:results.length,correct,accuracyOverAttempted:results.length?correct/results.length:null,results};
 console.log(JSON.stringify({...report,results:undefined},null,2));
 if(process.env.BENCH_OUTPUT)writeFileSync(process.env.BENCH_OUTPUT,JSON.stringify(report,null,2)+"\n");
