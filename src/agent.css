@@ -301,3 +301,36 @@ button:not(:disabled),summary { cursor:pointer }
   .sheet-row { gap:5px; }
   .feature-sheet pre { font-size:11px; }
 }
+
+.dataset-lab,.run-trace {
+  background:var(--color-surface); border:1px solid var(--color-border);
+  border-radius:16px; padding:clamp(14px,2vw,24px); margin-bottom:20px;
+  font-size:14px; overflow-wrap:anywhere;
+}
+.lab-title,.lab-stat,.run-trace li { display:flex; gap:10px; align-items:center; }
+.lab-title { font-weight:600; font-size:17px; letter-spacing:-.03em; }
+.lab-title svg,.dataset-lab summary,.run-trace summary { color:var(--color-accent); }
+.lab-title small,.lab-stat small,.run-trace small { margin-left:auto; font-weight:450; font-size:12px; letter-spacing:0; color:var(--color-text-muted); }
+.lab-stats,.lab-keys { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin:18px 0; }
+.lab-stats span { padding:14px; border-radius:12px; background:linear-gradient(135deg,var(--mist),var(--lavender)); font-size:13px; color:var(--color-text-muted); display:flex; flex-direction:column; justify-content:space-between; gap:6px; }
+.lab-stats strong { font-size:24px; font-weight:580; color:var(--color-text); letter-spacing:-.04em; }
+.dataset-lab p { margin:12px 0; line-height:1.6; color:var(--color-text-muted); }
+.dataset-lab details { border-top:1px solid var(--color-border); padding-top:14px; margin-top:14px; }
+.dataset-lab summary,.run-trace summary { font-weight:550; }
+.lab-stat,.run-trace li { padding:10px 0; flex-wrap:wrap; font-size:13px; }
+.lab-stat strong { min-width:20%; }
+.lab-keys { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.lab-keys select,.dataset-lab input { display:block; width:100%; background:var(--color-surface-muted); border-radius:9px; padding:10px; margin-top:6px; }
+.dataset-lab input::file-selector-button { color:var(--color-accent); cursor:pointer; margin-right:12px; font-weight:550; }
+.dataset-lab [role=alert] { color:var(--color-text); border-left:3px solid #e09c44; padding-left:10px; }
+.run-trace { border:none; background:var(--color-surface-muted); padding:10px 14px; font-size:13px; border-radius:10px; margin-bottom:12px; }
+.run-trace li::before { content:""; width:7px; height:7px; border-radius:50%; background:var(--color-accent); }
+.run-trace small { font-variant-numeric:tabular-nums; }
+@media(max-width:520px) {
+  .lab-title { font-size:15px; }
+  .lab-stats { gap:5px; }
+  .lab-stats span { padding:9px; font-size:12px; }
+  .lab-stats strong { font-size:19px; }
+  .lab-stat strong { width:100%; }
+  .lab-keys { grid-template-columns:1fr; }
+}

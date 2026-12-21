@@ -27,6 +27,7 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "vitest run",
+    "benchmark": "node eval/numbers.cjs",
     "test:watch": "vitest",
     "eval": "vitest run --config eval.vitest.config.ts"
   },

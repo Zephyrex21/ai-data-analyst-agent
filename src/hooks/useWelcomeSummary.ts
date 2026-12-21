@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { ParsedCsv } from "../lib/csv";
-import { computeDatasetSummary, formatDatasetSummaryForWelcome } from "../lib/datasetSummary";
+import { type DatasetSummary, computeDatasetSummary, formatDatasetSummaryForWelcome } from "../lib/datasetSummary";
 import { buildWelcomeSummary } from "../lib/metaAnswer";
 import { runQuery } from "../lib/duckdb";
 
@@ -12,42 +12,24 @@ import { runQuery } from "../lib/duckdb";
 // resolves a beat after upload rather than being available instantly the
 // way the structural-only version was.
 export function useWelcomeSummary(csv: ParsedCsv | null, isTableReady: boolean) {
-  const [text, setText] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [result, setResult] = useState<{
+    source: ParsedCsv["columns"]; text: string; profile: DatasetSummary | null;
+  } | null>(null);
 
   useEffect(() => {
-    if (!csv || !isTableReady) {
-      setText(null);
-      setLoading(false);
-      return;
-    }
-
+    if (!csv || !isTableReady) return;
     let cancelled = false;
-    setLoading(true);
-
-    (async () => {
-      let factsSentence: string | null = null;
-      try {
-        const summary = await computeDatasetSummary(csv, runQuery);
-        factsSentence = formatDatasetSummaryForWelcome(summary);
-      } catch {
-        // Stats computation failing shouldn't block the welcome message —
-        // fall back to the structural-only version rather than showing nothing.
-        factsSentence = null;
-      }
-      if (!cancelled) {
-        setText(buildWelcomeSummary(csv, factsSentence));
-        setLoading(false);
-      }
-    })();
-
-    return () => {
-      // Guards against a fast second upload finishing its stats query
-      // after this one, which would otherwise overwrite the newer file's
-      // welcome message with the older file's stale one.
-      cancelled = true;
-    };
+    // Bound pairwise correlations on wide files.
+    const onlyColumns = csv.columns.filter(c => c.type !== "empty").slice(0, 32).map(c => c.name);
+    void computeDatasetSummary(csv, runQuery, { onlyColumns }).catch(() => null).then(profile => {
+      if (cancelled) return;
+      const facts = profile ? formatDatasetSummaryForWelcome(profile) : null;
+      setResult({ source: csv.columns, text: buildWelcomeSummary(csv, facts), profile });
+    });
+    return () => { cancelled = true; };
   }, [csv, isTableReady]);
 
-  return { text, loading };
+  const current = isTableReady && result?.source === csv?.columns ? result : null;
+  return { text: current?.text ?? null, profile: current?.profile ?? null,
+    loading: Boolean(csv && isTableReady && !current) };
 }

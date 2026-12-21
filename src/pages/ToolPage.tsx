@@ -1,3 +1,4 @@
+import { DatasetLab } from "../components/DatasetLab";
 import { takeLaunch } from "../lib/workspaceLaunch";
 import { useEffectEvent, useEffect, useMemo, useRef, useState } from "react";
 import { createEngineFile } from "../lib/engineFile";
@@ -64,12 +65,14 @@ export function ToolPage() {
     setUploadedFile(null);
     setIsSampleData(isSample);
     setView("analysis");
+    setJumpTarget(null);
     ask.reset();
     duckDb.resetTable();
     const parsed = await csv.loadFile(file);
     if (!parsed) return;
     const engineFile = createEngineFile(parsed, file);
     setUploadedFile(engineFile);
+    if (listRef.current) listRef.current.scrollTop = 0;
     void duckDb.loadTable(engineFile);
     warmUpPyodide(engineFile);
   }
@@ -200,7 +203,14 @@ export function ToolPage() {
               )}
               {csv.error && <div role="alert" className="workspace-error">{csv.error}</div>}
               {duckDb.tableError && <div role="alert" className="workspace-error">The analysis engine could not load. {duckDb.tableError} {uploadedFile && <button type="button" className="workspace-small-button" onClick={() => void duckDb.loadTable(uploadedFile)}>Retry loading</button>}</div>}
-              {csv.data && view === "preview" && <div className="hero-enter"><DataTable data={csv.data} onReset={handleReset} resetDisabled={resetDisabled} expanded/></div>}
+              {csv.data && view === "preview" && <div className="hero-enter">
+                <DatasetLab data={csv.data} profile={welcome.profile} busy={resetDisabled || welcome.loading}
+                  apply={file => {
+                    if (ask.turns.length && !window.confirm("Start a joined session and clear this conversation? Export it first if needed.")) return;
+                    setJumpTarget(null);
+                    void loadFile(file, false);
+                  }}/>
+                <DataTable data={csv.data} onReset={handleReset} resetDisabled={resetDisabled} expanded/></div>}
               {csv.data && view === "analysis" && csv.data.warnings.length > 0 && (
                 <details className="workspace-warning"><summary>Dataset warnings ({csv.data.warnings.length})</summary><ul className="list-disc pl-5 mt-2 space-y-1">{csv.data.warnings.map((warning, index) => <li key={index}>{warning}</li>)}</ul></details>
               )}

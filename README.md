@@ -37,6 +37,14 @@ The application includes a **bundled sales dataset** (1,440 rows) for a quick de
 | Performance | Worker-based computation, lazy workspace/history routes, lazy chart and Excel dependencies |
 | Design | Responsive light/dark interface, animated sample dashboard, controlled motion and keyboard-accessible controls |
 
+## Explore two files without model credits
+
+Open the bundled dataset with an empty prompt. In **Data preview**, expand **Column statistics** to see missing values, numeric ranges, means, date spans and categorical frequencies. Automatic profiling uses up to 32 non-empty columns.
+
+Under **Join a second dataset**, download and select [region-teams.csv](public/region-teams.csv). Use `region` for both keys. The preview should show 1,440 matches. Applying the join starts a fresh conversation and makes `lookup_team` available for SQL and Python. Each original row stays in the table. Unmatched values are blank. Join keys use exact parsed strings. Blank or duplicate lookup keys are rejected. The join allows up to one million additional cells and a 25 MB normalized output.
+
+For a live model demonstration, ask “Which team generated the most revenue?” Expect Alpine to lead with 361,540.22. Expand **Execution timeline** for observed stages, retries and elapsed time through the result. Optional follow-up captions run separately. Live questions can consume model quota.
+
 ## Try the application
 
 1. Open the [live application](https://ai-data-analyst-agent-one.vercel.app/).
@@ -171,7 +179,9 @@ npm run build      # TypeScript + Vite production build
 npm run test:watch # iterative test development
 ```
 
-Latest verified UI V2 check: **274 passing tests**, successful TypeScript/Vite build, and lint with existing warnings.
+### Offline numerical benchmark
+
+Run `npm run benchmark` from the repository root. **150 of 150 numerical checks passed** using the 1,440 bundled sales rows. The benchmark executes 25 fixed DuckDB-WASM queries covering every combination of all or individual products and regions. An independent JavaScript calculation checks record count, units sold, total revenue, minimum and maximum transaction revenue in cents, and distinct dates. This measures fixed-query execution on one dataset. Live model accuracy, generated query quality and Python execution remain separate evaluations.
 
 Coverage includes file parsing, schema and code validation, self-correction orchestration, provider failover, chart selection, exports, workspace controls, sample-data accuracy and theme behavior. The separate `npm run eval` suite makes real model calls and may consume API quota; see [eval-set.md](eval-set.md).
 
@@ -181,7 +191,7 @@ Import this repository into Vercel and configure at least one model provider key
 
 ## Limitations
 
-- One flat table at a time; no relational joins across uploaded files.
+- One active table. The local join accepts a unique lookup key and produces a flat table. Many-to-many joins and arbitrary cross-file SQL are unsupported.
 - Excel uses the first sheet; JSON requires a top-level array of objects.
 - Results depend on the uploaded file's quality, schema inference and generated analysis code.
 - The validators are heuristic and not a general-purpose security sandbox.

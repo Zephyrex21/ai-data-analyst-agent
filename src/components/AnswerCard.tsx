@@ -24,6 +24,12 @@ const STAGE_LABELS: Record<AskStage, string> = {
   error: "",
 };
 
+const eventNames: Record<AskStage, string> = {
+  "generating-sql": "Requesting analysis", validating: "Checking response",
+  "loading-python": "Loading Python", "computing-stats": "Computing statistics",
+  "running-query": "Running calculation", done: "Result ready", error: "Stopped",
+};
+
 const ENGINE_BADGE_STYLES: Record<Engine, string> = {
   sql: "bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300",
   python: "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300",
@@ -127,8 +133,17 @@ export function AnswerCard({
             {stage === "done" && <span className="analysis-complete"><WorkspaceIcon name="check" width={13} height={13}/> Complete</span>}
           </header>
           {usedFallback && <p className="text-xs text-[var(--color-text-muted)] mb-3">Answered by {providerLabel} instead of the requested provider.</p>}
-          {stage === "done" && attemptsUsed > 1 && <p className="analysis-retry-note"><WorkspaceIcon name="check" width={13} height={13}/> Completed after {attemptsUsed} attempts</p>}
+          {!turn.reuse && stage === "done" && attemptsUsed > 1 && <p className="analysis-retry-note"><WorkspaceIcon name="check" width={13} height={13}/> Completed after {attemptsUsed} attempts</p>}
 
+          {turn.reuse && <p className="analysis-retry-note">{turn.reuse === "cache" ? "Reused a cached result" : "Updated the previous visualization locally"}</p>}
+          {turn.trace?.length && <details className="run-trace">
+            <summary>Execution timeline · {turn.trace.at(-1)?.elapsed} ms</summary>
+            <ol>{turn.trace.map((event,i) => <li key={i}>
+              <span>{event.stage === "generating-sql" && i > 0 ? "Retrying with error feedback" :
+                event.stage === "running-query" && event.engine === "insights" ? "Requesting explanation" : eventNames[event.stage]}</span>
+              <small>+{event.elapsed} ms</small>
+            </li>)}</ol>
+          </details>}
           {isBusy && <div className="analysis-execution" role="status" aria-live="polite">
             <span className="analysis-execution-orb" aria-hidden="true"><WorkspaceIcon name={stage === "validating" ? "shield" : stage === "running-query" || stage === "loading-python" ? "cpu" : stage === "computing-stats" ? "bar" : "spark"} width={22} height={22}/></span>
             <div className="min-w-0"><p className="analysis-stage-text" key={stage}>{STAGE_LABELS[stage]}</p><div className="analysis-indeterminate" aria-hidden="true"><span/></div></div>

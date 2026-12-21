@@ -57,6 +57,8 @@ export interface DisplayOverride {
 export interface ConversationTurn {
   id: number;
   stage: AskStage;
+  trace?: { stage: AskStage; elapsed: number; engine?: Engine }[];
+  reuse?: "cache" | "display";
   question: string;
   sql: string | null;
   engine: Engine | null;
@@ -145,10 +147,14 @@ export function useAskQuestion(csvData: ParsedCsv | null, file: File | null) {
         buildMetaAnswer: () => buildMetaAnswer(csvData, question),
       });
 
+      const started = performance.now();
+      const trace: NonNullable<ConversationTurn["trace"]> = [];
       let merged: ConversationTurn = startTurn;
       for await (const update of generator) {
+        trace.push({ stage: update.stage, elapsed: Math.round(performance.now() - started),
+          engine: update.engine ?? merged.engine ?? undefined });
         merged = { ...merged, ...update };
-        setTurns((prev) => updateTurn(prev, startTurn.id, update));
+        setTurns((prev) => updateTurn(prev, startTurn.id, { ...update, trace: [...trace] }));
         if (update.stage === "done") {
           cache.set(question, provider, {
             engine: merged.engine as Engine,
@@ -219,6 +225,7 @@ export function useAskQuestion(csvData: ParsedCsv | null, file: File | null) {
             ...prev,
             {
               ...lastAnswerTurn,
+              trace: undefined, reuse: "display",
               id,
               question,
               displayOverride: { ...lastAnswerTurn.displayOverride, ...tweak },
@@ -250,6 +257,7 @@ export function useAskQuestion(csvData: ParsedCsv | null, file: File | null) {
             narrative: cached.narrative,
             statsSummary: cached.statsSummary,
             attemptsUsed: cached.attemptsUsed,
+            reuse: "cache",
             // The truth of who actually answered, not necessarily who was
             // requested — see CachedAnswer.actualProvider's doc comment.
             provider: cached.actualProvider,
@@ -323,6 +331,7 @@ export function useAskQuestion(csvData: ParsedCsv | null, file: File | null) {
 
       const resetTurn: ConversationTurn = {
         ...target,
+        trace: undefined, reuse: undefined,
         provider,
         requestedProvider: provider,
         stage: "generating-sql",
