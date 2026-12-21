@@ -33,7 +33,9 @@
     "eval": "vitest run --config eval.vitest.config.ts",
     "benchmark:plans": "node eval/plan-benchmark.mjs",
     "benchmark:ai": "node eval/plan-benchmark.mjs --live",
-    "benchmark:accuracy": "node eval/accuracy-benchmark.mjs"
+    "benchmark:accuracy": "node eval/accuracy-benchmark.mjs",
+    "benchmark:ablation": "node eval/ablation-benchmark.mjs",
+    "benchmark:llm-ablation": "node eval/llm-ablation.mjs"
   },
   "dependencies": {
     "@duckdb/duckdb-wasm": "^1.33.1-dev57.0",

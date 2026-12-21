@@ -1,0 +1,290 @@
+[
+  {
+    "id": "rows",
+    "question": "How many rows?",
+    "expected": [
+      [
+        178
+      ]
+    ],
+    "category": "exact",
+    "dataset": "wine"
+  },
+  {
+    "id": "ph-mean",
+    "question": "Average malic_acid",
+    "expected": [
+      [
+        2.3363483146067416
+      ]
+    ],
+    "category": "exact",
+    "dataset": "wine"
+  },
+  {
+    "id": "max-proline",
+    "question": "Maximum proline",
+    "expected": [
+      [
+        1680.0
+      ]
+    ],
+    "category": "exact",
+    "dataset": "wine"
+  },
+  {
+    "id": "min-magnesium",
+    "question": "Minimum magnesium",
+    "expected": [
+      [
+        70.0
+      ]
+    ],
+    "category": "exact",
+    "dataset": "wine"
+  },
+  {
+    "id": "class-count",
+    "question": "Count distinct cultivar",
+    "expected": [
+      [
+        3
+      ]
+    ],
+    "category": "exact",
+    "dataset": "wine"
+  },
+  {
+    "id": "threshold-fixed",
+    "question": "Count rows where magnesium > 110",
+    "expected": [
+      [
+        37
+      ]
+    ],
+    "category": "exact",
+    "dataset": "wine"
+  },
+  {
+    "id": "class-restricted",
+    "question": "Average magnesium where cultivar = 'class_2'",
+    "expected": [
+      [
+        94.54929577464789
+      ]
+    ],
+    "category": "exact",
+    "dataset": "wine"
+  },
+  {
+    "id": "grouped",
+    "question": "Average proline by cultivar, highest to lowest",
+    "expected": [
+      [
+        "class_1",
+        1115.7118644067796
+      ],
+      [
+        "class_3",
+        629.8958333333334
+      ],
+      [
+        "class_2",
+        519.5070422535211
+      ]
+    ],
+    "category": "exact",
+    "dataset": "wine"
+  },
+  {
+    "id": "normalized-acid",
+    "question": "Average malic acid",
+    "expected": [
+      [
+        2.3363483146067416
+      ]
+    ],
+    "category": "semantic",
+    "dataset": "wine"
+  },
+  {
+    "id": "normalized-color",
+    "question": "Maximum color intensity",
+    "expected": [
+      [
+        13.0
+      ]
+    ],
+    "category": "semantic",
+    "dataset": "wine"
+  },
+  {
+    "id": "normalized-phenols",
+    "question": "Average total phenols",
+    "expected": [
+      [
+        2.295112359550562
+      ]
+    ],
+    "category": "semantic",
+    "dataset": "wine"
+  },
+  {
+    "id": "normalized-ash",
+    "question": "Minimum alcalinity of ash",
+    "expected": [
+      [
+        10.6
+      ]
+    ],
+    "category": "semantic",
+    "dataset": "wine"
+  },
+  {
+    "id": "normalized-filter",
+    "question": "Count rows where color intensity > 5",
+    "expected": [
+      [
+        80
+      ]
+    ],
+    "category": "semantic",
+    "dataset": "wine"
+  },
+  {
+    "id": "norm-group",
+    "question": "Average malic acid by cultivar, highest to lowest",
+    "expected": [
+      [
+        "class_3",
+        3.33375
+      ],
+      [
+        "class_1",
+        2.010677966101695
+      ],
+      [
+        "class_2",
+        1.932676056338028
+      ]
+    ],
+    "category": "semantic",
+    "dataset": "wine"
+  },
+  {
+    "id": "above-mean",
+    "question": "How many rows have magnesium above its average?",
+    "expected": [
+      [
+        81
+      ]
+    ],
+    "category": "graph",
+    "dataset": "wine"
+  },
+  {
+    "id": "below-mean",
+    "question": "What percentage of rows have color intensity below its average?",
+    "expected": [
+      [
+        56.17977528089888
+      ]
+    ],
+    "category": "graph",
+    "dataset": "wine"
+  },
+  {
+    "id": "range",
+    "question": "difference(maximum malic acid, minimum malic acid)",
+    "expected": [
+      [
+        5.06
+      ]
+    ],
+    "category": "graph",
+    "dataset": "wine"
+  },
+  {
+    "id": "ratio",
+    "question": "ratio(average magnesium, average proline)",
+    "expected": [
+      [
+        0.13354193776467313
+      ]
+    ],
+    "category": "graph",
+    "dataset": "wine"
+  },
+  {
+    "id": "percent-change",
+    "question": "percent_change(average proline where cultivar = 'class_1', average proline where cultivar = 'class_2')",
+    "expected": [
+      [
+        114.76356885693737
+      ]
+    ],
+    "category": "graph",
+    "dataset": "wine"
+  },
+  {
+    "id": "nested",
+    "question": "share(count_above(magnesium, average magnesium), count rows)",
+    "expected": [
+      [
+        45.50561797752809
+      ]
+    ],
+    "category": "graph",
+    "dataset": "wine"
+  },
+  {
+    "id": "reused",
+    "question": "ratio(average malic acid, average malic_acid)",
+    "expected": [
+      [
+        1
+      ]
+    ],
+    "category": "graph",
+    "dataset": "wine"
+  },
+  {
+    "id": "dependent-nested",
+    "question": "difference(count_above(magnesium, average magnesium), count_below(magnesium, average magnesium))",
+    "expected": [
+      [
+        -16
+      ]
+    ],
+    "category": "graph",
+    "dataset": "wine"
+  },
+  {
+    "id": "gross-net",
+    "question": "Total revenue",
+    "expected": "clarify",
+    "category": "ambiguity",
+    "dataset": "synthetic"
+  },
+  {
+    "id": "units-ambiguous",
+    "question": "Total quantity",
+    "expected": "clarify",
+    "category": "ambiguity",
+    "dataset": "synthetic"
+  },
+  {
+    "id": "nested-ambiguous",
+    "question": "ratio(total revenue,count rows)",
+    "expected": "clarify",
+    "category": "ambiguity",
+    "dataset": "synthetic"
+  },
+  {
+    "id": "unit-confirmation",
+    "question": "Average temperature",
+    "expected": "clarify",
+    "category": "ambiguity",
+    "dataset": "synthetic"
+  }
+]

@@ -9,7 +9,7 @@ const modes = [
   { id:"stats", icon:"bar", label:"Statistical analysis", title:"Understand the distribution.", description:"Calculate summary statistics, sample standard deviation, quartiles and data completeness directly from your uploaded records.", details:["Up to 32 profiled columns","Missing and invalid value counts","Local calculations"], target:"advanced" },
   { id:"report", icon:"file", label:"Reports & replay", title:"Make the analysis reproducible.", description:"Generate a printable report and save a versioned workflow. Replay the same settings on a matching dataset, verified using SHA-256.", details:["Standalone HTML reports","JSON workflow recipes","Dataset fingerprint verification"], target:"advanced" },
   { id:"prepare", icon:"layers", label:"Data preparation", title:"Prepare data with confidence.", description:"Inspect data quality, preview cleaning operations and enrich files with lookup joins. Export a new CSV without modifying the original file.", details:["Duplicate and missing-value checks","Previewable cleaning","Exact-key lookup joins"], target:"studio" },
-  { id:"agent", icon:"cpu", label:"Agent execution", title:"Follow the execution.", description:"Turn questions into SQL or Python, inspect the generated code and follow validation, execution and recovery in the analysis timeline.", details:["SQL and Python execution","Validated query generation","Bounded self-correction"], target:undefined },
+  { id:"agent", icon:"cpu", label:"Agent execution", title:"Follow the execution.", description:"Resolve schema ambiguity, break supported questions into dependent calculations, and verify each step before returning a conclusion.", details:["Schema-aware clarification","Verified dependency graphs","Inspectable execution evidence"], target:undefined },
 ] as const;
 type Mode=typeof modes[number];
 const fmt=(n:number|null)=>n===null?"—":new Intl.NumberFormat("en-US",{maximumFractionDigits:2}).format(n);
@@ -29,7 +29,7 @@ function Metric({label,value}:{label:string;value:string}) {
 
 function Preview({mode}:{mode:Mode}) {
   return <div className="showcase-screen" key={mode.id}>
-    <div className="showcase-screen-top"><div><span className="showcase-screen-dot"/><span>{mode.label}</span></div><small>{mode.id==="agent"?"Illustrative trace":mode.id==="prepare"||mode.id==="report"?"Example output":"Calculated demo"}</small></div>
+    <div className="showcase-screen-top"><div><span className="showcase-screen-dot"/><span>{mode.label}</span></div><small>{mode.id==="agent"?"Example task graph":mode.id==="prepare"||mode.id==="report"?"Example output":"Calculated demo"}</small></div>
     {mode.id==="forecast"&&<div className="showcase-screen-body">
       <div className="showcase-visual-heading"><div><p>Daily revenue</p><strong>{fmt(trendDemo.forecast.at(-1)!.value)}<small> projected</small></strong></div><div className="showcase-legend"><span><i/>Observed</span><span><i className="projected"/>Forecast</span></div></div>
       <Bars kind="Daily revenue" items={[...trendDemo.observed.map(x=>({label:x.period.slice(-2),value:x.value})),...trendDemo.forecast.map(x=>({label:x.period.slice(-2),value:x.value,projected:true}))]}/>
@@ -58,10 +58,10 @@ function Preview({mode}:{mode:Mode}) {
       <div className="showcase-screen-foot"><WorkspaceIcon name="layers"/> Preview cleaning · join lookup data · export CSV</div>
     </div>}
     {mode.id==="agent"&&<div className="showcase-screen-body">
-      <div className="showcase-query"><WorkspaceIcon name="chat"/> Revenue by region</div>
-      <pre className="showcase-sql"><span>SELECT</span> region, <span>SUM</span>(revenue) <span>AS</span> total{"\n"}<span>FROM</span> data{"\n"}<span>GROUP BY</span> region;</pre>
-      <div className="showcase-trace">{["Generate the query","Validate read-only SQL","Execute locally in DuckDB","Return the verified result"].map((step,i)=><div key={step} style={{"--i":i} as CSSProperties}><span className="showcase-trace-dot"><WorkspaceIcon name="check" width={12}/></span>{step}</div>)}</div>
-      <p className="showcase-note">Illustrative execution pipeline · errors can trigger a bounded retry</p>
+      <div className="showcase-query"><WorkspaceIcon name="chat"/> What percentage of rows have revenue above its average?</div>
+      <pre className="showcase-sql"><span>step 1</span> average revenue{"\n"}<span>step 2</span> count above step 1{"\n"}<span>step 3</span> count rows{"\n"}<span>step 4</span> share(step 2, step 3)</pre>
+      <div className="showcase-trace">{["Resolve the revenue column","Calculate and verify the threshold","Count above the verified threshold","Verify the final percentage"].map((step,i)=><div key={step} style={{"--i":i} as CSSProperties}><span className="showcase-trace-dot"><WorkspaceIcon name="check" width={12}/></span>{step}</div>)}</div>
+      <p className="showcase-note">Example workflow · each dependency checked separately</p>
     </div>}
   </div>;
 }
@@ -74,7 +74,7 @@ export function AdvancedShowcase({open}:{open:()=>void}) {
       mode.id==="agent" ? {name:"regional-revenue-demo.csv",csv:agentDemo} :
       mode.id==="outlier"||mode.id==="stats" ? {name:measurementData.fileName,csv:showcaseCsv(measurementData)} :
       {name:trendData.fileName,csv:showcaseCsv(trendData)};
-    const request:WorkspaceLaunch={file:new File([setup.csv],setup.name,{type:"text/csv"}),question:"",sample:false,target:mode.target};
+    const request:WorkspaceLaunch={file:new File([setup.csv],setup.name,{type:"text/csv"}),question:mode.id==="agent"?"What percentage of rows have revenue above its average?":"",sample:false,target:mode.target};
     prepareLaunch(request);open();
   }
   return <section id="advanced-showcase" className="showcase" aria-labelledby="showcase-title">

@@ -40,6 +40,10 @@ function formatTurnAsMarkdown(turn: ConversationTurn, index: number): string {
   }
 
   if (turn.verification) lines.push(`\nVerification: ${turn.verification.status} — ${turn.verification.detail}`);
+  if (turn.workflow) {
+    lines.push("\nVerified task graph:");
+    for(const step of turn.workflow.evidence)lines.push(`\n- ${step.id}: ${step.question} (dependencies: ${step.dependencies.join(", ")||"source data"}; ${step.verification})\n\x60\x60\x60sql\n${step.sql}\n\x60\x60\x60\n${JSON.stringify(step.result.rows.slice(0,20))}`);
+  }
   if (turn.plan) lines.push(`\n\`\`\`json\n${JSON.stringify(turn.plan,null,2)}\n\`\`\``);
   if (turn.sql) {
     const lang = turn.engine === "python" ? "python" : "sql";

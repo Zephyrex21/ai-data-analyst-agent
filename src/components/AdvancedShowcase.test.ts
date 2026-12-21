@@ -44,6 +44,6 @@ describe("homepage advanced capability showcase",()=>{
     click("Data preparation");click("Try with example data");
     expect(takeLaunch()).toMatchObject({target:"studio",question:""});
     click("Agent execution");click("Try with example data");
-    expect(takeLaunch()?.target).toBeUndefined();
+    expect(takeLaunch()).toMatchObject({question:"What percentage of rows have revenue above its average?"});
   });
 });

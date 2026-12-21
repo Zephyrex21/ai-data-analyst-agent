@@ -1,3 +1,4 @@
+import type { GraphExecution } from "./analysisGraph";
 import type { AnalysisPlan, Verification } from "./analysisPlan";
 import type { Engine } from "./llm";
 import type { QueryResult } from "./duckdb";
@@ -11,6 +12,7 @@ import type { ProviderId } from "./providers";
 // or a new upload, not carried between sessions.
 
 export interface CachedAnswer {
+  workflow?: GraphExecution | null;
   plan?: AnalysisPlan | null;
   planSource?: "model" | "sql_recovery" | "local" | null;
   verification?: Verification | null;

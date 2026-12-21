@@ -3,7 +3,8 @@ import type { ParsedCsv } from "../lib/csv";
 import { parseDataFile } from "../lib/dataFile";
 import { createEngineFile } from "../lib/engineFile";
 import { withRelationalDb } from "../lib/duckdb";
-import { detectRelationships,prepareJoin,planWorkflow,executeWorkflow } from "../lib/relationalAnalysis";
+import { detectRelationships,prepareJoin } from "../lib/relationalAnalysis";
+import { planAnalysisGraph,executeAnalysisGraph } from "../lib/analysisGraph";
 import { downloadText } from "../lib/analysisReport";
 import { ResultPanel } from "./ResultPanel";
 
@@ -13,7 +14,7 @@ export function RelationalWorkspace({data,busy}:{data:ParsedCsv;busy:boolean}){
   const [keyLeft,setKeyLeft]=useState(""),[keyRight,setKeyRight]=useState("");
   const [question,setQuestion]=useState("");
   const [running,setRunning]=useState(false),[error,setError]=useState("");
-  const [output,setOutput]=useState<Awaited<ReturnType<typeof executeWorkflow>>|null>(null);
+  const [output,setOutput]=useState<Awaited<ReturnType<typeof executeAnalysisGraph>>|null>(null);
   const candidates=useMemo(()=>right>=0&&right!==left?detectRelationships(sources[left],sources[right]):[],[sources,left,right]);
   const locked=busy||running;
   const reset=()=>{setOutput(null);setError("");};
@@ -40,10 +41,10 @@ export function RelationalWorkspace({data,busy}:{data:ParsedCsv;busy:boolean}){
       if(r&&!relationship)throw Error("Confirm a relationship or choose the keys manually.");
       const joined=r?prepareJoin(l,r,relationship!):null;
       const analytical=joined?.data??l;
-      const workflow=planWorkflow(question,analytical);
-      if(!workflow)throw Error("Use a supported question format and an exact column name. See examples below.");
+      const planned=planAnalysisGraph(question,analytical);
+      if(planned.kind!=="graph")throw Error(planned.message);
       const file=(d:ParsedCsv)=>createEngineFile(d,new File([],d.fileName));
-      const result=await withRelationalDb(r?[{name:"source_left",file:file(l)},{name:"source_right",file:file(r)}]:[{name:"data",file:file(l)}],joined?.sql??null,run=>executeWorkflow(workflow,analytical,run));
+      const result=await withRelationalDb(r?[{name:"source_left",file:file(l)},{name:"source_right",file:file(r)}]:[{name:"data",file:file(l)}],joined?.sql??null,run=>executeAnalysisGraph(planned.graph,analytical,run));
       setOutput(result);
     }catch(e){setError(e instanceof Error?e.message:"Analysis failed.");}finally{setRunning(false);}
   }
@@ -65,17 +66,17 @@ export function RelationalWorkspace({data,busy}:{data:ParsedCsv;busy:boolean}){
       <div className="grid gap-4 sm:grid-cols-2"><label>Primary key column<select className="lab-select w-full mt-1" disabled={locked} value={keyLeft} onChange={e=>{setKeyLeft(e.target.value);reset();}}><option value="">Select</option>{sources[left].columns.map(c=><option key={c.name}>{c.name}</option>)}</select></label><label>Unique lookup key<select className="lab-select w-full mt-1" disabled={locked} value={keyRight} onChange={e=>{setKeyRight(e.target.value);reset();}}><option value="">Select</option>{sources[right].columns.map(c=><option key={c.name}>{c.name}</option>)}</select></label></div>
     </>}</div>
     <form className="dataset-lab studio-section" onSubmit={e=>{e.preventDefault();void run();}}><h2 className="lab-title">Execute a verified workflow</h2>
-      <p>Use exact column names. Combine two scalar calculations with share, difference or ratio. Lookup columns use the lookup_ prefix (duplicates receive additional prefixes).</p>
+      <p>Use column names or their spacing-normalized equivalents. Compose nested calculations and dependent thresholds. Ambiguous names require confirmation. Lookup columns use the lookup_ prefix.</p>
       <details><summary>Available column names</summary><p className="break-words">{availableColumns.join(" · ")}</p></details>
-      <div className="flex gap-2 flex-wrap">{["How many rows?",...(metric?[`Total ${metric}`,`Ratio of total ${metric} versus count rows`,`Difference of maximum ${metric} versus minimum ${metric}`]:[])].map(q=><button key={q} disabled={locked} type="button" className="workspace-small-button" onClick={()=>{setQuestion(q);reset();}}>{q}</button>)}</div>
+      <div className="flex gap-2 flex-wrap">{["How many rows?",...(metric?[`Total ${metric}`,`Ratio of total ${metric} versus count rows`,`Difference of maximum ${metric} versus minimum ${metric}`,`count_above(${metric}, average ${metric})`,`share(count_above(${metric}, average ${metric}), count rows)`]:[])].map(q=><button key={q} disabled={locked} type="button" className="workspace-small-button" onClick={()=>{setQuestion(q);reset();}}>{q}</button>)}</div>
       <label className="block mt-3">Analytical question<textarea className="w-full mt-2 rounded-lg border border-[var(--color-border)] bg-transparent p-3" rows={3} maxLength={1000} value={question} disabled={locked} onChange={e=>{setQuestion(e.target.value);reset();}} placeholder="Share of total revenue where region = 'North' versus total revenue"/></label>
       <button className="workspace-small-button" disabled={locked||!question.trim()} type="submit">{running?"Computing…":"Run verified analysis"}</button>
       {error&&<p className="workspace-error" role="alert">{error}</p>}
     </form>
     {output&&<div className="dataset-lab studio-section"><h2 className="lab-title">Verified conclusion</h2><p role="status">{output.conclusion}</p><ResultPanel spec={null} forceTable={true} result={output.result} question={question}/>
-      {output.evidence.map(e=><details className="analysis-code" key={e.id}><summary>{e.id} · {e.question} · verified · {e.ms} ms</summary><pre>{e.sql}</pre><ResultPanel spec={null} forceTable={true} result={e.result} question={e.question}/></details>)}
+      {output.evidence.map(e=><details className="analysis-code" key={e.id}><summary>{e.id} · {e.question} · verified · {e.ms} ms</summary>{e.dependencies.length>0&&<p className="text-sm">Depends on: {e.dependencies.join(", ")}</p>}<pre>{e.sql}</pre><ResultPanel spec={null} forceTable={true} result={e.result} question={e.question}/></details>)}
       {output.formulaSql&&<details className="analysis-code"><summary>Final calculation SQL</summary><pre>{output.formulaSql}</pre></details>}
-      <button className="workspace-small-button" onClick={()=>downloadText("verified-workflow.json",JSON.stringify({version:1,question,datasets:sources.map(s=>s.fileName),primary:sources[left].fileName,lookup:right>=0?sources[right].fileName:null,relationship:keyLeft&&keyRight?{left:keyLeft,right:keyRight}:null,...output},null,2),"application/json")}>Export evidence JSON</button>
+      <button className="workspace-small-button" onClick={()=>downloadText("verified-workflow.json",JSON.stringify({version:2,question,datasets:sources.map(s=>s.fileName),primary:sources[left].fileName,lookup:right>=0?sources[right].fileName:null,relationship:keyLeft&&keyRight?{left:keyLeft,right:keyRight}:null,...output},null,2),"application/json")}>Export evidence JSON</button>
     </div>}
   </section>;
 }

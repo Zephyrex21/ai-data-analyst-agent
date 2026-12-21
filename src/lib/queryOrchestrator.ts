@@ -1,4 +1,5 @@
-import { planLocally } from "./localPlanner";
+import { isGraphQuestion,planAnalysisGraph,executeAnalysisGraph,type GraphExecution } from "./analysisGraph";
+import { interpretLocalQuestion } from "./localPlanner";
 import { validatePlan, compilePlan, verifyPlanResult, type AnalysisPlan, type Verification } from "./analysisPlan";
 import { DatasetGuidance } from "./llm";
 import type { ParsedCsv } from "./csv";
@@ -21,6 +22,7 @@ export type OrchestratorStage =
 
 export interface OrchestratorUpdate {
   stage: OrchestratorStage;
+  workflow?: GraphExecution | null;
   plan?: AnalysisPlan | null;
   planSource?: "model" | "sql_recovery" | "local" | null;
   verification?: Verification | null;
@@ -76,6 +78,18 @@ export async function* runQueryWithRetries(
   includeSamples = true,
   enableLocalPlanner = false
 ): AsyncGenerator<OrchestratorUpdate> {
+  if(enableLocalPlanner&&isGraphQuestion(question)){
+    yield {stage:"generating-sql"};
+    const planned=planAnalysisGraph(question,csvData);
+    if(planned.kind!=="graph"){yield {stage:"done",engine:"meta",planSource:"local",sql:"",narrative:planned.message,attemptsUsed:0};return;}
+    yield {stage:"validating",engine:"sql",planSource:"local"};
+    yield {stage:"running-query"};
+    try{
+      const workflow=await executeAnalysisGraph(planned.graph,csvData,deps.runSql);
+      yield {stage:"done",engine:"sql",planSource:"local",workflow,result:workflow.result,narrative:workflow.conclusion,verification:{status:"verified",detail:"Every dependency and final calculation was independently checked.",rowsChecked:workflow.result.rows.length},attemptsUsed:1};
+    }catch(e){yield {stage:"error",engine:"sql",planSource:"local",error:e instanceof Error?e.message:"Verified graph failed.",attemptsUsed:1};}
+    return;
+  }
   const schemaDescription = buildSchemaDescription(csvData, includeSamples);
   let previousAttempt: PreviousAttempt | null = null;
 
@@ -88,7 +102,12 @@ export async function* runQueryWithRetries(
     let plan: AnalysisPlan | undefined;
     let planSource: "model" | "sql_recovery" | "local" | undefined;
     try {
-      const local = enableLocalPlanner && attempt === 1 ? planLocally(question,csvData) : null;
+      const interpretation = enableLocalPlanner && attempt === 1 ? interpretLocalQuestion(question,csvData) : null;
+      if(interpretation?.kind==="clarify"){
+        yield {stage:"done",engine:"meta",planSource:"local",sql:"",narrative:interpretation.message,attemptsUsed:0};
+        return;
+      }
+      const local=interpretation?.kind==="plan"?interpretation.plan:null;
       const generated: {engine:Engine;code:string;provider?:ProviderId;plan?:AnalysisPlan;planSource?:"model"|"sql_recovery"|"local"} = local ? {engine:"sql" as const,code:"",plan:local,planSource:"local" as const,provider:undefined} : await deps.generateQuery(question, schemaDescription, previousAttempt, history);
       engine = generated.engine;
       code = generated.code;

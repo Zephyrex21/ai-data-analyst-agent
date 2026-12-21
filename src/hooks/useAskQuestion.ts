@@ -1,3 +1,4 @@
+import type { GraphExecution } from "../lib/analysisGraph";
 import type { RequestMetric } from "../lib/telemetry";
 import type { AnalysisPlan, Verification } from "../lib/analysisPlan";
 import { runControl } from "../lib/runControl";
@@ -60,6 +61,7 @@ export interface DisplayOverride {
 export interface ConversationTurn {
   id: number;
   stage: AskStage;
+  workflow?: GraphExecution | null;
   plan?: AnalysisPlan | null;
   planSource?: "model" | "sql_recovery" | "local" | null;
   verification?: Verification | null;
@@ -187,7 +189,7 @@ export function useAskQuestion(csvData: ParsedCsv | null, file: File | null, rel
           setTurns((prev) => updateTurn(prev, startTurn.id, { ...update, trace: [...trace] }));
           if (update.stage === "done" && merged.engine) {
             cache.set(question, provider, {
-              plan: merged.plan, planSource: merged.planSource, verification: merged.verification,
+              workflow: merged.workflow, plan: merged.plan, planSource: merged.planSource, verification: merged.verification,
               engine: merged.engine as Engine,
               sql: merged.sql,
               result: merged.result,
@@ -293,7 +295,7 @@ export function useAskQuestion(csvData: ParsedCsv | null, file: File | null, rel
             error: null,
             displayOverride: null,
             summary: null,
-            plan: cached.plan, planSource: cached.planSource, verification: cached.verification,
+            workflow: cached.workflow, plan: cached.plan, planSource: cached.planSource, verification: cached.verification,
             engine: cached.engine,
             sql: cached.sql,
             result: cached.result,
@@ -364,7 +366,7 @@ export function useAskQuestion(csvData: ParsedCsv | null, file: File | null, rel
 
       const resetTurn: ConversationTurn = {
         ...target,
-        plan: null, planSource: null, verification: null,
+        workflow: null, plan: null, planSource: null, verification: null,
         trace: undefined, reuse: undefined,
         provider,
         requestedProvider: provider,

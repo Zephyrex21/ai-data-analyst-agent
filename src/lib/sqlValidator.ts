@@ -1,5 +1,5 @@
 import type { ParsedCsv } from "./csv";
-import { MAIN_TABLE_NAME } from "./schema";
+import { MAIN_TABLE_NAME } from "./schema.ts";
 
 export interface ValidationResult {
   valid: boolean;

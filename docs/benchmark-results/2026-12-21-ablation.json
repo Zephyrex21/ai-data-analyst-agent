@@ -1,0 +1,1383 @@
+{
+  "mode": "controlled_local_component_ablation",
+  "version": 1,
+  "runAt": "2026-12-21T11:58:26.684Z",
+  "cases": 26,
+  "apiCalls": 0,
+  "summary": {
+    "exact_aggregate_only": {
+      "correct": 8,
+      "incorrect": 0,
+      "unsupported": 18,
+      "errors": 0,
+      "total": 26
+    },
+    "semantic_aggregate_only": {
+      "correct": 17,
+      "incorrect": 0,
+      "unsupported": 9,
+      "errors": 0,
+      "total": 26
+    },
+    "semantic_verified_graph": {
+      "correct": 26,
+      "incorrect": 0,
+      "unsupported": 0,
+      "errors": 0,
+      "total": 26
+    }
+  },
+  "faults": [
+    {
+      "id": "rows",
+      "uncheckedWouldPublishWrong": true,
+      "verifiedBlocked": true
+    },
+    {
+      "id": "ph-mean",
+      "uncheckedWouldPublishWrong": true,
+      "verifiedBlocked": true
+    },
+    {
+      "id": "max-proline",
+      "uncheckedWouldPublishWrong": true,
+      "verifiedBlocked": true
+    },
+    {
+      "id": "min-magnesium",
+      "uncheckedWouldPublishWrong": true,
+      "verifiedBlocked": true
+    },
+    {
+      "id": "class-count",
+      "uncheckedWouldPublishWrong": true,
+      "verifiedBlocked": true
+    },
+    {
+      "id": "threshold-fixed",
+      "uncheckedWouldPublishWrong": true,
+      "verifiedBlocked": true
+    }
+  ],
+  "results": [
+    {
+      "id": "rows",
+      "category": "exact",
+      "variant": "exact_aggregate_only",
+      "outcome": "correct",
+      "observed": [
+        [
+          178
+        ]
+      ],
+      "expected": [
+        [
+          178
+        ]
+      ],
+      "nodes": 1,
+      "ms": 23.78
+    },
+    {
+      "id": "rows",
+      "category": "exact",
+      "variant": "semantic_aggregate_only",
+      "outcome": "correct",
+      "observed": [
+        [
+          178
+        ]
+      ],
+      "expected": [
+        [
+          178
+        ]
+      ],
+      "nodes": 1,
+      "ms": 4.59
+    },
+    {
+      "id": "rows",
+      "category": "exact",
+      "variant": "semantic_verified_graph",
+      "outcome": "correct",
+      "observed": [
+        [
+          178
+        ]
+      ],
+      "expected": [
+        [
+          178
+        ]
+      ],
+      "nodes": 1,
+      "ms": 6.44
+    },
+    {
+      "id": "ph-mean",
+      "category": "exact",
+      "variant": "exact_aggregate_only",
+      "outcome": "correct",
+      "observed": [
+        [
+          2.336348314606741
+        ]
+      ],
+      "expected": [
+        [
+          2.3363483146067416
+        ]
+      ],
+      "nodes": 1,
+      "ms": 8.33
+    },
+    {
+      "id": "ph-mean",
+      "category": "exact",
+      "variant": "semantic_aggregate_only",
+      "outcome": "correct",
+      "observed": [
+        [
+          2.336348314606741
+        ]
+      ],
+      "expected": [
+        [
+          2.3363483146067416
+        ]
+      ],
+      "nodes": 1,
+      "ms": 6.45
+    },
+    {
+      "id": "ph-mean",
+      "category": "exact",
+      "variant": "semantic_verified_graph",
+      "outcome": "correct",
+      "observed": [
+        [
+          2.336348314606741
+        ]
+      ],
+      "expected": [
+        [
+          2.3363483146067416
+        ]
+      ],
+      "nodes": 1,
+      "ms": 4.67
+    },
+    {
+      "id": "max-proline",
+      "category": "exact",
+      "variant": "exact_aggregate_only",
+      "outcome": "correct",
+      "observed": [
+        [
+          1680
+        ]
+      ],
+      "expected": [
+        [
+          1680
+        ]
+      ],
+      "nodes": 1,
+      "ms": 5.83
+    },
+    {
+      "id": "max-proline",
+      "category": "exact",
+      "variant": "semantic_aggregate_only",
+      "outcome": "correct",
+      "observed": [
+        [
+          1680
+        ]
+      ],
+      "expected": [
+        [
+          1680
+        ]
+      ],
+      "nodes": 1,
+      "ms": 4.97
+    },
+    {
+      "id": "max-proline",
+      "category": "exact",
+      "variant": "semantic_verified_graph",
+      "outcome": "correct",
+      "observed": [
+        [
+          1680
+        ]
+      ],
+      "expected": [
+        [
+          1680
+        ]
+      ],
+      "nodes": 1,
+      "ms": 4.42
+    },
+    {
+      "id": "min-magnesium",
+      "category": "exact",
+      "variant": "exact_aggregate_only",
+      "outcome": "correct",
+      "observed": [
+        [
+          70
+        ]
+      ],
+      "expected": [
+        [
+          70
+        ]
+      ],
+      "nodes": 1,
+      "ms": 3.81
+    },
+    {
+      "id": "min-magnesium",
+      "category": "exact",
+      "variant": "semantic_aggregate_only",
+      "outcome": "correct",
+      "observed": [
+        [
+          70
+        ]
+      ],
+      "expected": [
+        [
+          70
+        ]
+      ],
+      "nodes": 1,
+      "ms": 4.49
+    },
+    {
+      "id": "min-magnesium",
+      "category": "exact",
+      "variant": "semantic_verified_graph",
+      "outcome": "correct",
+      "observed": [
+        [
+          70
+        ]
+      ],
+      "expected": [
+        [
+          70
+        ]
+      ],
+      "nodes": 1,
+      "ms": 3.52
+    },
+    {
+      "id": "class-count",
+      "category": "exact",
+      "variant": "exact_aggregate_only",
+      "outcome": "correct",
+      "observed": [
+        [
+          3
+        ]
+      ],
+      "expected": [
+        [
+          3
+        ]
+      ],
+      "nodes": 1,
+      "ms": 12.74
+    },
+    {
+      "id": "class-count",
+      "category": "exact",
+      "variant": "semantic_aggregate_only",
+      "outcome": "correct",
+      "observed": [
+        [
+          3
+        ]
+      ],
+      "expected": [
+        [
+          3
+        ]
+      ],
+      "nodes": 1,
+      "ms": 3.81
+    },
+    {
+      "id": "class-count",
+      "category": "exact",
+      "variant": "semantic_verified_graph",
+      "outcome": "correct",
+      "observed": [
+        [
+          3
+        ]
+      ],
+      "expected": [
+        [
+          3
+        ]
+      ],
+      "nodes": 1,
+      "ms": 4.65
+    },
+    {
+      "id": "threshold-fixed",
+      "category": "exact",
+      "variant": "exact_aggregate_only",
+      "outcome": "correct",
+      "observed": [
+        [
+          37
+        ]
+      ],
+      "expected": [
+        [
+          37
+        ]
+      ],
+      "nodes": 1,
+      "ms": 19.42
+    },
+    {
+      "id": "threshold-fixed",
+      "category": "exact",
+      "variant": "semantic_aggregate_only",
+      "outcome": "correct",
+      "observed": [
+        [
+          37
+        ]
+      ],
+      "expected": [
+        [
+          37
+        ]
+      ],
+      "nodes": 1,
+      "ms": 4.39
+    },
+    {
+      "id": "threshold-fixed",
+      "category": "exact",
+      "variant": "semantic_verified_graph",
+      "outcome": "correct",
+      "observed": [
+        [
+          37
+        ]
+      ],
+      "expected": [
+        [
+          37
+        ]
+      ],
+      "nodes": 1,
+      "ms": 4.15
+    },
+    {
+      "id": "class-restricted",
+      "category": "exact",
+      "variant": "exact_aggregate_only",
+      "outcome": "correct",
+      "observed": [
+        [
+          94.54929577464789
+        ]
+      ],
+      "expected": [
+        [
+          94.54929577464789
+        ]
+      ],
+      "nodes": 1,
+      "ms": 4.56
+    },
+    {
+      "id": "class-restricted",
+      "category": "exact",
+      "variant": "semantic_aggregate_only",
+      "outcome": "correct",
+      "observed": [
+        [
+          94.54929577464789
+        ]
+      ],
+      "expected": [
+        [
+          94.54929577464789
+        ]
+      ],
+      "nodes": 1,
+      "ms": 3.9
+    },
+    {
+      "id": "class-restricted",
+      "category": "exact",
+      "variant": "semantic_verified_graph",
+      "outcome": "correct",
+      "observed": [
+        [
+          94.54929577464789
+        ]
+      ],
+      "expected": [
+        [
+          94.54929577464789
+        ]
+      ],
+      "nodes": 1,
+      "ms": 4.07
+    },
+    {
+      "id": "grouped",
+      "category": "exact",
+      "variant": "exact_aggregate_only",
+      "outcome": "correct",
+      "observed": [
+        [
+          "class_1",
+          1115.7118644067796
+        ],
+        [
+          "class_3",
+          629.8958333333334
+        ],
+        [
+          "class_2",
+          519.5070422535211
+        ]
+      ],
+      "expected": [
+        [
+          "class_1",
+          1115.7118644067796
+        ],
+        [
+          "class_3",
+          629.8958333333334
+        ],
+        [
+          "class_2",
+          519.5070422535211
+        ]
+      ],
+      "nodes": 1,
+      "ms": 24.86
+    },
+    {
+      "id": "grouped",
+      "category": "exact",
+      "variant": "semantic_aggregate_only",
+      "outcome": "correct",
+      "observed": [
+        [
+          "class_1",
+          1115.7118644067796
+        ],
+        [
+          "class_3",
+          629.8958333333334
+        ],
+        [
+          "class_2",
+          519.5070422535211
+        ]
+      ],
+      "expected": [
+        [
+          "class_1",
+          1115.7118644067796
+        ],
+        [
+          "class_3",
+          629.8958333333334
+        ],
+        [
+          "class_2",
+          519.5070422535211
+        ]
+      ],
+      "nodes": 1,
+      "ms": 7.56
+    },
+    {
+      "id": "grouped",
+      "category": "exact",
+      "variant": "semantic_verified_graph",
+      "outcome": "correct",
+      "observed": [
+        [
+          "class_1",
+          1115.7118644067796
+        ],
+        [
+          "class_3",
+          629.8958333333334
+        ],
+        [
+          "class_2",
+          519.5070422535211
+        ]
+      ],
+      "expected": [
+        [
+          "class_1",
+          1115.7118644067796
+        ],
+        [
+          "class_3",
+          629.8958333333334
+        ],
+        [
+          "class_2",
+          519.5070422535211
+        ]
+      ],
+      "nodes": 1,
+      "ms": 5.29
+    },
+    {
+      "id": "normalized-acid",
+      "category": "semantic",
+      "variant": "exact_aggregate_only",
+      "outcome": "unsupported",
+      "observed": null,
+      "expected": [
+        [
+          2.3363483146067416
+        ]
+      ],
+      "nodes": 0,
+      "ms": 0.12
+    },
+    {
+      "id": "normalized-acid",
+      "category": "semantic",
+      "variant": "semantic_aggregate_only",
+      "outcome": "correct",
+      "observed": [
+        [
+          2.336348314606741
+        ]
+      ],
+      "expected": [
+        [
+          2.3363483146067416
+        ]
+      ],
+      "nodes": 1,
+      "ms": 3.1
+    },
+    {
+      "id": "normalized-acid",
+      "category": "semantic",
+      "variant": "semantic_verified_graph",
+      "outcome": "correct",
+      "observed": [
+        [
+          2.336348314606741
+        ]
+      ],
+      "expected": [
+        [
+          2.3363483146067416
+        ]
+      ],
+      "nodes": 1,
+      "ms": 3.11
+    },
+    {
+      "id": "normalized-color",
+      "category": "semantic",
+      "variant": "exact_aggregate_only",
+      "outcome": "unsupported",
+      "observed": null,
+      "expected": [
+        [
+          13
+        ]
+      ],
+      "nodes": 0,
+      "ms": 0.1
+    },
+    {
+      "id": "normalized-color",
+      "category": "semantic",
+      "variant": "semantic_aggregate_only",
+      "outcome": "correct",
+      "observed": [
+        [
+          13
+        ]
+      ],
+      "expected": [
+        [
+          13
+        ]
+      ],
+      "nodes": 1,
+      "ms": 2.99
+    },
+    {
+      "id": "normalized-color",
+      "category": "semantic",
+      "variant": "semantic_verified_graph",
+      "outcome": "correct",
+      "observed": [
+        [
+          13
+        ]
+      ],
+      "expected": [
+        [
+          13
+        ]
+      ],
+      "nodes": 1,
+      "ms": 3.54
+    },
+    {
+      "id": "normalized-phenols",
+      "category": "semantic",
+      "variant": "exact_aggregate_only",
+      "outcome": "unsupported",
+      "observed": null,
+      "expected": [
+        [
+          2.295112359550562
+        ]
+      ],
+      "nodes": 0,
+      "ms": 0.04
+    },
+    {
+      "id": "normalized-phenols",
+      "category": "semantic",
+      "variant": "semantic_aggregate_only",
+      "outcome": "correct",
+      "observed": [
+        [
+          2.295112359550562
+        ]
+      ],
+      "expected": [
+        [
+          2.295112359550562
+        ]
+      ],
+      "nodes": 1,
+      "ms": 1.96
+    },
+    {
+      "id": "normalized-phenols",
+      "category": "semantic",
+      "variant": "semantic_verified_graph",
+      "outcome": "correct",
+      "observed": [
+        [
+          2.295112359550562
+        ]
+      ],
+      "expected": [
+        [
+          2.295112359550562
+        ]
+      ],
+      "nodes": 1,
+      "ms": 2.91
+    },
+    {
+      "id": "normalized-ash",
+      "category": "semantic",
+      "variant": "exact_aggregate_only",
+      "outcome": "unsupported",
+      "observed": null,
+      "expected": [
+        [
+          10.6
+        ]
+      ],
+      "nodes": 0,
+      "ms": 0.04
+    },
+    {
+      "id": "normalized-ash",
+      "category": "semantic",
+      "variant": "semantic_aggregate_only",
+      "outcome": "correct",
+      "observed": [
+        [
+          10.6
+        ]
+      ],
+      "expected": [
+        [
+          10.6
+        ]
+      ],
+      "nodes": 1,
+      "ms": 2.87
+    },
+    {
+      "id": "normalized-ash",
+      "category": "semantic",
+      "variant": "semantic_verified_graph",
+      "outcome": "correct",
+      "observed": [
+        [
+          10.6
+        ]
+      ],
+      "expected": [
+        [
+          10.6
+        ]
+      ],
+      "nodes": 1,
+      "ms": 2.16
+    },
+    {
+      "id": "normalized-filter",
+      "category": "semantic",
+      "variant": "exact_aggregate_only",
+      "outcome": "unsupported",
+      "observed": null,
+      "expected": [
+        [
+          80
+        ]
+      ],
+      "nodes": 0,
+      "ms": 0.04
+    },
+    {
+      "id": "normalized-filter",
+      "category": "semantic",
+      "variant": "semantic_aggregate_only",
+      "outcome": "correct",
+      "observed": [
+        [
+          80
+        ]
+      ],
+      "expected": [
+        [
+          80
+        ]
+      ],
+      "nodes": 1,
+      "ms": 2.44
+    },
+    {
+      "id": "normalized-filter",
+      "category": "semantic",
+      "variant": "semantic_verified_graph",
+      "outcome": "correct",
+      "observed": [
+        [
+          80
+        ]
+      ],
+      "expected": [
+        [
+          80
+        ]
+      ],
+      "nodes": 1,
+      "ms": 3.28
+    },
+    {
+      "id": "norm-group",
+      "category": "semantic",
+      "variant": "exact_aggregate_only",
+      "outcome": "unsupported",
+      "observed": null,
+      "expected": [
+        [
+          "class_3",
+          3.33375
+        ],
+        [
+          "class_1",
+          2.010677966101695
+        ],
+        [
+          "class_2",
+          1.932676056338028
+        ]
+      ],
+      "nodes": 0,
+      "ms": 0.05
+    },
+    {
+      "id": "norm-group",
+      "category": "semantic",
+      "variant": "semantic_aggregate_only",
+      "outcome": "correct",
+      "observed": [
+        [
+          "class_3",
+          3.3337500000000007
+        ],
+        [
+          "class_1",
+          2.0106779661016954
+        ],
+        [
+          "class_2",
+          1.932676056338028
+        ]
+      ],
+      "expected": [
+        [
+          "class_3",
+          3.33375
+        ],
+        [
+          "class_1",
+          2.010677966101695
+        ],
+        [
+          "class_2",
+          1.932676056338028
+        ]
+      ],
+      "nodes": 1,
+      "ms": 5.44
+    },
+    {
+      "id": "norm-group",
+      "category": "semantic",
+      "variant": "semantic_verified_graph",
+      "outcome": "correct",
+      "observed": [
+        [
+          "class_3",
+          3.3337500000000007
+        ],
+        [
+          "class_1",
+          2.0106779661016954
+        ],
+        [
+          "class_2",
+          1.932676056338028
+        ]
+      ],
+      "expected": [
+        [
+          "class_3",
+          3.33375
+        ],
+        [
+          "class_1",
+          2.010677966101695
+        ],
+        [
+          "class_2",
+          1.932676056338028
+        ]
+      ],
+      "nodes": 1,
+      "ms": 5.55
+    },
+    {
+      "id": "above-mean",
+      "category": "graph",
+      "variant": "exact_aggregate_only",
+      "outcome": "unsupported",
+      "observed": null,
+      "expected": [
+        [
+          81
+        ]
+      ],
+      "nodes": 0,
+      "ms": 0.01
+    },
+    {
+      "id": "above-mean",
+      "category": "graph",
+      "variant": "semantic_aggregate_only",
+      "outcome": "unsupported",
+      "observed": null,
+      "expected": [
+        [
+          81
+        ]
+      ],
+      "nodes": 0,
+      "ms": 0.02
+    },
+    {
+      "id": "above-mean",
+      "category": "graph",
+      "variant": "semantic_verified_graph",
+      "outcome": "correct",
+      "observed": [
+        [
+          81
+        ]
+      ],
+      "expected": [
+        [
+          81
+        ]
+      ],
+      "nodes": 2,
+      "ms": 24.43
+    },
+    {
+      "id": "below-mean",
+      "category": "graph",
+      "variant": "exact_aggregate_only",
+      "outcome": "unsupported",
+      "observed": null,
+      "expected": [
+        [
+          56.17977528089888
+        ]
+      ],
+      "nodes": 0,
+      "ms": 0.01
+    },
+    {
+      "id": "below-mean",
+      "category": "graph",
+      "variant": "semantic_aggregate_only",
+      "outcome": "unsupported",
+      "observed": null,
+      "expected": [
+        [
+          56.17977528089888
+        ]
+      ],
+      "nodes": 0,
+      "ms": 0.01
+    },
+    {
+      "id": "below-mean",
+      "category": "graph",
+      "variant": "semantic_verified_graph",
+      "outcome": "correct",
+      "observed": [
+        [
+          56.17977528089888
+        ]
+      ],
+      "expected": [
+        [
+          56.17977528089888
+        ]
+      ],
+      "nodes": 4,
+      "ms": 16.15
+    },
+    {
+      "id": "range",
+      "category": "graph",
+      "variant": "exact_aggregate_only",
+      "outcome": "unsupported",
+      "observed": null,
+      "expected": [
+        [
+          5.06
+        ]
+      ],
+      "nodes": 0,
+      "ms": 0.01
+    },
+    {
+      "id": "range",
+      "category": "graph",
+      "variant": "semantic_aggregate_only",
+      "outcome": "unsupported",
+      "observed": null,
+      "expected": [
+        [
+          5.06
+        ]
+      ],
+      "nodes": 0,
+      "ms": 0
+    },
+    {
+      "id": "range",
+      "category": "graph",
+      "variant": "semantic_verified_graph",
+      "outcome": "correct",
+      "observed": [
+        [
+          5.06
+        ]
+      ],
+      "expected": [
+        [
+          5.06
+        ]
+      ],
+      "nodes": 3,
+      "ms": 12.48
+    },
+    {
+      "id": "ratio",
+      "category": "graph",
+      "variant": "exact_aggregate_only",
+      "outcome": "unsupported",
+      "observed": null,
+      "expected": [
+        [
+          0.13354193776467313
+        ]
+      ],
+      "nodes": 0,
+      "ms": 0.01
+    },
+    {
+      "id": "ratio",
+      "category": "graph",
+      "variant": "semantic_aggregate_only",
+      "outcome": "unsupported",
+      "observed": null,
+      "expected": [
+        [
+          0.13354193776467313
+        ]
+      ],
+      "nodes": 0,
+      "ms": 0
+    },
+    {
+      "id": "ratio",
+      "category": "graph",
+      "variant": "semantic_verified_graph",
+      "outcome": "correct",
+      "observed": [
+        [
+          0.13354193776467313
+        ]
+      ],
+      "expected": [
+        [
+          0.13354193776467313
+        ]
+      ],
+      "nodes": 3,
+      "ms": 8.34
+    },
+    {
+      "id": "percent-change",
+      "category": "graph",
+      "variant": "exact_aggregate_only",
+      "outcome": "unsupported",
+      "observed": null,
+      "expected": [
+        [
+          114.76356885693737
+        ]
+      ],
+      "nodes": 0,
+      "ms": 0.02
+    },
+    {
+      "id": "percent-change",
+      "category": "graph",
+      "variant": "semantic_aggregate_only",
+      "outcome": "unsupported",
+      "observed": null,
+      "expected": [
+        [
+          114.76356885693737
+        ]
+      ],
+      "nodes": 0,
+      "ms": 0
+    },
+    {
+      "id": "percent-change",
+      "category": "graph",
+      "variant": "semantic_verified_graph",
+      "outcome": "correct",
+      "observed": [
+        [
+          114.76356885693737
+        ]
+      ],
+      "expected": [
+        [
+          114.76356885693737
+        ]
+      ],
+      "nodes": 3,
+      "ms": 8.47
+    },
+    {
+      "id": "nested",
+      "category": "graph",
+      "variant": "exact_aggregate_only",
+      "outcome": "unsupported",
+      "observed": null,
+      "expected": [
+        [
+          45.50561797752809
+        ]
+      ],
+      "nodes": 0,
+      "ms": 0.01
+    },
+    {
+      "id": "nested",
+      "category": "graph",
+      "variant": "semantic_aggregate_only",
+      "outcome": "unsupported",
+      "observed": null,
+      "expected": [
+        [
+          45.50561797752809
+        ]
+      ],
+      "nodes": 0,
+      "ms": 0
+    },
+    {
+      "id": "nested",
+      "category": "graph",
+      "variant": "semantic_verified_graph",
+      "outcome": "correct",
+      "observed": [
+        [
+          45.50561797752809
+        ]
+      ],
+      "expected": [
+        [
+          45.50561797752809
+        ]
+      ],
+      "nodes": 4,
+      "ms": 10.39
+    },
+    {
+      "id": "reused",
+      "category": "graph",
+      "variant": "exact_aggregate_only",
+      "outcome": "unsupported",
+      "observed": null,
+      "expected": [
+        [
+          1
+        ]
+      ],
+      "nodes": 0,
+      "ms": 0.01
+    },
+    {
+      "id": "reused",
+      "category": "graph",
+      "variant": "semantic_aggregate_only",
+      "outcome": "unsupported",
+      "observed": null,
+      "expected": [
+        [
+          1
+        ]
+      ],
+      "nodes": 0,
+      "ms": 0
+    },
+    {
+      "id": "reused",
+      "category": "graph",
+      "variant": "semantic_verified_graph",
+      "outcome": "correct",
+      "observed": [
+        [
+          1
+        ]
+      ],
+      "expected": [
+        [
+          1
+        ]
+      ],
+      "nodes": 2,
+      "ms": 4.36
+    },
+    {
+      "id": "dependent-nested",
+      "category": "graph",
+      "variant": "exact_aggregate_only",
+      "outcome": "unsupported",
+      "observed": null,
+      "expected": [
+        [
+          -16
+        ]
+      ],
+      "nodes": 0,
+      "ms": 0.01
+    },
+    {
+      "id": "dependent-nested",
+      "category": "graph",
+      "variant": "semantic_aggregate_only",
+      "outcome": "unsupported",
+      "observed": null,
+      "expected": [
+        [
+          -16
+        ]
+      ],
+      "nodes": 0,
+      "ms": 0
+    },
+    {
+      "id": "dependent-nested",
+      "category": "graph",
+      "variant": "semantic_verified_graph",
+      "outcome": "correct",
+      "observed": [
+        [
+          -16
+        ]
+      ],
+      "expected": [
+        [
+          -16
+        ]
+      ],
+      "nodes": 4,
+      "ms": 11.96
+    },
+    {
+      "id": "gross-net",
+      "category": "ambiguity",
+      "variant": "exact_aggregate_only",
+      "outcome": "unsupported",
+      "observed": null,
+      "expected": "clarify",
+      "nodes": 0,
+      "ms": 0.05
+    },
+    {
+      "id": "gross-net",
+      "category": "ambiguity",
+      "variant": "semantic_aggregate_only",
+      "outcome": "correct",
+      "observed": "clarify",
+      "expected": "clarify",
+      "nodes": 0,
+      "ms": 1.59
+    },
+    {
+      "id": "gross-net",
+      "category": "ambiguity",
+      "variant": "semantic_verified_graph",
+      "outcome": "correct",
+      "observed": "clarify",
+      "expected": "clarify",
+      "nodes": 0,
+      "ms": 0.14
+    },
+    {
+      "id": "units-ambiguous",
+      "category": "ambiguity",
+      "variant": "exact_aggregate_only",
+      "outcome": "unsupported",
+      "observed": null,
+      "expected": "clarify",
+      "nodes": 0,
+      "ms": 0.02
+    },
+    {
+      "id": "units-ambiguous",
+      "category": "ambiguity",
+      "variant": "semantic_aggregate_only",
+      "outcome": "correct",
+      "observed": "clarify",
+      "expected": "clarify",
+      "nodes": 0,
+      "ms": 0.22
+    },
+    {
+      "id": "units-ambiguous",
+      "category": "ambiguity",
+      "variant": "semantic_verified_graph",
+      "outcome": "correct",
+      "observed": "clarify",
+      "expected": "clarify",
+      "nodes": 0,
+      "ms": 0.07
+    },
+    {
+      "id": "nested-ambiguous",
+      "category": "ambiguity",
+      "variant": "exact_aggregate_only",
+      "outcome": "unsupported",
+      "observed": null,
+      "expected": "clarify",
+      "nodes": 0,
+      "ms": 0
+    },
+    {
+      "id": "nested-ambiguous",
+      "category": "ambiguity",
+      "variant": "semantic_aggregate_only",
+      "outcome": "unsupported",
+      "observed": null,
+      "expected": "clarify",
+      "nodes": 0,
+      "ms": 0
+    },
+    {
+      "id": "nested-ambiguous",
+      "category": "ambiguity",
+      "variant": "semantic_verified_graph",
+      "outcome": "correct",
+      "observed": "clarify",
+      "expected": "clarify",
+      "nodes": 0,
+      "ms": 0.05
+    },
+    {
+      "id": "unit-confirmation",
+      "category": "ambiguity",
+      "variant": "exact_aggregate_only",
+      "outcome": "unsupported",
+      "observed": null,
+      "expected": "clarify",
+      "nodes": 0,
+      "ms": 0.01
+    },
+    {
+      "id": "unit-confirmation",
+      "category": "ambiguity",
+      "variant": "semantic_aggregate_only",
+      "outcome": "correct",
+      "observed": "clarify",
+      "expected": "clarify",
+      "nodes": 0,
+      "ms": 0.03
+    },
+    {
+      "id": "unit-confirmation",
+      "category": "ambiguity",
+      "variant": "semantic_verified_graph",
+      "outcome": "correct",
+      "observed": "clarify",
+      "expected": "clarify",
+      "nodes": 0,
+      "ms": 0.02
+    }
+  ]
+}

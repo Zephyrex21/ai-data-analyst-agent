@@ -24,15 +24,17 @@ The application includes a **bundled sales dataset** (1,440 rows) for a quick de
 
 ## Engineering highlights
 
-> Engineered an agentic data analysis system featuring structured analytical planning, deterministic SQL compilation, independent numerical verification for supported queries, self-correction, multi-provider LLM failover, and a reproducible evaluation framework with 360 passing automated tests.
+> Engineered an agentic data analysis system featuring structured analytical planning, deterministic SQL compilation, independent numerical verification for supported queries, self-correction, multi-provider LLM failover, and a reproducible evaluation framework with 382 passing automated tests.
 
 | Evidence | Result |
 |---|---:|
-| Automated tests | **360 / 360 passed** |
+| Automated tests | **382 / 382 passed** |
 | Offline numerical execution checks | **150 / 150 passed** |
 | Structured-plan gold-answer cases | **15 / 15 passed** |
 | Natural-language local planner → DuckDB → independent check | **116 / 116 first-attempt correct** (108 synthetic + 8 Iris) |
 | Live, single-request AI evaluation (after contract fix) | **5 / 8 correct and independently verified** |
+| Controlled semantic / graph ablation (22 numeric + 4 clarification cases) | **26 / 26** full graph, 8 / 26 exact baseline |
+| Injected incorrect numerical results blocked | **6 / 6** |
 | Latest small live retest with format correction | **2/3 first attempt → 3/3 corrected** (4 requests) |
 
 The live run includes three HTTP 502 failures in its denominator. The local-language benchmark covers a deliberately constrained grammar, not unconstrained AI understanding. The fixed-plan benchmark measures calculation correctness. See the [published methodology and both live runs](docs/benchmark.md).
@@ -47,7 +49,8 @@ The live run includes three HTTP 502 failures in its denominator. The local-lang
 | Reproducible evaluation | Version-controlled synthetic fixtures, gold answers, offline checks and published live-model outcomes |
 | Local analytical planner | Strict schema-aware grammar for unambiguous aggregate questions; zero model calls, fallback to AI for unsupported wording |
 | Multi-dataset Analysis Lab | Up to five retained files, inferred key candidates, confirmed many-to-one SQL joins and independent row-level verification |
-| Dependent workflows | Two verified scalar tasks plus a verified share, ratio or difference, with exportable evidence |
+| Semantic intelligence | Exact and spacing-normalized schema binding; ambiguous business terms, units and aliases require clarification, with no API call |
+| Dependent workflows | Dynamic bounded task DAG (up to 12 nodes), nested scalar formulas, dependent aggregate thresholds, shared-subtask reuse, topological validation and exportable verified evidence |
 | Session observability | Query-generation attempts, provider-reported token counts, latency, error category, per-answer traces and metrics JSON |
 | Self-correcting execution | Up to three attempts with validation and execution feedback |
 | Provider resilience | Groq, Gemini, Mistral, Cerebras and Cohere; preferred provider then configured fallbacks |
@@ -72,7 +75,16 @@ Try with bundled sales and [region-teams.csv](public/region-teams.csv):
 - `Share of total revenue where lookup_team = 'Alpine' versus total revenue`
 - `Difference of maximum revenue versus minimum revenue`
 
-The Lab decomposes the supported composite question grammar into two scalar tasks, executes each through DuckDB, checks each independently, then executes and verifies the final arithmetic. No generative narration or raw data is sent to a model. Inspect the evidence and export JSON. An invalid step, zero denominator or mismatch prevents publication. This bounded workflow is not an unrestricted autonomous agent or arbitrary multi-table query engine.
+The chat and Lab now construct a dependency graph from supported composite questions. Each node executes against DuckDB and an independently computed result; identical subexpressions are deduplicated. Supported arithmetic is add, difference, product, ratio, share (percentage) and percent_change (difference divided by absolute baseline); count_above and count_below use a verified scalar as their threshold. For example:
+
+- `How many rows have revenue above its average?`
+- `What percentage of rows have revenue above its average?`
+- `share(count_above(revenue, average revenue), count rows)`
+- `difference(count_above(revenue, average revenue), count_below(revenue, average revenue))`
+
+The graph uses a maximum of 12 nodes and six dependency levels, rejects cycles, missing dependencies and grouped scalar operands, and runs in topological order. Invalid steps, zero denominators or numerical disagreements stop downstream execution and prevent publishing a final answer. Chat displays the verified graph and exports evidence; Analysis Lab also retains the cross-file context. The planner is a bounded deterministic grammar, not unrestricted model-generated autonomy or adaptive replanning. Unsupported ordinary questions still use the existing AI path; unsupported explicit graph expressions receive guidance.
+
+Schema resolution normalizes camelCase, underscores, whitespace and letter case. If “revenue” has only a potential unit-specific match or several candidates such as `gross_revenue_usd` and `net_revenue_eur`, the app asks for the exact field instead of assuming meaning or converting units. No model tokens are consumed on supported local requests or clarifications.
 
 Session observability shows per-provider query-generation attempts, HTTP success, elapsed milliseconds, actual reported input/output tokens when available, and failure categories; optional narration/caption calls are outside this view. Metrics stay in memory and can be exported without questions, prompts or data values. The provider's HTTP success is not the same as semantic answer accuracy.
 
@@ -107,7 +119,10 @@ flowchart TD
     QUESTION["Natural-language question"] --> CACHE{"Local cache / display tweak?"}
     CACHE -->|Hit| RESULT["Interactive result"]
     CACHE -->|Miss| LOCAL{"Local grammar matches?"}
-    LOCAL -->|Yes| PLAN
+    LOCAL -->|Exact or normalized| PLAN
+    LOCAL -->|Ambiguous| CLARIFY["Ask for exact column"]
+    LOCAL -->|Composite| DAG["Build and validate dependency graph"]
+    DAG --> PLAN
     LOCAL -->|No| API["Vercel query API"]
     PARSE -->|Selected context| API
     API --> PROVIDERS["Preferred LLM + configured fallback chain"]
@@ -294,6 +309,8 @@ The check tests arithmetic and grouping **for the interpreted plan**, not whethe
 ### Reproducible benchmarks
 
 - `npm run benchmark`: 150 deterministic DuckDB numerical checks on bundled sales data (no model).
+- `npm run benchmark:ablation`: controlled component comparison with 22 numerical questions on previously unused Wine chemistry data and four semantic clarification cases; independently generated Python gold answers. See [ablation methodology and results](docs/ablation.md).
+- `npm run benchmark:llm-ablation -- --dry-run`: no-cost inspection of the opt-in same-model comparison harness. Live runs require a personal key and explicit request budget; none were performed in this release.
 - `npm run benchmark:accuracy`: 116 question-to-answer evaluations across six synthetic domains and the real Iris dataset; 116/116 first attempt, no model calls.
 - `npm run benchmark:plans`: 15 fixed, manually specified gold-answer cases across synthetic sales, school and inventory datasets, using the plan compiler, real DuckDB-WASM and independent calculation (no model).
 - `BENCH_LIMIT=8 npm run benchmark:ai`: opt-in live test of actual AI-generated structured plans against the same gold answers. One API request per case, synthetic schema only, no captions or retries by default (set `BENCH_CORRECT=1` to measure a single malformed-format compatibility retry); provider failover may use additional upstream calls. Set `BENCH_URL`, `BENCH_PROVIDER`, and `BENCH_OUTPUT` to choose endpoint, provider, and JSON report path. Requires Node 24+. API errors, incorrect plans, and non-plan responses count as failures; rate limiting stops the run. This assesses the supported plan subset, not arbitrary SQL/Python model accuracy.
