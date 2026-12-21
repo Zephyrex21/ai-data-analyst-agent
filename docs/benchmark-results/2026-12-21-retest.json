@@ -1,0 +1,199 @@
+{
+  "version": 1,
+  "mode": "live_model",
+  "endpoint": "https://ai-data-analyst-agent-one.vercel.app",
+  "requestedProvider": "groq",
+  "runAt": "2026-12-21T11:13:38.756Z",
+  "suiteSize": 15,
+  "requestedCases": 8,
+  "nativePlans": 5,
+  "recoveredPlans": 0,
+  "attempted": 8,
+  "correct": 5,
+  "accuracyOverAttempted": 0.625,
+  "results": [
+    {
+      "id": "sales-total",
+      "outcome": "correct",
+      "actualProvider": "groq",
+      "planSource": "model",
+      "verification": "verified",
+      "plan": {
+        "version": 1,
+        "operation": "sum",
+        "column": "revenue",
+        "groupBy": [],
+        "filters": [],
+        "sort": "desc",
+        "limit": 5000
+      },
+      "expected": [
+        [
+          400
+        ]
+      ],
+      "observed": [
+        [
+          400
+        ]
+      ],
+      "ms": 4480
+    },
+    {
+      "id": "school-avg",
+      "outcome": "api_error",
+      "httpStatus": 502,
+      "ms": 919
+    },
+    {
+      "id": "stock-top",
+      "outcome": "correct",
+      "actualProvider": "gemini",
+      "planSource": "model",
+      "verification": "verified",
+      "plan": {
+        "version": 1,
+        "operation": "sum",
+        "column": "quantity",
+        "groupBy": [
+          "warehouse"
+        ],
+        "filters": [],
+        "sort": "desc",
+        "limit": 1
+      },
+      "expected": [
+        [
+          "West",
+          10
+        ]
+      ],
+      "observed": [
+        [
+          "West",
+          10
+        ]
+      ],
+      "ms": 5497
+    },
+    {
+      "id": "sales-filter",
+      "outcome": "api_error",
+      "httpStatus": 502,
+      "ms": 4459
+    },
+    {
+      "id": "school-count",
+      "outcome": "correct",
+      "actualProvider": "gemini",
+      "planSource": "model",
+      "verification": "verified",
+      "plan": {
+        "version": 1,
+        "operation": "count_rows",
+        "groupBy": [],
+        "filters": [],
+        "sort": "desc",
+        "limit": 5000
+      },
+      "expected": [
+        [
+          6
+        ]
+      ],
+      "observed": [
+        [
+          6
+        ]
+      ],
+      "ms": 3840
+    },
+    {
+      "id": "stock-threshold",
+      "outcome": "correct",
+      "actualProvider": "gemini",
+      "planSource": "model",
+      "verification": "verified",
+      "plan": {
+        "version": 1,
+        "operation": "count_rows",
+        "groupBy": [],
+        "filters": [
+          {
+            "column": "quantity",
+            "op": "gt",
+            "value": 3
+          }
+        ],
+        "sort": "desc",
+        "limit": 5000
+      },
+      "expected": [
+        [
+          2
+        ]
+      ],
+      "observed": [
+        [
+          2
+        ]
+      ],
+      "ms": 3934
+    },
+    {
+      "id": "sales-group",
+      "outcome": "correct",
+      "actualProvider": "gemini",
+      "planSource": "model",
+      "verification": "verified",
+      "plan": {
+        "version": 1,
+        "operation": "sum",
+        "column": "revenue",
+        "groupBy": [
+          "region"
+        ],
+        "filters": [],
+        "sort": "desc",
+        "limit": 5000
+      },
+      "expected": [
+        [
+          "North",
+          220
+        ],
+        [
+          "South",
+          140
+        ],
+        [
+          "East",
+          40
+        ]
+      ],
+      "observed": [
+        [
+          "North",
+          220
+        ],
+        [
+          "South",
+          140
+        ],
+        [
+          "East",
+          40
+        ]
+      ],
+      "ms": 7788
+    },
+    {
+      "id": "school-distinct",
+      "outcome": "api_error",
+      "httpStatus": 502,
+      "ms": 494
+    }
+  ],
+  "commit": "76513db9f51fe7dc228236ae30c1d0fec79f796a",
+  "note": "Single-request benchmark. Three HTTP 502 responses are counted as failures; five native plans were correct and independently verified. No claim of general model accuracy."
+}

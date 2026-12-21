@@ -254,7 +254,7 @@ export default async function handler(req: Request): Promise<Response> {
     const parsed = parseModelJson<ParsedModelResponse>(raw);
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
       return jsonResponse(
-        { error: "Model response wasn't valid JSON and couldn't be parsed." },
+        { reason:"invalid_model_response", error: "Model response wasn't valid JSON and couldn't be parsed." },
         502
       );
     }
@@ -286,15 +286,15 @@ export default async function handler(req: Request): Promise<Response> {
     }
 
     if (parsed.engine !== "sql" && parsed.engine !== "python") {
-      return jsonResponse({ error: "Model returned an unknown engine." }, 502);
+      return jsonResponse({ reason:"invalid_model_response", error: "Model returned an unknown engine." }, 502);
     }
     if (parsed.plan !== undefined && body.planVersion === PLAN_VERSION && parsed.engine === "sql") {
       try {
         return jsonResponse({ engine: "sql", plan: parsePlan(parsed.plan), planSource:"model", provider: providerUsed }, 200);
-      } catch { return jsonResponse({ error: "Model returned an invalid analytical plan." }, 502); }
+      } catch { return jsonResponse({ reason:"invalid_model_response", error: "Model returned an invalid analytical plan." }, 502); }
     }
     if (!validText(parsed.code,20000)) {
-      return jsonResponse({ error: "Model response was missing code." }, 502);
+      return jsonResponse({ reason:"invalid_model_response", error: "Model response was missing code." }, 502);
     }
 
     const code = parsed.engine === "sql" ? cleanSql(parsed.code) : parsed.code.trim();

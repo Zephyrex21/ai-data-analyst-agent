@@ -16,3 +16,4 @@ This suite covers the version-1 single-aggregate plan subset only. It cannot est
 ## Published runs
 
 - [Initial live run](benchmark-results/2026-12-21-initial.json): 0/8 structured plans; all eight returned non-plan responses. This revealed an instruction-adherence issue rather than establishing wrong numerical answers. The follow-up implementation strengthens the prompt and adds conservative SQL recovery.
+- [Retest after the contract fix](benchmark-results/2026-12-21-retest.json): 5/8 (62.5%) correct and independently verified; all five successful plans were native model outputs, while three requests failed with HTTP 502. No retry or answer caption was used. The successful outputs all agreed with the gold answer; API failures remain failures in the denominator. The application subsequently added a one-time compatibility retry for explicitly malformed response formats (not measured in these one-request benchmarks).

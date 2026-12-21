@@ -1,4 +1,4 @@
-import { PLAN_VERSION, type AnalysisPlan } from "./analysisPlan";
+import { PLAN_VERSION, recoverPlanFromSql, type AnalysisPlan } from "./analysisPlan";
 import { isProviderId, DEFAULT_PROVIDER, type ProviderId } from "./providers";
 
 export class LlmError extends Error {}
@@ -44,7 +44,8 @@ export async function generateQuery(
   previousAttempt?: PreviousAttempt | null,
   history?: HistoryTurn[],
   provider?: string,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  allowPlan = true
 ): Promise<GeneratedQuery> {
   let res: Response;
   try {
@@ -54,7 +55,7 @@ export async function generateQuery(
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         question,
-        planVersion: PLAN_VERSION,
+        planVersion: allowPlan ? PLAN_VERSION : undefined,
         schemaDescription,
         previousAttempt: previousAttempt ?? null,
         history: history ?? [],
@@ -84,6 +85,10 @@ export async function generateQuery(
     throw new LlmError("Server returned a response that claimed to be JSON but wasn't.");
   }
 
+  if (!res.ok && data?.reason === "invalid_model_response" && allowPlan && !signal?.aborted) {
+    // One compatibility retry for an explicitly malformed model response; no retry for rate limits or outages.
+    return generateQuery(question,schemaDescription,previousAttempt,history,provider,signal,false);
+  }
   if (res.ok && data.error && (data.reason === "off_topic" || data.reason === "unavailable")) {
     throw new DatasetGuidance(data.error);
   }
@@ -97,10 +102,11 @@ export async function generateQuery(
   if (data.engine !== "insights" && data.engine !== "meta" && !data.code && !(data.engine === "sql" && data.plan)) {
     throw new LlmError("Server didn't return any code.");
   }
+  const recovered = data.engine === "sql" && !data.plan && data.code ? recoverPlanFromSql(data.code) : null;
   return {
     engine: data.engine,
     code: data.code ?? "",
-    plan: data.plan, planSource: data.planSource,
+    plan: data.plan ?? recovered ?? undefined, planSource: data.planSource ?? (recovered ? "sql_recovery" : undefined),
     provider: isProviderId(data.provider) ? data.provider : DEFAULT_PROVIDER,
   };
 }
