@@ -155,6 +155,7 @@ export function AnswerCard({
 
           {narrative && <div className="analysis-narrative">
             <p className="whitespace-pre-wrap leading-relaxed break-words">{narrative}</p>
+            {result?.truncated && <p className="text-xs text-[var(--color-text-muted)]">Result limited to the first 5,000 rows. Narrow your question for a complete result.</p>}
             {statsSummary && <details className="analysis-code mt-3"><summary><WorkspaceIcon name="table" width={16} height={16}/> Computed statistics <WorkspaceIcon name="chevron" width={14} height={14} className="ml-auto"/></summary><pre>{statsSummary}</pre></details>}
           </div>}
 

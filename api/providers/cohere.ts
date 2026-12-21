@@ -12,10 +12,12 @@ export const COHERE_LABEL = "Cohere — Command A";
 export async function callCohere(
   apiKey: string,
   systemPrompt: string,
-  userPrompt: string
+  userPrompt: string,
+  signal?: AbortSignal
 ): Promise<string> {
   const res = await fetch(COHERE_API_URL, {
     method: "POST",
+    signal,
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${apiKey}`,

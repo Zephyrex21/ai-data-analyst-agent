@@ -12,10 +12,12 @@ export const CEREBRAS_LABEL = "Cerebras — gpt-oss-120b";
 export async function callCerebras(
   apiKey: string,
   systemPrompt: string,
-  userPrompt: string
+  userPrompt: string,
+  signal?: AbortSignal
 ): Promise<string> {
   const res = await fetch(CEREBRAS_API_URL, {
     method: "POST",
+    signal,
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${apiKey}`,

@@ -1,5 +1,5 @@
 import * as XLSX from "xlsx";
-import { buildParsedTable, MAX_ACCEPTED_SIZE_BYTES, CsvValidationError, type ParsedCsv } from "./csv";
+import { buildParsedTable, normalizeHeaders, assertTableSize, MAX_ACCEPTED_SIZE_BYTES, CsvValidationError, type ParsedCsv } from "./csv";
 
 export function assertIsXlsxFile(file: File): void {
   const lower = file.name.toLowerCase();
@@ -24,7 +24,7 @@ export async function parseXlsxFile(file: File): Promise<ParsedCsv> {
   let workbook: XLSX.WorkBook;
   try {
     const buffer = await file.arrayBuffer();
-    workbook = XLSX.read(buffer, { type: "array" });
+    workbook = XLSX.read(buffer, { type: "array", cellDates: true });
   } catch (err) {
     throw new CsvValidationError(
       `Failed to read "${file.name}": ${err instanceof Error ? err.message : String(err)}`
@@ -38,16 +38,15 @@ export async function parseXlsxFile(file: File): Promise<ParsedCsv> {
   const sheetName = workbook.SheetNames[0];
   const sheet = workbook.Sheets[sheetName];
 
-  // header: 1 gives an array of arrays (row 0 = header) instead of guessing
-  // column names itself; raw: false formats values as their DISPLAYED
-  // string (e.g. a date cell becomes "2024-01-30", not an Excel serial
-  // number) so this flows through the exact same string-based type
-  // inference the CSV path already uses — no separate number/date handling
-  // needed for this format.
+  // Preserve stored numeric precision rather than formatted display text.
+  if (sheet["!ref"]) {
+    const range = XLSX.utils.decode_range(sheet["!ref"]);
+    assertTableSize(range.e.c-range.s.c+1, range.e.r-range.s.r+1);
+  }
   const grid = XLSX.utils.sheet_to_json<unknown[]>(sheet, {
     header: 1,
     defval: "",
-    raw: false,
+    raw: true,
     blankrows: false,
   });
 
@@ -58,13 +57,14 @@ export async function parseXlsxFile(file: File): Promise<ParsedCsv> {
   }
 
   const [headerRow, ...dataRows] = grid;
-  const rawColumns = headerRow.map((cell, i) => {
-    const name = String(cell ?? "").trim();
-    return name || `column_${i + 1}`; // guard against a blank header cell
-  });
+  const rawColumns = normalizeHeaders(headerRow);
+  assertTableSize(rawColumns.length, dataRows.length);
+  const cellText = (value: unknown) => value instanceof Date
+    ? value.toISOString().replace(/T00:00:00\.000Z$/, "")
+    : String(value ?? "");
 
   const rows: Record<string, string>[] = dataRows.map((row) =>
-    Object.fromEntries(rawColumns.map((col, i) => [col, String(row[i] ?? "")]))
+    Object.fromEntries(rawColumns.map((col, i) => [col, cellText(row[i])]))
   );
 
   const extraWarnings: string[] = [];

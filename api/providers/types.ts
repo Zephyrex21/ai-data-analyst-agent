@@ -18,7 +18,8 @@ export class ProviderError extends Error {
 export type ProviderCallFn = (
   apiKey: string,
   systemPrompt: string,
-  userPrompt: string
+  userPrompt: string,
+  signal?: AbortSignal
 ) => Promise<string>;
 
 export interface ProviderConfig {

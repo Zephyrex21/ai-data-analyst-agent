@@ -5,19 +5,21 @@ import type { Field } from "apache-arrow";
 export interface QueryResult {
   columns: string[];
   rows: Record<string, unknown>[];
+  truncated?: boolean;
 }
 
 export class SqlExecutionError extends Error {}
 
 let dbSingleton: AsyncDuckDB | null = null;
 let dbInitPromise: Promise<AsyncDuckDB> | null = null;
+let generation = 0;
 
 export function interruptDatabase() {
   const db = dbSingleton;
-  if (!db) return;
+  generation++;
   dbSingleton = null;
   dbInitPromise = null;
-  void db.terminate().catch(() => {});
+  if (db) void db.terminate().catch(() => {});
 }
 
 /**
@@ -34,6 +36,7 @@ async function getDb(): Promise<AsyncDuckDB> {
   if (dbSingleton) return dbSingleton;
   if (dbInitPromise) return dbInitPromise;
 
+  const version = generation;
   dbInitPromise = (async () => {
     const duckdb = await import("@duckdb/duckdb-wasm");
     const bundles = duckdb.getJsDelivrBundles();
@@ -52,9 +55,10 @@ async function getDb(): Promise<AsyncDuckDB> {
     catch (error) { worker.terminate(); throw error; }
     finally { URL.revokeObjectURL(workerUrl); }
 
+    if (version !== generation) { await db.terminate(); throw new SqlExecutionError("Database initialization cancelled."); }
     dbSingleton = db;
     return db;
-  })().catch(error => { dbInitPromise = null; throw error; });
+  })().catch(error => { if (version === generation) dbInitPromise = null; throw error; });
 
   return dbInitPromise;
 }
@@ -64,8 +68,12 @@ async function getDb(): Promise<AsyncDuckDB> {
  * any existing table of the same name so re-uploads work cleanly).
  */
 export async function loadCsvAsTable(file: File, tableName: string): Promise<void> {
+  // A new dataset receives a fresh database and a fresh external-access policy.
+  interruptDatabase();
+  const version=generation;
   const db = await getDb();
   const text = await file.text();
+  if(version!==generation) throw new SqlExecutionError("Dataset load cancelled.");
   const virtualFileName = `${tableName}.csv`;
 
   await db.registerFileText(virtualFileName, text);
@@ -76,6 +84,8 @@ export async function loadCsvAsTable(file: File, tableName: string): Promise<voi
       `CREATE OR REPLACE TABLE ${quoteIdent(tableName)} AS
        SELECT * FROM read_csv_auto('${virtualFileName}', header=true, sample_size=-1)`
     );
+    await db.dropFile(virtualFileName);
+    await conn.query("SET enable_external_access = false");
   } catch (err) {
     throw new SqlExecutionError(
       `DuckDB couldn't load this CSV: ${err instanceof Error ? err.message : String(err)}`
@@ -92,7 +102,9 @@ export async function runQuery(sql: string): Promise<QueryResult> {
     const result = await conn.query(sql);
     const fields = result.schema.fields;
     const columns = fields.map((f) => f.name);
+    if (result.numRows > 5000 || result.numCols > 2048) throw new SqlExecutionError("Result exceeds the row or column limit. Narrow the query.");
     const rows = result.toArray().map((row) => serializeRow(row.toJSON(), fields));
+    if (JSON.stringify(rows).length > 2_000_000) throw new SqlExecutionError("Result exceeds 2 MB. Select fewer rows or columns.");
     return { columns, rows };
   } catch (err) {
     throw new SqlExecutionError(err instanceof Error ? err.message : String(err));
@@ -110,7 +122,7 @@ function serializeRow(
   row: Record<string, unknown>,
   fields: Field[]
 ): Record<string, unknown> {
-  const out: Record<string, unknown> = {};
+  const out: Record<string, unknown> = Object.create(null);
   for (const field of fields) {
     const col = field.name;
     const value = row[col];

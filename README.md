@@ -102,7 +102,7 @@ Code validation and retries improve reliability, but neither the heuristic valid
 
 ### Data and privacy
 
-The uploaded file is parsed and queried locally. AI requests can include questions, column names/types, sampled rows, previous result summaries or computed statistics. If optional Supabase authentication is enabled and you sign in, completed question history, code and result summaries may also be saved. Do not submit sensitive data unless you are comfortable with that processing.
+The uploaded file is parsed and queried locally. AI requests include questions and column names/types; prior questions and retry code may also be sent. By default, sample values, result summaries, detailed execution errors and computed statistics are withheld, and AI result captions are skipped. The session checkbox **Share sample values and results with AI** explicitly enables those additional disclosures (including to fallback providers). Account history is separately opt-in for signed-in users. Questions and schema can themselves contain sensitive information; do not submit confidential data without appropriate authorization.
 
 ## Technology stack
 
@@ -235,14 +235,21 @@ Coverage includes file parsing, schema and code validation, self-correction orch
 
 Import this repository into Vercel and configure at least one model provider key. Optional authentication requires applying the included Supabase migration and configuring Google OAuth. Optional shared rate limiting requires Upstash credentials. Preview deployments are useful for reviewing UI changes before updating production.
 
+## Security and performance hardening
+
+- Input bounds: 128 KiB maximum API body, 2,000-character question, bounded conversation context and 20,000-character generated code.
+- Provider calls abort on timeout; fallback attempts share a 45-second budget. Error logs omit provider response bodies and IP values.
+- SQL and Python results are bounded; Python is loaded on demand. Automatic correlations cover the first 12 numeric columns (request a focused analysis for other relationships).
+- Regression checks: `npm test`, `npm run benchmark`, `npm audit --omit=dev`, and `python -B eval/python_policy.py` with pandas and NumPy installed.
+
 ## Limitations
 
 - One active table. The local join accepts a unique lookup key and produces a flat table. Many-to-many joins and arbitrary cross-file SQL are unsupported.
-- Excel uses the first sheet; JSON requires a top-level array of objects.
+- Excel uses the first sheet; JSON requires a top-level array of objects. Uploads are limited to 25 MB, 512 columns and 2 million cells. Excel values use stored precision, not display formatting.
 - Results depend on the uploaded file's quality, schema inference and generated analysis code.
-- The validators are heuristic and not a general-purpose security sandbox.
-- Initial WASM downloads may take time; third-party provider and CDN availability affect live use.
-- Anonymous sessions are not persisted. Optional signed-in history stores summaries rather than the full dataset.
+- The SQL token policy restricts tables and functions, clamps the outer result to 5,000 rows, and disables DuckDB external access after loading. The Python AST policy restricts imports, operations and attributes, and each run uses a clean namespace and copied dataframe. Neither policy is a formally isolated sandbox; hostile code requires stronger isolation.
+- Python initializes only when requested. Initial WASM downloads may take time; third-party provider and CDN availability affect live use.
+- History is not saved unless signed-in users explicitly enable saving. Optional signed-in history stores questions, code and summaries rather than the full dataset.
 - Free-tier availability and hosting costs depend on provider limits and deployment configuration.
 
 ## Additional documentation

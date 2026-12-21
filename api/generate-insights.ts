@@ -1,5 +1,5 @@
 import { DEFAULT_PROVIDER, isProviderId, ProviderError, callWithFallback, type ProviderId } from "./providers";
-import { jsonResponse, log, parseModelJson } from "./_lib/util";
+import { jsonResponse, log, parseModelJson, readRequestObject, validText } from "./_lib/util";
 import { checkRateLimit } from "./_lib/rateLimit";
 
 export const config = { runtime: "edge" };
@@ -45,17 +45,12 @@ export default async function handler(req: Request): Promise<Response> {
     return jsonResponse({ error: "Too many requests. Please wait a moment and try again." }, 429);
   }
 
-  let body: RequestBody;
-  try {
-    body = await req.json();
-  } catch {
-    return jsonResponse({ error: "Invalid request body." }, 400);
+  const rawBody = await readRequestObject(req);
+  if (!rawBody || !validText(rawBody.question,2000) || !validText(rawBody.statsSummary,24000)) {
+    return jsonResponse({ error: "Invalid or oversized question/statsSummary." },400);
   }
-
-  const { question, statsSummary } = body;
-  if (!question?.trim() || !statsSummary?.trim()) {
-    return jsonResponse({ error: "Missing question or statsSummary." }, 400);
-  }
+  const body = rawBody as unknown as RequestBody;
+  const {question,statsSummary} = body;
 
   const preferredProvider: ProviderId = isProviderId(body.provider) ? body.provider : DEFAULT_PROVIDER;
 
@@ -64,7 +59,7 @@ export default async function handler(req: Request): Promise<Response> {
   const userPrompt = `Dataset statistics:\n${statsSummary}\n\nQuestion: ${question}`;
 
   try {
-    const { raw, providerUsed } = await callWithFallback(preferredProvider, SYSTEM_PROMPT, userPrompt, log);
+    const { raw, providerUsed } = await callWithFallback(preferredProvider, SYSTEM_PROMPT, userPrompt, log, req.signal);
 
     const parsed = parseModelJson<ParsedInsightResponse>(raw);
     if (!parsed || typeof parsed.narrative !== "string" || !parsed.narrative.trim()) {
@@ -82,10 +77,10 @@ export default async function handler(req: Request): Promise<Response> {
     }
     log("insights_unhandled_exception", {
       preferredProvider,
-      message: err instanceof Error ? err.message : String(err),
+      status: 500,
     });
     return jsonResponse(
-      { error: err instanceof Error ? err.message : "Unknown error calling the model." },
+      { error: "The AI request failed. Please try again." },
       500
     );
   }

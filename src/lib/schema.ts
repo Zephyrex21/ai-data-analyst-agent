@@ -10,22 +10,18 @@ const HISTORY_RESULT_ROW_CAP = 5;
  * with inferred types, and a few real sample rows. This is what lets the
  * model write correct SQL instead of guessing column names.
  */
-export function buildSchemaDescription(csv: ParsedCsv): string {
+export function buildSchemaDescription(csv: ParsedCsv, includeSamples = true): string {
   const columnLines = csv.columns
     .map((c) => `  - ${c.name} (${c.type})`)
     .join("\n");
 
-  const sampleRows = csv.rows.slice(0, SAMPLE_ROWS_FOR_PROMPT).map((row) =>
-    Object.fromEntries(csv.columns.map((c) => [c.name, row[c.name] ?? null]))
-  );
-
-  return [
-    `Table name: ${MAIN_TABLE_NAME}`,
-    `Columns:`,
-    columnLines,
-    `Sample rows (JSON):`,
-    JSON.stringify(sampleRows, null, 2),
-  ].join("\n");
+  const schema = [`Table name: ${MAIN_TABLE_NAME}`, "Columns:", columnLines].join("\n");
+  if (schema.length > 22000) throw new Error("The dataset schema is too wide for AI analysis. Select fewer columns.");
+  if (!includeSamples) return schema + "\nSample values withheld by privacy setting.";
+  const rows = csv.rows.slice(0, SAMPLE_ROWS_FOR_PROMPT).map(row =>
+    Object.fromEntries(csv.columns.map(c => [c.name, row[c.name]?.slice(0,160) ?? null])));
+  while (rows.length && JSON.stringify(rows).length > Math.min(10000, 23800-schema.length)) rows.pop();
+  return schema + "\nSample rows (JSON, values may be shortened):\n" + JSON.stringify(rows);
 }
 
 /**
@@ -40,11 +36,11 @@ export function summarizeResultForHistory(result: QueryResult): string {
   }
   const shown = result.rows.slice(0, HISTORY_RESULT_ROW_CAP);
   const lines = shown.map((row) =>
-    result.columns.map((c) => `${c}=${row[c] ?? "null"}`).join(", ")
+    result.columns.map((c) => `${c}=${String(row[c] ?? "null").slice(0, 200)}`).join(", ")
   );
   const suffix =
     result.rows.length > HISTORY_RESULT_ROW_CAP
       ? `\n(... ${result.rows.length - HISTORY_RESULT_ROW_CAP} more row(s), ${result.rows.length} total)`
       : "";
-  return lines.join("\n") + suffix;
+  return (lines.join("\n") + suffix).slice(0, 4900);
 }

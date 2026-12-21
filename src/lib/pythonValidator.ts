@@ -3,9 +3,8 @@ export interface PythonValidationResult {
   reason?: string;
 }
 
-// Defense-in-depth, not the primary safety mechanism — Pyodide's WASM sandbox
-// has no real OS filesystem or network access regardless of what code tries
-// to do. This exists to fail fast with a clear, specific reason instead of a
+// Fast preflight only. The worker also enforces a restricted Python AST policy.
+// Browser workers are not a complete sandbox for arbitrary Python. This exists to fail fast with a clear, specific reason instead of a
 // confusing runtime error, and to keep generated code within the pattern
 // this app actually supports (operate on `df`, assign to `result`).
 const FORBIDDEN_PATTERNS: Array<{ pattern: RegExp; label: string }> = [
@@ -31,9 +30,10 @@ export function validatePythonCode(code: string): PythonValidationResult {
     return { valid: false, reason: "The model returned empty Python code." };
   }
 
+  if (trimmed.length > 20000) return {valid:false,reason:"Python code exceeds the 20,000 character limit."};
+  if (/\b(?:import|from)\s+(?:js|pyodide|micropip|importlib|builtins)\b|\.\s*__\w+|\b(?:getattr|setattr|globals|locals|vars|dir)\s*\(/.test(trimmed)) return {valid:false,reason:"Unsupported Python import or introspection."};
   for (const { pattern, label } of FORBIDDEN_PATTERNS) {
     if (pattern.test(trimmed)) {
-      console.warn("[pythonValidator] rejected code:", { code: trimmed, label });
       return { valid: false, reason: `Generated code uses a disallowed pattern: ${label}.` };
     }
   }

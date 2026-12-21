@@ -11,10 +11,12 @@ export const GROQ_LABEL = "Groq — gpt-oss-120b";
 export async function callGroq(
   apiKey: string,
   systemPrompt: string,
-  userPrompt: string
+  userPrompt: string,
+  signal?: AbortSignal
 ): Promise<string> {
   const res = await fetch(GROQ_API_URL, {
     method: "POST",
+    signal,
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${apiKey}`,

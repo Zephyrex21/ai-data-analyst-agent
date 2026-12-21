@@ -3,6 +3,7 @@ export class PythonExecutionError extends Error {}
 export interface PythonResult {
   columns: string[];
   rows: Record<string, unknown>[];
+  truncated?: boolean;
 }
 
 interface PendingRequest {
@@ -56,8 +57,7 @@ function getWorker(): Worker {
     }
     // The worker is in an unknown state after a crash — drop it so the next
     // call creates a fresh one instead of talking to a dead worker forever.
-    worker = null;
-    loadedFile = null;
+    resetPythonState();
   };
 
   return worker;
@@ -94,6 +94,7 @@ export function loadCsvIntoDataframe(file: File): Promise<void> {
     const text = await file.text();
     if (version !== generation) throw new PythonExecutionError("Load cancelled");
     await sendToWorker("loadCsv", text);
+    if (version !== generation) throw new PythonExecutionError("Load cancelled");
     loadedFile = file;
   })().finally(() => {
     if (version === generation && loadingFile === file) {
@@ -153,6 +154,6 @@ export async function runPythonCode(code: string): Promise<PythonResult> {
   if (!raw) {
     throw new PythonExecutionError("Python worker returned no result.");
   }
-  const parsed = JSON.parse(raw) as { columns: string[]; records: Record<string, unknown>[] };
-  return { columns: parsed.columns, rows: parsed.records };
+  const parsed = JSON.parse(raw) as { columns: string[]; records: Record<string, unknown>[]; truncated?: boolean };
+  return { columns: parsed.columns, rows: parsed.records, truncated: parsed.truncated };
 }

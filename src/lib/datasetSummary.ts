@@ -130,8 +130,10 @@ export async function computeDatasetSummary(
   }
   // Every unique pair of numeric columns — real relationship data the
   // insights narration previously had no access to at all.
-  for (let i = 0; i < numericColumns.length; i++) {
-    for (let j = i + 1; j < numericColumns.length; j++) {
+  // Bound quadratic correlations; targeted requests can select their columns.
+  const correlationCount = Math.min(numericColumns.length, 12);
+  for (let i = 0; i < correlationCount; i++) {
+    for (let j = i + 1; j < correlationCount; j++) {
       const a = quoteIdent(numericColumns[i].name);
       const b = quoteIdent(numericColumns[j].name);
       addExpr(`corr(${a}, ${b})`, {

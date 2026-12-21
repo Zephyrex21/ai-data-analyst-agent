@@ -12,10 +12,12 @@ export const MISTRAL_LABEL = "Mistral — Small";
 export async function callMistral(
   apiKey: string,
   systemPrompt: string,
-  userPrompt: string
+  userPrompt: string,
+  signal?: AbortSignal
 ): Promise<string> {
   const res = await fetch(MISTRAL_API_URL, {
     method: "POST",
+    signal,
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${apiKey}`,

@@ -67,7 +67,7 @@ export function inferColumnType(values: string[]): ColumnType {
 
   const sample = nonEmpty.slice(0, TYPE_SAMPLE_SIZE);
 
-  if (sample.every((v) => v.trim().length > 0 && !isNaN(Number(v)))) {
+  if (sample.every((v) => v.trim().length > 0 && Number.isFinite(Number(v)) && !/^[-+]?0\d+$/.test(v.trim()))) {
     return "number";
   }
   if (sample.every((v) => BOOLEAN_VALUES.has(v.trim().toLowerCase()))) {
@@ -126,6 +126,24 @@ export function buildParsedTable(
   return { fileName, columns, rows, totalRows: rows.length, warnings };
 }
 
+/** Bounded rectangular grid; avoids sparse JSON/Excel memory amplification. */
+export function assertTableSize(columns: number, rows: number): void {
+  if (!columns || columns > 512 || columns * rows > 2_000_000) {
+    throw new CsvValidationError("Tables must have 1–512 columns and at most 2 million cells.");
+  }
+}
+export function normalizeHeaders(values: unknown[]): string[] {
+  const used = new Set<string>();
+  return values.map((v,i) => {
+    const base = String(v ?? "").trim() || `column_${i+1}`;
+    if (base.length > 200) throw new CsvValidationError("Column names must be at most 200 characters.");
+    let name = base, j = 2;
+    while (used.has(name.toLowerCase())) name = `${base}_${j++}`;
+    used.add(name.toLowerCase());
+    return name;
+  });
+}
+
 export function parseCsvFile(file: File): Promise<ParsedCsv> {
   return new Promise((resolve, reject) => {
     try {
@@ -135,13 +153,16 @@ export function parseCsvFile(file: File): Promise<ParsedCsv> {
       return;
     }
 
-    Papa.parse<Record<string, string>>(file, {
-      header: true,
+    Papa.parse<string[]>(file, {
+      header: false,
       skipEmptyLines: "greedy",
       complete: (result) => {
-        const rawColumns = result.meta.fields ?? [];
+        try {
+        const [header, ...dataRows] = result.data;
+        const rawColumns = normalizeHeaders(header ?? []);
+        assertTableSize(rawColumns.length, dataRows.length);
 
-        if (rawColumns.length === 0 || result.data.length === 0) {
+        if (rawColumns.length === 0 || dataRows.length === 0) {
           reject(
             new CsvValidationError(
               `Couldn't find any data in "${file.name}". Check that it has a header row and at least one data row.`
@@ -153,21 +174,23 @@ export function parseCsvFile(file: File): Promise<ParsedCsv> {
         // Papa reports row-level issues (mismatched field counts, delimiter guesses, etc)
         // without necessarily failing the whole parse — surface them, don't block on them.
         const extraWarnings: string[] = [];
-        if (result.errors.length > 0) {
+        const malformed = dataRows.filter(row => row.length !== rawColumns.length).length;
+        if (result.errors.length > 0 || malformed) {
           const distinctReasons = new Set(result.errors.map((e) => e.code));
           extraWarnings.push(
-            `${result.errors.length} row(s) had formatting issues (${Array.from(
+            `${Math.max(result.errors.length, malformed)} row(s) had formatting issues (${Array.from(
               distinctReasons
             ).join(", ")}) and may be incomplete.`
           );
         }
 
         resolve(
-          buildParsedTable(file.name, rawColumns, result.data, {
+          buildParsedTable(file.name, rawColumns, dataRows.map(row => Object.fromEntries(rawColumns.map((col,i) => [col,row[i] ?? ""]))), {
             checkEncoding: true,
             extraWarnings,
           })
         );
+        } catch (err) { reject(err); }
       },
       error: (err: Error) => {
         reject(new CsvValidationError(`Failed to parse "${file.name}": ${err.message}`));

@@ -36,7 +36,7 @@ export interface AnswerCache {
 // revenue?  " hit the same cache entry without pretending to understand
 // the question any more deeply than that.
 function normalizeQuestion(question: string): string {
-  return question.trim().toLowerCase().replace(/\s+/g, " ");
+  return question.trim();
 }
 
 function cacheKey(question: string, provider: ProviderId): string {
@@ -51,7 +51,12 @@ export function createAnswerCache(): AnswerCache {
   const store = new Map<string, CachedAnswer>();
   return {
     get: (question, provider) => store.get(cacheKey(question, provider)),
-    set: (question, provider, answer) => store.set(cacheKey(question, provider), answer),
+    set: (question, provider, answer) => {
+      const key = cacheKey(question, provider);
+      store.delete(key);
+      store.set(key, answer);
+      if (store.size > 40) store.delete(store.keys().next().value!);
+    },
     clear: () => store.clear(),
   };
 }

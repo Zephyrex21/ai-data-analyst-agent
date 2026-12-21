@@ -23,11 +23,11 @@ describe("createAnswerCache", () => {
     expect(cache.get("how many rows", "groq")).toEqual(answer);
   });
 
-  it("normalizes whitespace and case so near-identical phrasing still hits", () => {
+  it("trims surrounding whitespace but preserves case and internal spacing", () => {
     const cache = createAnswerCache();
     cache.set("How many rows?", "groq", answer);
-    expect(cache.get("  how many rows?  ", "groq")).toEqual(answer);
-    expect(cache.get("HOW MANY   ROWS?", "groq")).toEqual(answer);
+    expect(cache.get("  How many rows?  ", "groq")).toEqual(answer);
+    expect(cache.get("HOW MANY   ROWS?", "groq")).toBeUndefined();
   });
 
   it("keeps a different provider's answer separate, even for the identical question", () => {

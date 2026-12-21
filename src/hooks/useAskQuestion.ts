@@ -91,6 +91,9 @@ export function useAskQuestion(csvData: ParsedCsv | null, file: File | null, rel
   const [provider, setProviderState] = useState<ProviderId>(loadStoredProvider);
   const [cache] = useState(createAnswerCache);
   const { user } = useAuth();
+  const [shareDataContext, setShareDataContext] = useState(false);
+  const [saveHistory, setSaveHistory] = useState(false);
+  useEffect(() => { cache.clear(); }, [cache, shareDataContext]);
 
   const setProvider = useCallback((next: ProviderId) => {
     setProviderState(next);
@@ -131,6 +134,7 @@ export function useAskQuestion(csvData: ParsedCsv | null, file: File | null, rel
       setTurns((prev) => (pushNew ? [...prev, startTurn] : updateTurn(prev, startTurn.id, startTurn)));
 
       const history: HistoryTurn[] = turns
+        .filter(t => excludeFromHistoryId === null || t.id < excludeFromHistoryId)
         .filter(
           (t) =>
             t.id !== excludeFromHistoryId && t.stage === "done" && t.engine && (t.result || t.narrative)
@@ -139,17 +143,15 @@ export function useAskQuestion(csvData: ParsedCsv | null, file: File | null, rel
         .map((t) => ({
           question: t.question,
           engine: t.engine as Engine,
-          code: t.sql ?? "",
+          code: shareDataContext ? (t.sql ?? "").slice(0, 4000) : "",
           resultSummary:
-            t.engine === "insights" || t.engine === "meta"
-              ? (t.narrative as string)
-              : summarizeResultForHistory(t.result as QueryResult),
+            !shareDataContext ? "Result context withheld by privacy setting." : t.result ? summarizeResultForHistory(t.result).slice(0, 2000) : (t.narrative ?? "").slice(0, 2000),
         }));
 
       const question = startTurn.question;
 
       const generator = runQueryWithRetries(question, csvData, history, {
-        generateQuery: (q, s, p, h) => generateQuery(q, s, p, h, provider, run.signal),
+        generateQuery: (q, s, p, h) => generateQuery(q, s, !shareDataContext && p ? { ...p, error: "Execution or validation failed. Revise using the schema and safe operations." } : p, h, provider, run.signal),
         runSql: runQuery,
         runPython: runPythonCode,
         isDataFrameLoaded: () => isDataFrameLoaded(file),
@@ -159,9 +161,9 @@ export function useAskQuestion(csvData: ParsedCsv | null, file: File | null, rel
           const summary = await computeDatasetSummary(csvData, runQuery, { onlyColumns });
           return formatDatasetSummaryForPrompt(summary);
         },
-        narrate: (q, statsSummary) => generateInsight(q, statsSummary, provider, run.signal),
+        narrate: (q, statsSummary) => shareDataContext ? generateInsight(q, statsSummary, provider, run.signal) : Promise.resolve({ narrative: "Statistics computed locally. Review the numerical summary below.", provider }),
         buildMetaAnswer: () => buildMetaAnswer(csvData, question),
-      });
+      }, shareDataContext);
 
       const started = performance.now();
       const trace: NonNullable<ConversationTurn["trace"]> = [];
@@ -201,7 +203,7 @@ export function useAskQuestion(csvData: ParsedCsv | null, file: File | null, rel
                   ? summarizeResultForHistory(merged.result)
                   : null;
             if (engineForSummary && resultText && !merged.error) {
-              const caption = merged.result ? generateAnswerSummary(question, resultText, merged.provider ?? provider) : Promise.resolve(null);
+              const caption = shareDataContext && merged.result ? generateAnswerSummary(question, resultText, merged.provider ?? provider) : Promise.resolve(null);
               caption.then((summary) => {
                 if (summary) setTurns(prev => prev.map(t => t.id === startTurn.id && t.result === merged.result ? { ...t, summary } : t));
 
@@ -211,7 +213,7 @@ export function useAskQuestion(csvData: ParsedCsv | null, file: File | null, rel
                 // Silently does nothing if the user isn't logged in or
                 // Supabase isn't configured — same fail-soft shape as the
                 // summary call right above it.
-                if (user) {
+                if (user && saveHistory && !run.signal.aborted) {
                   saveHistoryEntry({
                     userId: user.id,
                     datasetName: file?.name ?? "unknown dataset",
@@ -235,12 +237,12 @@ export function useAskQuestion(csvData: ParsedCsv | null, file: File | null, rel
         if (active.current === run) active.current = null;
       }
     },
-    [csvData, file, turns, provider, cache, user, reload]
+    [csvData, file, turns, provider, cache, user, reload, shareDataContext, saveHistory]
   );
 
   const ask = useCallback(
     async (question: string) => {
-      if (!csvData || !file || !question.trim() || isBusy) return;
+      if (!csvData || !file || !question.trim() || question.length > 2000 || isBusy) return;
 
       // Fastest path of all: a pure display tweak on the last real answer
       // ("make it a bar chart", "sort descending"). Never touches the LLM,
@@ -303,7 +305,7 @@ export function useAskQuestion(csvData: ParsedCsv | null, file: File | null, rel
             : cached.result
               ? summarizeResultForHistory(cached.result)
               : null;
-        if (resultText && user) {
+        if (resultText && user && saveHistory) {
           void saveHistoryEntry({
             userId: user.id, datasetName: file.name, question, engine: cached.engine,
             code: cached.sql, resultSummary: resultText, answerSummary: null,
@@ -335,7 +337,7 @@ export function useAskQuestion(csvData: ParsedCsv | null, file: File | null, rel
 
       await executeTurn(newTurn, true, null);
     },
-    [csvData, file, isBusy, turns, cooldownUntil, provider, cache, executeTurn, user]
+    [csvData, file, isBusy, turns, cooldownUntil, provider, cache, executeTurn, user, saveHistory]
   );
 
   // Regenerate: replaces the existing card's contents in place with a fresh
@@ -375,10 +377,14 @@ export function useAskQuestion(csvData: ParsedCsv | null, file: File | null, rel
   );
 
   const reset = useCallback(() => {
+    active.current?.stop("Session closed");
     setTurns([]);
+    setCooldownUntil(0);
+    setShareDataContext(false);
+    setSaveHistory(false);
     resetPythonState();
     cache.clear();
   }, [cache]);
 
-  return { turns, isBusy, stop, ask, regenerate, reset, cooldownUntil, provider, setProvider };
+  return { turns, isBusy, stop, ask, regenerate, reset, cooldownUntil, provider, setProvider, shareDataContext, setShareDataContext, saveHistory, setSaveHistory, canSaveHistory: Boolean(user) };
 }

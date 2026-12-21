@@ -34,13 +34,23 @@ export function isProviderId(value: unknown): value is ProviderId {
 
 const PROVIDER_TIMEOUT_MS = 15_000;
 
-function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
-  return Promise.race([
-    promise,
-    new Promise<T>((_, reject) =>
-      setTimeout(() => reject(new ProviderError("Provider timed out.", 504)), ms)
-    ),
-  ]);
+async function withTimeout<T>(call: (signal: AbortSignal) => Promise<T>, ms: number, parent?: AbortSignal): Promise<T> {
+  const controller = new AbortController();
+  const onAbort = () => controller.abort();
+  parent?.addEventListener("abort", onAbort, { once: true });
+  if (parent?.aborted) controller.abort();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      call(controller.signal),
+      new Promise<T>((_, reject) => {
+        timer = setTimeout(() => { controller.abort(); reject(new ProviderError("Provider timed out.", 504)); }, ms);
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+    parent?.removeEventListener("abort", onAbort);
+  }
 }
 
 export interface FallbackResult {
@@ -62,7 +72,8 @@ export async function callWithFallback(
   preferredProvider: ProviderId,
   systemPrompt: string,
   userPrompt: string,
-  log: (event: string, data?: Record<string, unknown>) => void
+  log: (event: string, data?: Record<string, unknown>) => void,
+  signal?: AbortSignal
 ): Promise<FallbackResult> {
   const order = [preferredProvider, ...FALLBACK_ORDER.filter((id) => id !== preferredProvider)];
   const configured = order.filter((id) => Boolean(process.env[PROVIDERS[id].envKey]));
@@ -78,11 +89,14 @@ export async function callWithFallback(
 
   const attempted: ProviderId[] = [];
 
+  const deadline = Date.now() + 45000;
   for (const id of configured) {
+    if (signal?.aborted || Date.now() >= deadline) break;
     attempted.push(id);
     const apiKey = process.env[PROVIDERS[id].envKey] as string;
     try {
-      const raw = await withTimeout(PROVIDERS[id].call(apiKey, systemPrompt, userPrompt), PROVIDER_TIMEOUT_MS);
+      const raw = await withTimeout(attemptSignal => PROVIDERS[id].call(apiKey, systemPrompt, userPrompt, attemptSignal), Math.min(PROVIDER_TIMEOUT_MS, deadline-Date.now()), signal);
+      if (typeof raw !== "string" || !raw.trim()) throw new ProviderError("Empty response.", 502);
       if (id !== preferredProvider) {
         log("provider_fallback_succeeded", { preferred: preferredProvider, actual: id, attempted });
       }
@@ -90,7 +104,7 @@ export async function callWithFallback(
     } catch (err) {
       log("provider_attempt_failed", {
         provider: id,
-        message: err instanceof Error ? err.message : String(err),
+        status: err instanceof ProviderError ? err.status : 502,
       });
       // Deliberately no special-casing here — every failure mode (rate
       // limit, 5xx, timeout, empty response) is treated as "try the next
@@ -99,7 +113,7 @@ export async function callWithFallback(
     }
   }
 
-  const triedCount = configured.length;
+  const triedCount = attempted.length;
   throw new ProviderError(
     triedCount > 1
       ? `All ${triedCount} configured AI providers are busy right now — please try again in a moment.`

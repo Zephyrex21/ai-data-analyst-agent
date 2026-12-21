@@ -1,5 +1,6 @@
 /// <reference lib="webworker" />
 import { loadPyodide, type PyodideAPI } from "pyodide";
+import policy from "./lib/pythonPolicy.py?raw";
 
 // Must match the installed npm "pyodide" package version.
 const PYODIDE_VERSION = "314.0.3";
@@ -36,6 +37,7 @@ async function ensurePyodide(): Promise<PyodideAPI> {
     console.error("scipy failed to load — Python will still work without it:", err);
   }
 
+  await instance.runPythonAsync(policy);
   pyodide = instance;
   return pyodide;
 }
@@ -64,7 +66,8 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
       await py.runPythonAsync(`
 import pandas as pd
 import io as _io
-df = pd.read_csv(_io.StringIO(_csv_text))
+_source_frame = pd.read_csv(_io.StringIO(_csv_text), keep_default_na=False, na_values=[""])
+del _csv_text
 `);
       const response: WorkerResponse = { id, ok: true };
       self.postMessage(response);
@@ -72,39 +75,10 @@ df = pd.read_csv(_io.StringIO(_csv_text))
     }
 
     if (type === "runCode") {
-      await py.runPythonAsync(payload);
-
-      // Capture columns directly from the pandas object itself (via
-      // .columns.tolist()), not by inspecting the resulting JSON records —
-      // a DataFrame/Series with zero matching rows still has real column
-      // names, but an empty records array on the JS side would otherwise
-      // lose them, leaving the UI with no table headers at all.
-      const jsonResult = await py.runPythonAsync(`
-import pandas as pd
-import json as _json
-
-def _serialize(_value):
-    if isinstance(_value, pd.DataFrame):
-        _df = _value.copy()
-    elif isinstance(_value, pd.Series):
-        _df = _value.reset_index()
-    else:
-        return _json.dumps({"columns": ["result"], "records": [{"result": _value}]})
-
-    # Format datetime columns as clean date-only strings (matching the SQL
-    # path's formatting) instead of pandas' default full ISO datetime
-    # ("2025-10-05T00:00:00.000") — there's no actual time-of-day in this
-    # data, and the redundant timestamp was wide enough to make Excel show
-    # "####" for the column instead of a readable date on export.
-    for _col in _df.columns:
-        if pd.api.types.is_datetime64_any_dtype(_df[_col]):
-            _df[_col] = _df[_col].dt.strftime("%Y-%m-%d")
-
-    records = _json.loads(_df.to_json(orient="records"))
-    return _json.dumps({"columns": _df.columns.tolist(), "records": records})
-
-_serialize(result)
-`);
+      py.globals.set("_user_code",payload);
+      let jsonResult: string;
+      try { jsonResult = await py.runPythonAsync("run_statistical_code(_user_code, _source_frame)"); }
+      finally { py.globals.delete("_user_code"); }
       const response: WorkerResponse = { id, ok: true, result: jsonResult as string };
       self.postMessage(response);
       return;

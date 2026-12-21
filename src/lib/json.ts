@@ -1,4 +1,4 @@
-import { buildParsedTable, MAX_ACCEPTED_SIZE_BYTES, CsvValidationError, type ParsedCsv } from "./csv";
+import { buildParsedTable, normalizeHeaders, assertTableSize, MAX_ACCEPTED_SIZE_BYTES, CsvValidationError, type ParsedCsv } from "./csv";
 
 export function assertIsJsonFile(file: File): void {
   if (!file.name.toLowerCase().endsWith(".json")) {
@@ -76,11 +76,14 @@ export async function parseJsonFile(file: File): Promise<ParsedCsv> {
     }
   }
 
+  assertTableSize(rawColumns.length, records.length);
+  const columns = normalizeHeaders(rawColumns);
   let nestedValueCount = 0;
   const rows: Record<string, string>[] = records.map((record) => {
-    const row: Record<string, string> = {};
-    for (const col of rawColumns) {
-      const value = record[col];
+    const row: Record<string, string> = Object.create(null);
+    for (const [i, key] of rawColumns.entries()) {
+      const col = columns[i];
+      const value = Object.hasOwn(record, key) ? record[key] : undefined;
       if (value === undefined || value === null) {
         row[col] = "";
       } else if (typeof value === "object") {
@@ -101,5 +104,5 @@ export async function parseJsonFile(file: File): Promise<ParsedCsv> {
     );
   }
 
-  return buildParsedTable(file.name, rawColumns, rows, { extraWarnings });
+  return buildParsedTable(file.name, columns, rows, { extraWarnings });
 }

@@ -4,7 +4,7 @@
 export function jsonResponse(body: unknown, status: number): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" },
   });
 }
 
@@ -103,4 +103,30 @@ function escapeLiteralControlCharsInStrings(text: string): string {
   }
 
   return result;
+}
+
+/** Bound public API inputs before processing or sending them to providers. */
+export async function readRequestObject(req: Request): Promise<Record<string, unknown> | null> {
+  const limit = 128 * 1024;
+  if (Number(req.headers.get("content-length")) > limit || !req.body) return null;
+  const reader = req.body.getReader();
+  const decoder = new TextDecoder();
+  let size = 0, text = "";
+  try {
+    while (true) {
+      const {done,value} = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > limit) { await reader.cancel(); return null; }
+      text += decoder.decode(value,{stream:true});
+    }
+    text += decoder.decode();
+    const body:unknown = JSON.parse(text);
+    return body && typeof body === "object" && !Array.isArray(body) ? body as Record<string,unknown> : null;
+  } catch { return null; }
+  finally { reader.releaseLock(); }
+}
+
+export function validText(value: unknown, max: number, optional = false): value is string {
+  return typeof value === "string" && value.length <= max && (optional || Boolean(value.trim()));
 }

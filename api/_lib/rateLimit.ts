@@ -21,7 +21,7 @@ const ratelimit: Ratelimit | null =
     ? new Ratelimit({
         redis: new Redis({ url, token }),
         limiter: Ratelimit.slidingWindow(20, "60 s"),
-        analytics: true,
+        analytics: false,
         prefix: "ai-data-analyst-agent",
       })
     : null;
@@ -64,10 +64,10 @@ export async function checkRateLimit(req: Request): Promise<RateLimitResult> {
   const ip = getClientIp(req);
   try {
     const { success, remaining } = await ratelimit.limit(ip);
-    if (!success) log("rate_limit_exceeded", { ip });
+    if (!success) log("rate_limit_exceeded");
     return { limited: !success, remaining };
-  } catch (err) {
-    log("rate_limit_check_failed", { message: err instanceof Error ? err.message : String(err) });
+  } catch {
+    log("rate_limit_check_failed");
     return { limited: false, remaining: Infinity };
   }
 }

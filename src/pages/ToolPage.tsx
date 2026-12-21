@@ -11,7 +11,6 @@ import { useAskQuestion } from "../hooks/useAskQuestion";
 import { useCooldown } from "../hooks/useCooldown";
 import { useDevMode } from "../hooks/useDevMode";
 import { useWelcomeSummary } from "../hooks/useWelcomeSummary";
-import { warmUpPyodide } from "../lib/pyodide";
 import { suggestFollowUps } from "../lib/followUpSuggestions";
 import { downloadConversationReport } from "../lib/downloadConversationReport";
 import { FileUpload } from "../components/FileUpload";
@@ -83,7 +82,6 @@ export function ToolPage() {
     setUploadedFile(engineFile);
     if (listRef.current) listRef.current.scrollTop = 0;
     void duckDb.loadTable(engineFile);
-    warmUpPyodide(engineFile);
   }
 
   function handleReset() {
@@ -291,7 +289,7 @@ export function ToolPage() {
                   {ask.turns.some((t) => t.stage === "done") && <button type="button" onClick={handleExportConversation} className="workspace-small-button flex items-center gap-1.5"><WorkspaceIcon name="download" width={14} height={14}/> Export</button>}
                 </div>
                 <AskBar key={uploadedFile ? `${uploadedFile.name}-${uploadedFile.lastModified}` : "empty"} onAsk={handleAsk} isBusy={isBusy} cooldownUntil={ask.cooldownUntil}/>
-                <p className="workspace-privacy-note">Files are processed locally. Selected data context may be sent to the AI provider.</p>
+                <div className="workspace-privacy-note flex flex-wrap justify-center gap-x-4 gap-y-1"><label><input type="checkbox" checked={Boolean(ask.shareDataContext)} disabled={isBusy} onChange={e => ask.setShareDataContext(e.target.checked)}/> Share sample values and results with AI</label>{ask.canSaveHistory && <label><input type="checkbox" checked={ask.saveHistory} disabled={isBusy} onChange={e => ask.setSaveHistory(e.target.checked)}/> Save analysis history to account</label>}<span>Files stay local; questions and schema go to AI.</span></div>
               </div>
             </div>
           )}

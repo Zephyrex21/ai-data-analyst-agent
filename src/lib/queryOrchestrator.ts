@@ -66,9 +66,10 @@ export async function* runQueryWithRetries(
   question: string,
   csvData: ParsedCsv,
   history: HistoryTurn[],
-  deps: OrchestratorDeps
+  deps: OrchestratorDeps,
+  includeSamples = true
 ): AsyncGenerator<OrchestratorUpdate> {
-  const schemaDescription = buildSchemaDescription(csvData);
+  const schemaDescription = buildSchemaDescription(csvData, includeSamples);
   let previousAttempt: PreviousAttempt | null = null;
 
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
@@ -84,7 +85,7 @@ export async function* runQueryWithRetries(
       routingProvider = generated.provider;
     } catch (err) {
       if (err instanceof DatasetGuidance) {
-        yield { stage: "done", narrative: err.message, attemptsUsed: attempt };
+        yield { stage: "done", engine: "meta", sql: "", narrative: err.message, attemptsUsed: attempt };
         return;
       }
       // A failure to even reach the LLM isn't something retrying will fix —

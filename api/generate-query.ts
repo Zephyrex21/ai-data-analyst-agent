@@ -1,5 +1,5 @@
 import { DEFAULT_PROVIDER, isProviderId, ProviderError, callWithFallback, type ProviderId } from "./providers";
-import { jsonResponse, log, parseModelJson } from "./_lib/util";
+import { jsonResponse, log, parseModelJson, readRequestObject, validText } from "./_lib/util";
 import { checkRateLimit } from "./_lib/rateLimit";
 
 export const config = { runtime: "edge" };
@@ -85,7 +85,7 @@ are fewer double-quotes that need escaping in the first place.
 Rules when engine is "sql" (DuckDB):
 - Only use the table and columns given in the schema. Never invent columns that aren't listed.
 - Only SELECT statements. Never INSERT, UPDATE, DELETE, DROP, ALTER, CREATE, or anything that modifies data.
-- Do not end the statement with a semicolon.
+- Do not end the statement with a semicolon. Quote exact column names containing spaces or SQL keywords with double quotes. Use explicit JOIN syntax and a literal LIMIT no larger than 5000. Never access external functions or files.
 - Every function call MUST have parentheses around its arguments:
   correct: SELECT MAX(revenue) FROM data — wrong: SELECT MAX revenue FROM data
 - To find the row with the highest/lowest value of something, prefer ORDER BY ... DESC/ASC LIMIT 1 over a
@@ -98,7 +98,7 @@ Rules when engine is "python" (pandas):
 - A pandas DataFrame called df is already loaded with the CSV data. Do not reload or reassign df.
 - Assign your final answer to a variable named result — a pandas DataFrame, a pandas Series, or a plain
   scalar (number/string). This is required.
-- Only use pandas, numpy, scipy, and Python built-ins. Do not import os, sys, subprocess, socket, or any
+- Use vectorized pandas, numpy, scipy.stats, math, and elementary Python built-ins. Use explicit reducer names with agg (e.g. .agg("sum")), not dynamic dispatch, lambda functions, or introspection. Do not import os, sys, subprocess, socket, or any
   file/network module. Do not use open(), eval(), exec(), or __import__().
 - For outlier detection, use TUKEY IQR FENCES — the same rule boxplots use — not a z-score of any kind:
     q1 = series.quantile(0.25)
@@ -181,23 +181,21 @@ export default async function handler(req: Request): Promise<Response> {
     return jsonResponse({ error: "Too many requests. Please wait a moment and try again." }, 429);
   }
 
-  let body: RequestBody;
-  try {
-    body = await req.json();
-  } catch {
-    return jsonResponse({ error: "Invalid request body." }, 400);
+  const rawBody = await readRequestObject(req);
+  if (!rawBody || !validText(rawBody.question,2000) || !validText(rawBody.schemaDescription,24000)) {
+    return jsonResponse({ error: "Invalid or oversized question/schema." }, 400);
+  }
+  const body = rawBody as unknown as RequestBody;
+  const {question,schemaDescription,previousAttempt,history} = body;
+  const engines = ["sql","python","insights","meta"];
+  if (history != null && (!Array.isArray(history) || history.length > MAX_HISTORY_TURNS || history.some(t =>
+    !t || !validText(t.question,2000) || !engines.includes(t.engine) || !validText(t.code,20000,true) || !validText(t.resultSummary,5000,true)))) {
+    return jsonResponse({error:"Invalid conversation history."},400);
+  }
+  if (previousAttempt != null && (!engines.includes(previousAttempt.engine ?? "sql") || !validText(previousAttempt.code,20000,true) || !validText(previousAttempt.error,4000))) {
+    return jsonResponse({error:"Invalid previous attempt."},400);
   }
 
-  const { question, schemaDescription, previousAttempt, history } = body;
-  if (!question?.trim() || !schemaDescription?.trim()) {
-    return jsonResponse({ error: "Missing question or schemaDescription." }, 400);
-  }
-
-  // Whitelist the provider explicitly — never let a client-supplied string
-  // pick which env var/key gets read. This is the PREFERRED provider;
-  // callWithFallback below may end up using a different one if this one
-  // fails, which is why the actual response echoes back whichever provider
-  // really answered, not necessarily this one.
   const preferredProvider: ProviderId = isProviderId(body.provider) ? body.provider : DEFAULT_PROVIDER;
 
   log("request_received", {
@@ -221,16 +219,16 @@ export default async function handler(req: Request): Promise<Response> {
 
   userPrompt += `\n\nQuestion: ${question}`;
 
-  if (previousAttempt?.code && previousAttempt?.error) {
+  if (previousAttempt?.error) {
     const engineLabel = previousAttempt.engine ?? "sql";
     userPrompt += `\n\nPrevious attempt (engine: ${engineLabel}, this failed, do not repeat it):\n${previousAttempt.code}\n\nError from that attempt:\n${previousAttempt.error}\n\nWrite a corrected response.`;
   }
 
   try {
-    const { raw, providerUsed } = await callWithFallback(preferredProvider, SYSTEM_PROMPT, userPrompt, log);
+    const { raw, providerUsed } = await callWithFallback(preferredProvider, SYSTEM_PROMPT, userPrompt, log, req.signal);
 
     const parsed = parseModelJson<ParsedModelResponse>(raw);
-    if (!parsed) {
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
       return jsonResponse(
         { error: "Model response wasn't valid JSON and couldn't be parsed." },
         502
@@ -248,7 +246,7 @@ export default async function handler(req: Request): Promise<Response> {
       );
     }
 
-    if (parsed.error === "NO_QUERY_POSSIBLE" || parsed.error) {
+    if (parsed.error === "NO_QUERY_POSSIBLE") {
       return jsonResponse(
         { reason: "unavailable", error: "That question doesn't seem answerable from this dataset's columns." },
         200
@@ -264,9 +262,9 @@ export default async function handler(req: Request): Promise<Response> {
     }
 
     if (parsed.engine !== "sql" && parsed.engine !== "python") {
-      return jsonResponse({ error: `Model returned an unknown engine: ${parsed.engine}.` }, 502);
+      return jsonResponse({ error: "Model returned an unknown engine." }, 502);
     }
-    if (typeof parsed.code !== "string" || !parsed.code.trim()) {
+    if (!validText(parsed.code,20000)) {
       return jsonResponse({ error: "Model response was missing code." }, 502);
     }
 
@@ -280,10 +278,10 @@ export default async function handler(req: Request): Promise<Response> {
     }
     log("unhandled_exception", {
       preferredProvider,
-      message: err instanceof Error ? err.message : String(err),
+      status: 500,
     });
     return jsonResponse(
-      { error: err instanceof Error ? err.message : "Unknown error calling the model." },
+      { error: "The AI request failed. Please try again." },
       500
     );
   }
