@@ -12,6 +12,7 @@ interface NavbarProps {
 }
 
 const HOME_NAV_LINKS = [
+  { label: "Advanced", id: "advanced-showcase" },
   { label: "Demo", id: "demo" },
   { label: "Features", id: "features" },
   { label: "How it works", id: "architecture" },

@@ -27,3 +27,5 @@ See [README.md](README.md) for current functionality and setup. Historical imple
 - Phase 15 introduces Data Studio with a complete parsed-row quality scan, previewed cleaning and CSV export, local grouped aggregates and dashboard integration.
 
 - Phase 16 adds automated descriptive statistics, IQR anomaly screening, daily/weekly/monthly time series, linear trend forecasting with chronological holdout comparison, printable HTML reports and SHA-256-bound reproducible JSON workflows.
+
+- Phase 17 adds a dedicated homepage advanced-capabilities showcase, six interactive examples, responsive preview animations and one-click demo dataset handoff to the correct workspace view.

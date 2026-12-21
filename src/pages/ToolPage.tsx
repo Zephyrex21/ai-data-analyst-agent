@@ -2,7 +2,7 @@ import { DataStudio } from "../components/DataStudio";
 import { PanelDivider } from "../components/PanelDivider";
 import { ResultPanel, type Snapshot } from "../components/ResultPanel";
 import { DatasetLab } from "../components/DatasetLab";
-import { takeLaunch } from "../lib/workspaceLaunch";
+import { takeLaunch, type WorkspaceLaunch } from "../lib/workspaceLaunch";
 import { type CSSProperties, useEffectEvent, useEffect, useMemo, useRef, useState } from "react";
 import { createEngineFile } from "../lib/engineFile";
 import { useCsvData } from "../hooks/useCsvData";
@@ -35,6 +35,7 @@ export function ToolPage() {
   const [sidebarOpen, setSidebarOpen] = useState(() => window.matchMedia("(min-width: 1024px)").matches);
   const [pins, setPins] = useState<Snapshot[]>([]);
   const studioPin = useRef(-1);
+  const [studioAdvanced,setStudioAdvanced] = useState(false);
   const [view, setView] = useState<"analysis" | "preview" | "studio" | "dashboard">("analysis");
   const [jumpTarget, setJumpTarget] = useState<number | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -57,7 +58,7 @@ export function ToolPage() {
   const pendingQuestion = ask.turns.length === 0 ? launchQuestion : "";
   const startLaunch = useEffectEvent(() => {
     const launch = takeLaunch();
-    if (launch) void loadFile(launch.file, launch.sample, launch.question);
+    if (launch) void loadFile(launch.file, launch.sample, launch.question, launch.target);
   });
   useEffect(() => { startLaunch(); }, []);
   const submitLaunch = useEffectEvent(() => {
@@ -66,12 +67,13 @@ export function ToolPage() {
   });
   useEffect(() => { submitLaunch(); }, [duckDb.isTableReady, uploadedFile, csv.data, pendingQuestion]);
 
-  async function loadFile(file: File, isSample: boolean, question = "") {
+  async function loadFile(file: File, isSample: boolean, question = "", target?: WorkspaceLaunch["target"]) {
     setLaunchQuestion(question);
     setPins([]);
     setUploadedFile(null);
     setIsSampleData(isSample);
-    setView("analysis");
+    setView(target ? "studio" : "analysis");
+    setStudioAdvanced(target === "advanced");
     setJumpTarget(null);
     ask.reset();
     duckDb.resetTable();
@@ -89,6 +91,7 @@ export function ToolPage() {
     if (ask.turns.length && !window.confirm("Replace the dataset and clear this analysis session? Export your conversation first if you want to keep it.")) return;
     setLaunchQuestion("");
     setPins([]);
+    setStudioAdvanced(false);
     setUploadedFile(null);
     setIsSampleData(false);
     setView("analysis");
@@ -231,7 +234,7 @@ export function ToolPage() {
                   <ResultPanel {...pin}/>
                 </article>)}</div>
               </section>}
-              {csv.data && view === "studio" && <DataStudio data={csv.data} busy={resetDisabled} apply={file => {
+              {csv.data && view === "studio" && <DataStudio data={csv.data} initialAdvanced={studioAdvanced} busy={resetDisabled} apply={file => {
                 if (ask.turns.length && !window.confirm("Apply cleaning and clear this session? Export your conversation first if needed.")) return;
                 void loadFile(file,false);
               }} pin={snapshot => {

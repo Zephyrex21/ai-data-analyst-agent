@@ -173,6 +173,10 @@ At least one provider key is required for live AI analysis; unconfigured provide
 
 Keep provider keys and Redis credentials server-side. Never commit real credentials. Provider plans and quotas may change; configure only providers and plans you intend to use.
 
+## Homepage advanced capability showcase
+
+The section directly after the hero offers six selectable previews: forecasting, anomaly screening, statistical analysis, reports and workflow replay, data preparation, and validated agent execution. Numerical examples are derived from small synthetic fixtures using the local analysis functions; the execution trace and report preview are illustrative. Each preview opens an appropriate workspace with an example CSV, without automatically sending a model request.
+
 ## Data Studio
 
 Open Data Studio from the workspace toolbar after loading a file.

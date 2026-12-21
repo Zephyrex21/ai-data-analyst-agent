@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { AdvancedShowcase } from "./AdvancedShowcase";
 import { AgentPrompt } from "./AgentPrompt";
 import { SignalWave } from "./SignalWave";
 import { FeatureHighlights } from "./FeatureHighlights";
@@ -28,6 +29,7 @@ export function Landing({ onTryDemo }: LandingProps) {
         </div>
         <button className="wave-pause" aria-label={paused ? "Play background animation" : "Pause background animation"} onClick={() => setPaused(!paused)}><WorkspaceIcon name={paused ? "play" : "pause"} width={16}/></button>
       </section>
+      <AdvancedShowcase open={onTryDemo}/>
       <section id="demo" aria-label="Interactive example"><TerminalDemo onViewChange={setActiveView}/></section>
       <section id="features" className="landing-section">
         <Reveal><div className="landing-section-heading"><h2>Look inside <span>the analysis.</span></h2></div></Reveal>

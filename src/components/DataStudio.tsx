@@ -9,10 +9,10 @@ const fmt = (n: number) => n.toLocaleString("en-US");
 const explanation = (e: unknown) => e instanceof Error ? e.message : "Unable to complete this operation.";
 type Summary = ReturnType<typeof summarizeGroups> & { title: string };
 
-export function DataStudio({data, busy, apply, pin}: {
-  data: ParsedCsv; busy: boolean; apply: (file: File) => void; pin: (item: Omit<Snapshot,"id">) => void;
+export function DataStudio({data, busy, apply, pin, initialAdvanced=false}: {
+  data: ParsedCsv; initialAdvanced?: boolean; busy: boolean; apply: (file: File) => void; pin: (item: Omit<Snapshot,"id">) => void;
 }) {
-  const [advanced,setAdvanced] = useState(false);
+  const [advanced,setAdvanced] = useState(initialAdvanced);
   const [quality,setQuality] = useState<ReturnType<typeof inspectQuality> | null>(null);
   const [trim,setTrim] = useState(false);
   const [deduplicate,setDeduplicate] = useState(false);
