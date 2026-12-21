@@ -240,7 +240,7 @@ Keep provider keys and Redis credentials server-side. Never commit real credenti
 
 ## Homepage advanced capability showcase
 
-The section directly after the hero puts seven engineering differentiators first: **verified task graphs, semantic intelligence, contextual analytical memory, multi-dataset analysis, proactive insights, result provenance, and reproducible evaluation**. Forecasting, anomaly screening, statistics, reports and data preparation remain available in a secondary tool strip. Previews use synthetic examples or explicitly labeled published benchmark results. Interactive demos launch the appropriate workspace; the evaluation card links to the public methodology and raw results.
+The section directly after the hero highlights five flagship engineering differentiators: **verified task graphs, semantic intelligence, contextual analytical memory, multi-dataset analysis, and result provenance**. Each theme-aware preview launches a relevant synthetic example. Proactive insights, forecasting, anomaly screening, statistics, reports and data preparation remain available inside the workspace; reproducible evaluation is documented in [the public benchmark methodology](docs/ablation.md).
 
 ### Contextual analytical memory
 

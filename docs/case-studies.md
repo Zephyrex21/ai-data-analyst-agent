@@ -49,7 +49,7 @@ Record task completion, correctness compared to a separately computed answer, ti
 | 4 | Homepage → Semantic intelligence | “Total revenue” asks whether gross USD or net EUR is intended; no calculation |
 | 5 | Homepage → Multi-dataset analysis → confirm region → region | 4/4 exact matches; Alpine 180, Coastal 80, Delta 45 |
 | 6 | Homepage → Verified task graphs | Average 76.25, two above-average rows, four total; 50% |
-| 7 | Homepage → Proactive insights | One IQR flag in nine measurements; 72 is beyond the upper fence of 25 |
+| 7 | Workspace → upload measurements CSV (12,14,15,16,17,18,19,20,72) | One IQR flag in nine measurements; 72 is beyond the upper fence of 25 |
 | 8 | Open the public component evaluation | 26/26 controlled outcomes and 6/6 injected incorrect results blocked |
 
 The four sales values (120, 80, 60, 45) and nine measurement values are synthetic, not revenue figures from a company. The contextual 180 → 90 and joined group totals were tested with actual DuckDB-WASM and independent verification. No provider calls are required for these supported examples.
