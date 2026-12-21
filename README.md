@@ -24,11 +24,11 @@ The application includes a **bundled sales dataset** (1,440 rows) for a quick de
 
 ## Engineering highlights
 
-> Engineered an agentic data analysis system featuring structured analytical planning, deterministic SQL compilation, independent numerical verification for supported queries, self-correction, multi-provider LLM failover, and a reproducible evaluation framework with 382 passing automated tests.
+> Engineered an agentic data analysis system featuring structured analytical planning, deterministic SQL compilation, independent numerical verification for supported queries, self-correction, multi-provider LLM failover, and a reproducible evaluation framework with 391 passing automated tests.
 
 | Evidence | Result |
 |---|---:|
-| Automated tests | **382 / 382 passed** |
+| Automated tests | **391 / 391 passed** |
 | Offline numerical execution checks | **150 / 150 passed** |
 | Structured-plan gold-answer cases | **15 / 15 passed** |
 | Natural-language local planner → DuckDB → independent check | **116 / 116 first-attempt correct** (108 synthetic + 8 Iris) |
@@ -240,7 +240,19 @@ Keep provider keys and Redis credentials server-side. Never commit real credenti
 
 ## Homepage advanced capability showcase
 
-The section directly after the hero offers six selectable previews: forecasting, anomaly screening, statistical analysis, reports and workflow replay, data preparation, and validated agent execution. Numerical examples are derived from small synthetic fixtures using the local analysis functions; the execution trace and report preview are illustrative. Each preview opens an appropriate workspace with an example CSV, without automatically sending a model request.
+The section directly after the hero puts seven engineering differentiators first: **verified task graphs, semantic intelligence, contextual analytical memory, multi-dataset analysis, proactive insights, result provenance, and reproducible evaluation**. Forecasting, anomaly screening, statistics, reports and data preparation remain available in a secondary tool strip. Previews use synthetic examples or explicitly labeled published benchmark results. Interactive demos launch the appropriate workspace; the evaluation card links to the public methodology and raw results.
+
+### Contextual analytical memory
+
+After a verified aggregate, try `Same but average`, `Same but by region`, `Same but overall`, or `Same again`. The session-local planner reuses the immediately preceding verified plan, preserves its filters and metric (except explicitly requested operation changes), validates the revised plan and runs DuckDB plus independent verification. It never falls back to a provider for these commands; an incompatible or unverified context asks for clarification. Memory is cleared on dataset replacement or session reset. General conversational questions still use the existing provider path.
+
+### Proactive insights and evidence
+
+On upload, the workspace automatically profiles up to four numeric columns over all parsed records (up to 25,000 rows), surfacing missing/invalid values, IQR flags or observed ranges. These are descriptive findings, not conclusions about causation or errors. Larger datasets can be profiled explicitly in Advanced Analysis.
+
+Every completed calculation offers a local evidence JSON export with the SHA-256 of ordered parsed data, schema, result preview (up to 20 rows), code, plan, verification status, context lineage and execution steps where available. Analysis Lab exports include both participating dataset fingerprints and confirmed relationship. A fingerprint is not a signature or proof of correct interpretation. Exports contain potentially sensitive result data; they are generated locally and are never automatically uploaded.
+
+See the [technical case study and recruiter walkthrough](docs/case-studies.md) and [regression audit](docs/regression-audit.md).
 
 ## Data Studio
 

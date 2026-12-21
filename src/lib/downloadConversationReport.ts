@@ -39,6 +39,8 @@ function formatTurnAsMarkdown(turn: ConversationTurn, index: number): string {
     lines.push(`\n${turn.narrative}`);
   }
 
+  if (turn.memory) lines.push(`\nContext: turn #${turn.memory.sourceTurnId} — ${turn.memory.sourceQuestion}; filters retained.`);
+  if (turn.sourceTurnId) lines.push(`\nReused result from turn #${turn.sourceTurnId}.`);
   if (turn.verification) lines.push(`\nVerification: ${turn.verification.status} — ${turn.verification.detail}`);
   if (turn.workflow) {
     lines.push("\nVerified task graph:");

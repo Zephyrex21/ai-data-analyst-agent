@@ -1,3 +1,4 @@
+import { isMemoryQuestion, resolveMemory, type MemoryContext } from "../lib/analyticalMemory";
 import type { GraphExecution } from "../lib/analysisGraph";
 import type { RequestMetric } from "../lib/telemetry";
 import type { AnalysisPlan, Verification } from "../lib/analysisPlan";
@@ -67,6 +68,8 @@ export interface ConversationTurn {
   verification?: Verification | null;
   trace?: { stage: AskStage; elapsed: number; engine?: Engine }[];
   reuse?: "cache" | "display";
+  memory?: MemoryContext;
+  sourceTurnId?: number;
   question: string;
   sql: string | null;
   engine: Engine | null;
@@ -157,6 +160,15 @@ export function useAskQuestion(csvData: ParsedCsv | null, file: File | null, rel
         }));
 
       const question = startTurn.question;
+      const memory = resolveMemory(question,csvData,turns.filter(t=>excludeFromHistoryId===null || t.id<excludeFromHistoryId));
+      if (memory.kind==="clarify") {
+        setTurns(prev=>updateTurn(prev,startTurn.id,{stage:"done",engine:"meta",planSource:"local",narrative:memory.message}));
+        run.finish(); active.current=null; return;
+      }
+      if (memory.kind==="plan") {
+        startTurn={...startTurn,memory:memory.context};
+        setTurns(prev=>updateTurn(prev,startTurn.id,{memory:memory.context}));
+      }
 
       const generator = runQueryWithRetries(question, csvData, history, {
         generateQuery: (q, s, p, h) => generateQuery(q, s, !shareDataContext && p ? { ...p, error: "Execution or validation failed. Revise using the schema and safe operations." } : p, h, provider, run.signal,true, metric=>{if(!run.signal.aborted)setMetrics(prev=>[...prev.slice(-199),metric]);}),
@@ -171,7 +183,7 @@ export function useAskQuestion(csvData: ParsedCsv | null, file: File | null, rel
         },
         narrate: (q, statsSummary) => shareDataContext ? generateInsight(q, statsSummary, provider, run.signal) : Promise.resolve({ narrative: "Statistics computed locally. Review the numerical summary below.", provider }),
         buildMetaAnswer: () => buildMetaAnswer(csvData, question),
-      }, shareDataContext, true);
+      }, shareDataContext, true, memory.kind==="plan"?memory.context.plan:undefined);
 
       const started = performance.now();
       const trace: NonNullable<ConversationTurn["trace"]> = [];
@@ -188,7 +200,8 @@ export function useAskQuestion(csvData: ParsedCsv | null, file: File | null, rel
           merged = { ...merged, ...update };
           setTurns((prev) => updateTurn(prev, startTurn.id, { ...update, trace: [...trace] }));
           if (update.stage === "done" && merged.engine) {
-            cache.set(question, provider, {
+            if (!isMemoryQuestion(question)) cache.set(question, provider, {
+              sourceTurnId:startTurn.id,
               workflow: merged.workflow, plan: merged.plan, planSource: merged.planSource, verification: merged.verification,
               engine: merged.engine as Engine,
               sql: merged.sql,
@@ -267,7 +280,7 @@ export function useAskQuestion(csvData: ParsedCsv | null, file: File | null, rel
             ...prev,
             {
               ...lastAnswerTurn,
-              trace: undefined, reuse: "display",
+              trace: undefined, reuse: "display", sourceTurnId: lastAnswerTurn.sourceTurnId ?? lastAnswerTurn.id,
               id,
               question,
               displayOverride: { ...lastAnswerTurn.displayOverride, ...tweak },
@@ -282,7 +295,7 @@ export function useAskQuestion(csvData: ParsedCsv | null, file: File | null, rel
       // cooldown exists to protect the shared LLM quota, and a cache hit
       // never touches that quota in the first place.
       // Identical follow-ups can refer to different preceding results.
-      const contextual = /^(and|then|also|now|what about|how about|just|only)\b|\b(it|this|that|these|those|same|previous|last result|them)\b/i.test(question.trim());
+      const contextual = isMemoryQuestion(question) || /^(and|then|also|now|what about|how about|just|only)\b|\b(it|this|that|these|those|same|previous|last result|them)\b/i.test(question.trim());
       const cached = contextual ? undefined : cache.get(question, provider);
       if (cached) {
         const id = nextTurnId++;
@@ -302,7 +315,7 @@ export function useAskQuestion(csvData: ParsedCsv | null, file: File | null, rel
             narrative: cached.narrative,
             statsSummary: cached.statsSummary,
             attemptsUsed: cached.attemptsUsed,
-            reuse: "cache",
+            reuse: "cache", sourceTurnId: cached.sourceTurnId,
             // The truth of who actually answered, not necessarily who was
             // requested — see CachedAnswer.actualProvider's doc comment.
             provider: cached.actualProvider,
@@ -367,7 +380,7 @@ export function useAskQuestion(csvData: ParsedCsv | null, file: File | null, rel
       const resetTurn: ConversationTurn = {
         ...target,
         workflow: null, plan: null, planSource: null, verification: null,
-        trace: undefined, reuse: undefined,
+        trace: undefined, reuse: undefined, memory: undefined, sourceTurnId: undefined,
         provider,
         requestedProvider: provider,
         stage: "generating-sql",

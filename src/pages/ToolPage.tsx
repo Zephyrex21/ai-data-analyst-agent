@@ -1,3 +1,4 @@
+import { ProactiveInsights } from "../components/ProactiveInsights";
 import { Observability } from "../components/Observability";
 import { RelationalWorkspace } from "../components/RelationalWorkspace";
 import { DataStudio } from "../components/DataStudio";
@@ -37,6 +38,7 @@ export function ToolPage() {
   const [pins, setPins] = useState<Snapshot[]>([]);
   const studioPin = useRef(-1);
   const [studioAdvanced,setStudioAdvanced] = useState(false);
+  const [labDemo,setLabDemo]=useState(false);
   const [view, setView] = useState<"analysis" | "preview" | "studio" | "dashboard" | "lab">("analysis");
   const [jumpTarget, setJumpTarget] = useState<number | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -73,7 +75,8 @@ export function ToolPage() {
     setPins([]);
     setUploadedFile(null);
     setIsSampleData(isSample);
-    setView(target ? "studio" : "analysis");
+    setView(target==="lab"?"lab":target?"studio":"analysis");
+    setLabDemo(target==="lab");
     setStudioAdvanced(target === "advanced");
     setJumpTarget(null);
     ask.reset();
@@ -235,7 +238,7 @@ export function ToolPage() {
                   <ResultPanel {...pin}/>
                 </article>)}</div>
               </section>}
-              {csv.data && <div hidden={view!=="lab"}><RelationalWorkspace key={uploadedFile?.lastModified+":"+uploadedFile?.name} data={csv.data} busy={resetDisabled}/><Observability metrics={ask.metrics} turns={ask.turns}/></div>}
+              {csv.data && <div hidden={view!=="lab"}><RelationalWorkspace key={uploadedFile?.lastModified+":"+uploadedFile?.name} data={csv.data} busy={resetDisabled} demo={labDemo}/><Observability metrics={ask.metrics} turns={ask.turns}/></div>}
               {csv.data && view === "studio" && <DataStudio data={csv.data} initialAdvanced={studioAdvanced} busy={resetDisabled} apply={file => {
                 if (ask.turns.length && !window.confirm("Apply cleaning and clear this session? Export your conversation first if needed.")) return;
                 void loadFile(file,false);
@@ -266,15 +269,16 @@ export function ToolPage() {
                     <p className="workspace-ready-description">Ask a question about <span className="font-medium break-all">{csv.data.fileName}</span>.</p>
                     {welcome.text && <div className="mt-5"><WelcomeSummary text={welcome.text}/></div>}
                     {welcome.loading && !welcome.text && <p className="text-xs text-[var(--color-text-muted)] mt-4">Inspecting your dataset…</p>}
-                    <div className="mt-6">{isSampleData ? <SampleQuestions onAsk={handleAsk} isBusy={isBusy} cooldownUntil={ask.cooldownUntil}/> : <QuestionSuggestions title="Suggested questions for your dataset" questions={starters} onAsk={handleAsk} isBusy={isBusy} cooldownUntil={ask.cooldownUntil} initial/>}</div>
+                    <ProactiveInsights data={csv.data} onAsk={handleAsk} disabled={isBusy || cooling}/><div className="mt-6">{isSampleData ? <SampleQuestions onAsk={handleAsk} isBusy={isBusy} cooldownUntil={ask.cooldownUntil}/> : <QuestionSuggestions title="Suggested questions for your dataset" questions={starters} onAsk={handleAsk} isBusy={isBusy} cooldownUntil={ask.cooldownUntil} initial/>}</div>
                   </div>}
                   {ask.turns.map((turn, i) => (
                     <div key={turn.id} id={`workspace-turn-${turn.id}`} className="workspace-turn-anchor">
-                      <AnswerCard turn={turn} pinned={pins.some(pin => pin.id === turn.id)}
+                      <AnswerCard data={csv.data??undefined} turn={turn} pinned={pins.some(pin => pin.id === turn.id)}
                         onPin={snapshot => setPins(prev => prev.some(pin => pin.id === turn.id)
                           ? prev.filter(pin => pin.id !== turn.id) : [...prev, { ...snapshot, id: turn.id }])} number={i + 1} devMode={devMode.devMode} disableActions={isBusy || cooling} onRegenerate={ask.regenerate}/>
                     </div>
                   ))}
+                  {latestTurn?.plan && latestTurn.verification?.status==="verified" && latestStage==="done" && <div className="memory-suggestions"><span>Continue the verified analysis</span>{["Same again","Same but overall",...(latestTurn.plan.column?["Same but average"]:[]),...csv.data.columns.filter(c=>c.type==="string").slice(0,2).map(c=>"Same but by "+c.name)].map(q=><button key={q} disabled={isBusy||cooling} className="workspace-small-button" onClick={()=>handleAsk(q)}>{q}</button>)}</div>}
                   {ask.turns.length > 0 && latestStage === "done" && <FollowUpChips suggestions={followUps} onAsk={handleAsk} isBusy={isBusy} cooldownUntil={ask.cooldownUntil}/>}
                 </>
               )}

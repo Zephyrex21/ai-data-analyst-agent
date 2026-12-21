@@ -1,3 +1,4 @@
+import { datasetHash } from "../lib/resultEvidence";
 import { useMemo,useState } from "react";
 import type { ParsedCsv } from "../lib/csv";
 import { parseDataFile } from "../lib/dataFile";
@@ -8,11 +9,12 @@ import { planAnalysisGraph,executeAnalysisGraph } from "../lib/analysisGraph";
 import { downloadText } from "../lib/analysisReport";
 import { ResultPanel } from "./ResultPanel";
 
-export function RelationalWorkspace({data,busy}:{data:ParsedCsv;busy:boolean}){
-  const [sources,setSources]=useState<ParsedCsv[]>([data]);
-  const [left,setLeft]=useState(0),[right,setRight]=useState(-1);
+const demoLookup:ParsedCsv={fileName:"region-teams-demo.csv",columns:[{name:"region",type:"string"},{name:"team",type:"string"}],rows:[{region:"North",team:"Alpine"},{region:"West",team:"Coastal"},{region:"South",team:"Delta"}],totalRows:3,warnings:[]};
+export function RelationalWorkspace({data,busy,demo=false}:{data:ParsedCsv;busy:boolean;demo?:boolean}){
+  const [sources,setSources]=useState<ParsedCsv[]>(()=>demo?[data,demoLookup]:[data]);
+  const [left,setLeft]=useState(0),[right,setRight]=useState(demo?1:-1);
   const [keyLeft,setKeyLeft]=useState(""),[keyRight,setKeyRight]=useState("");
-  const [question,setQuestion]=useState("");
+  const [question,setQuestion]=useState(demo?"Total revenue by lookup_team":"");
   const [running,setRunning]=useState(false),[error,setError]=useState("");
   const [output,setOutput]=useState<Awaited<ReturnType<typeof executeAnalysisGraph>>|null>(null);
   const candidates=useMemo(()=>right>=0&&right!==left?detectRelationships(sources[left],sources[right]):[],[sources,left,right]);
@@ -48,6 +50,15 @@ export function RelationalWorkspace({data,busy}:{data:ParsedCsv;busy:boolean}){
       setOutput(result);
     }catch(e){setError(e instanceof Error?e.message:"Analysis failed.");}finally{setRunning(false);}
   }
+  async function exportEvidence(){
+    if(!output||running)return;
+    setRunning(true);setError("");
+    try {
+      const primary=sources[left],lookup=right>=0?sources[right]:null;
+      const identities=await Promise.all([primary,...(lookup?[lookup]:[])].map(async d=>({name:d.fileName,sha256:await datasetHash(d),parsedRows:d.rows.length})));
+      downloadText("verified-workflow.json",JSON.stringify({version:3,question,sources:identities,primary:primary.fileName,lookup:lookup?.fileName??null,relationship:keyLeft&&keyRight?{left:keyLeft,right:keyRight}:null,...output},(_,value)=>typeof value==="bigint"?value.toString():value,2),"application/json");
+    }catch(e){setError(e instanceof Error?e.message:"Evidence export failed.");}finally{setRunning(false);}
+  }
   const availableColumns=[...sources[left].columns.map(c=>c.name)];
   if(right>=0&&keyRight){const names=new Set(availableColumns.map(c=>c.toLowerCase()));for(const col of sources[right].columns.filter(c=>c.name!==keyRight)){let name="lookup_"+col.name;while(names.has(name.toLowerCase()))name="lookup_"+name;names.add(name.toLowerCase());availableColumns.push(name);}}
   const metric=sources[left].columns.find(c=>c.type==="number")?.name;
@@ -76,7 +87,7 @@ export function RelationalWorkspace({data,busy}:{data:ParsedCsv;busy:boolean}){
     {output&&<div className="dataset-lab studio-section"><h2 className="lab-title">Verified conclusion</h2><p role="status">{output.conclusion}</p><ResultPanel spec={null} forceTable={true} result={output.result} question={question}/>
       {output.evidence.map(e=><details className="analysis-code" key={e.id}><summary>{e.id} · {e.question} · verified · {e.ms} ms</summary>{e.dependencies.length>0&&<p className="text-sm">Depends on: {e.dependencies.join(", ")}</p>}<pre>{e.sql}</pre><ResultPanel spec={null} forceTable={true} result={e.result} question={e.question}/></details>)}
       {output.formulaSql&&<details className="analysis-code"><summary>Final calculation SQL</summary><pre>{output.formulaSql}</pre></details>}
-      <button className="workspace-small-button" onClick={()=>downloadText("verified-workflow.json",JSON.stringify({version:2,question,datasets:sources.map(s=>s.fileName),primary:sources[left].fileName,lookup:right>=0?sources[right].fileName:null,relationship:keyLeft&&keyRight?{left:keyLeft,right:keyRight}:null,...output},null,2),"application/json")}>Export evidence JSON</button>
+      <button className="workspace-small-button" disabled={locked} onClick={()=>void exportEvidence()}>Export evidence JSON</button>
     </div>}
   </section>;
 }

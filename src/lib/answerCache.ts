@@ -12,6 +12,7 @@ import type { ProviderId } from "./providers";
 // or a new upload, not carried between sessions.
 
 export interface CachedAnswer {
+  sourceTurnId?: number;
   workflow?: GraphExecution | null;
   plan?: AnalysisPlan | null;
   planSource?: "model" | "sql_recovery" | "local" | null;

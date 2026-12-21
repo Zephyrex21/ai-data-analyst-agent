@@ -1,3 +1,5 @@
+import { EvidencePanel } from "./EvidencePanel";
+import type { ParsedCsv } from "../lib/csv";
 import { useMemo, useState } from "react";
 import type { AskStage, ConversationTurn } from "../hooks/useAskQuestion";
 import type { Engine } from "../lib/llm";
@@ -7,6 +9,7 @@ import { ResultPanel, type Snapshot } from "./ResultPanel";
 import { WorkspaceIcon } from "./WorkspaceIcon";
 
 interface AnswerCardProps {
+  data?: ParsedCsv;
   turn: ConversationTurn;
   pinned?: boolean;
   onPin?: (item: Omit<Snapshot,"id">) => void;
@@ -58,7 +61,7 @@ function applyChartOverride(
 }
 
 export function AnswerCard({
-  turn,
+  turn, data,
   number,
   devMode = false, pinned, onPin,
   disableActions,
@@ -164,6 +167,8 @@ export function AnswerCard({
             <div className="analysis-insight"><WorkspaceIcon name="spark" width={16} height={16}/><p>{summary}</p></div>
           )}
 
+          {turn.memory && <div className="analysis-retry-note"><WorkspaceIcon name="layers" width={15}/><span>Context from “{turn.memory.sourceQuestion}” · prior filters retained · recalculated locally.</span></div>}
+          {stage==="done" && result && data && <EvidencePanel key={turn.id+":"+turn.sql} data={data} turn={turn}/>}
           {turn.workflow && <details className="analysis-code mb-3"><summary>Verified task graph · {turn.workflow.evidence.length} steps</summary>{turn.workflow.evidence.map(step=><div className="p-3 border-b border-[var(--color-border)]" key={step.id}><p className="font-medium text-sm">{step.id} · {step.question}</p><p className="text-xs">Dependencies: {step.dependencies.join(", ")||"source data"} · verified · {step.ms} ms</p><pre>{step.sql}</pre><ResultPanel result={step.result} spec={null} forceTable={true} question={step.question}/></div>)}</details>}
           {turn.plan && <details className="analysis-code mb-3"><summary><WorkspaceIcon name="code" width={16} height={16}/> Analytical plan {turn.planSource === "local" && "(local, no API call)"} {turn.planSource === "sql_recovery" && "(recovered from SQL)"} <WorkspaceIcon name="chevron" className="ml-auto" width={14} height={14}/></summary><pre>{JSON.stringify(turn.plan,null,2)}</pre></details>}
           {turn.verification && (stage === "done" || stage === "error") && <div className="analysis-retry-note" role="status"><WorkspaceIcon name={turn.verification.status === "verified" ? "shield" : "warning"} width={15} height={15}/><span><strong>{turn.verification.status === "verified" ? "Numerically cross-checked" : turn.verification.status === "mismatch" ? "Verification failed" : "Not independently verified"}</strong> · {turn.verification.detail}{turn.verification.status === "verified" && " This checks the calculation, not the interpretation of your question."}</span></div>}

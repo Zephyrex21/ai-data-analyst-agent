@@ -36,3 +36,24 @@ Recruit three to five students or analysts who did not develop the system. Ask t
 5. Ask one ambiguous or unsupported question and assess whether the feedback helps them recover.
 
 Record task completion, correctness compared to a separately computed answer, time-to-answer, confusion points, failures and a 1–5 ease-of-use rating. Do not collect private data or personal identifiers. Publish anonymized aggregate results only after consent. No independent users or usability scores have been claimed yet.
+
+## 4. Recruiter demonstration: from contextual question to reproducible evidence
+
+**Scenario:** A small synthetic sales dataset is supplied on the homepage. The analyst needs to explain regional revenue, then change the analytical metric without losing the previous selection.
+
+| Step | Action | Expected observation |
+|---|---|---|
+| 1 | Homepage → Analytical memory → Try with example data | Total revenue where region = 'North' = 180 |
+| 2 | Select “Same but average” | 90, with the same North filter and a new independent numeric check |
+| 3 | Inspect Result provenance → Export evidence JSON | Dataset SHA-256, source turn, retained filter, compiled query, check status, result preview |
+| 4 | Homepage → Semantic intelligence | “Total revenue” asks whether gross USD or net EUR is intended; no calculation |
+| 5 | Homepage → Multi-dataset analysis → confirm region → region | 4/4 exact matches; Alpine 180, Coastal 80, Delta 45 |
+| 6 | Homepage → Verified task graphs | Average 76.25, two above-average rows, four total; 50% |
+| 7 | Homepage → Proactive insights | One IQR flag in nine measurements; 72 is beyond the upper fence of 25 |
+| 8 | Open the public component evaluation | 26/26 controlled outcomes and 6/6 injected incorrect results blocked |
+
+The four sales values (120, 80, 60, 45) and nine measurement values are synthetic, not revenue figures from a company. The contextual 180 → 90 and joined group totals were tested with actual DuckDB-WASM and independent verification. No provider calls are required for these supported examples.
+
+**Suggested 90-second interview walkthrough:** start with the problem (LLMs alone can hallucinate numerical results); demonstrate the contextual filtered calculation; open the plan and evidence; show graph dependencies and confirmed relational keys; finish with the ablation coverage and limitations. Explain how schema clarification handles ambiguity, why verification checks calculations rather than intent, and why context is session scoped. No independent user footage or recorded video is claimed.
+
+Reproduce the new engine integration checks with `npx vitest run src/lib/memoryIntegration.test.ts`. For the optional browser flow, run `npm run build && npm run preview`, then in another terminal `node eval/memory-browser.cjs` with Playwright Chromium installed. The latter is a runnable smoke test; see the [audit](regression-audit.md) for execution status.

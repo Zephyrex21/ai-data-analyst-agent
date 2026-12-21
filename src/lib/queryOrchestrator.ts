@@ -76,9 +76,10 @@ export async function* runQueryWithRetries(
   history: HistoryTurn[],
   deps: OrchestratorDeps,
   includeSamples = true,
-  enableLocalPlanner = false
+  enableLocalPlanner = false,
+  memoryPlan?: AnalysisPlan
 ): AsyncGenerator<OrchestratorUpdate> {
-  if(enableLocalPlanner&&isGraphQuestion(question)){
+  if(!memoryPlan&&enableLocalPlanner&&isGraphQuestion(question)){
     yield {stage:"generating-sql"};
     const planned=planAnalysisGraph(question,csvData);
     if(planned.kind!=="graph"){yield {stage:"done",engine:"meta",planSource:"local",sql:"",narrative:planned.message,attemptsUsed:0};return;}
@@ -93,7 +94,8 @@ export async function* runQueryWithRetries(
   const schemaDescription = buildSchemaDescription(csvData, includeSamples);
   let previousAttempt: PreviousAttempt | null = null;
 
-  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+  const maxAttempts = memoryPlan ? 1 : MAX_ATTEMPTS;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     yield { stage: "generating-sql" };
 
     let engine: Engine;
@@ -107,7 +109,7 @@ export async function* runQueryWithRetries(
         yield {stage:"done",engine:"meta",planSource:"local",sql:"",narrative:interpretation.message,attemptsUsed:0};
         return;
       }
-      const local=interpretation?.kind==="plan"?interpretation.plan:null;
+      const local=memoryPlan ?? (interpretation?.kind==="plan"?interpretation.plan:null);
       const generated: {engine:Engine;code:string;provider?:ProviderId;plan?:AnalysisPlan;planSource?:"model"|"sql_recovery"|"local"} = local ? {engine:"sql" as const,code:"",plan:local,planSource:"local" as const,provider:undefined} : await deps.generateQuery(question, schemaDescription, previousAttempt, history);
       engine = generated.engine;
       code = generated.code;
@@ -139,7 +141,7 @@ export async function* runQueryWithRetries(
         } else {
         const reason = err instanceof Error ? err.message : "Invalid plan";
         previousAttempt = {engine,code: JSON.stringify(plan).slice(0,20000),error:reason};
-        if (attempt < MAX_ATTEMPTS) continue;
+        if (attempt < maxAttempts) continue;
         yield {stage:"error",error:reason}; return;
         }
       }
@@ -182,13 +184,13 @@ export async function* runQueryWithRetries(
         return;
       } catch (err) {
         const message = err instanceof Error ? err.message : "Narration failed.";
-        if (attempt < MAX_ATTEMPTS) {
+        if (attempt < maxAttempts) {
           previousAttempt = { engine, code: "", error: message };
           continue;
         }
         yield {
           stage: "error",
-          error: `Couldn't generate an insight after ${MAX_ATTEMPTS} attempts. Last error: ${message}`,
+          error: `Couldn't generate an insight after ${maxAttempts} attempts. Last error: ${message}`,
         };
         return;
       }
@@ -198,13 +200,13 @@ export async function* runQueryWithRetries(
       const validation = validateSql(code, csvData);
       if (!validation.valid) {
         const reason = validation.reason ?? "Query was rejected for safety reasons.";
-        if (attempt < MAX_ATTEMPTS) {
+        if (attempt < maxAttempts) {
           previousAttempt = { engine, code, error: reason };
           continue;
         }
         yield {
           stage: "error",
-          error: `Couldn't find a safe, working query after ${MAX_ATTEMPTS} attempts. Last issue: ${reason}`,
+          error: `Couldn't find a safe, working query after ${maxAttempts} attempts. Last issue: ${reason}`,
         };
         return;
       }
@@ -215,10 +217,10 @@ export async function* runQueryWithRetries(
         if (plan) {
           yield {stage:"verifying"};
           const verification = verifyPlanResult(plan,csvData,result);
-          if (verification.status === "mismatch") {
+          if (verification.status === "mismatch" || (memoryPlan && verification.status !== "verified")) {
             // Do not display a disagreeing calculation as a successful answer.
             // Do not send source values or the independently computed result in retry feedback.
-            yield {stage:"error",verification,error:"The independent calculation disagreed with SQL. No result was published. Try a narrower question or check column types.",attemptsUsed:attempt};
+            yield {stage:"error",verification,error:verification.status==="mismatch"?"The independent calculation disagreed with SQL. No result was published. Try a narrower question or check column types.":"The contextual result could not be independently verified. No result was published.",attemptsUsed:attempt};
             return;
           }
           yield {stage:"done",result,verification,attemptsUsed:attempt};
@@ -228,13 +230,13 @@ export async function* runQueryWithRetries(
         return;
       } catch (err) {
         const message = err instanceof Error ? err.message : "Query execution failed.";
-        if (attempt < MAX_ATTEMPTS) {
+        if (attempt < maxAttempts) {
           previousAttempt = { engine, code, error: message };
           continue;
         }
         yield {
           stage: "error",
-          error: `Couldn't find a working query after ${MAX_ATTEMPTS} attempts. Last error: ${message}`,
+          error: `Couldn't find a working query after ${maxAttempts} attempts. Last error: ${message}`,
         };
         return;
       }
@@ -242,13 +244,13 @@ export async function* runQueryWithRetries(
       const validation = validatePythonCode(code);
       if (!validation.valid) {
         const reason = validation.reason ?? "Code was rejected for safety reasons.";
-        if (attempt < MAX_ATTEMPTS) {
+        if (attempt < maxAttempts) {
           previousAttempt = { engine, code, error: reason };
           continue;
         }
         yield {
           stage: "error",
-          error: `Couldn't find safe, working Python code after ${MAX_ATTEMPTS} attempts. Last issue: ${reason}`,
+          error: `Couldn't find safe, working Python code after ${maxAttempts} attempts. Last issue: ${reason}`,
         };
         return;
       }
@@ -264,13 +266,13 @@ export async function* runQueryWithRetries(
         return;
       } catch (err) {
         const message = err instanceof Error ? err.message : "Python execution failed.";
-        if (attempt < MAX_ATTEMPTS) {
+        if (attempt < maxAttempts) {
           previousAttempt = { engine, code, error: message };
           continue;
         }
         yield {
           stage: "error",
-          error: `Couldn't get working Python code after ${MAX_ATTEMPTS} attempts. Last error: ${message}`,
+          error: `Couldn't get working Python code after ${maxAttempts} attempts. Last error: ${message}`,
         };
         return;
       }
