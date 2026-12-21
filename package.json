@@ -2,7 +2,7 @@
   "name": "ai-data-analyst-agent",
   "private": true,
   "version": "1.0.0",
-  "description": "Natural-language analytics for CSV, Excel and JSON with client-side DuckDB and Pyodide execution, interactive results, and five-provider LLM failover.",
+  "description": "Agentic data analytics with structured planning, deterministic SQL compilation, independent numerical verification, DuckDB/Python execution, five-provider failover and reproducible benchmarks.",
   "keywords": [
     "data-analysis",
     "llm",

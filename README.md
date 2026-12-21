@@ -4,9 +4,9 @@
 
 # AI Data Analyst Agent
 
-**Natural-language analytics, backed by real computation.**
+**An agentic analytics engine with structured plans, deterministic execution and independent numerical verification.**
 
-[Live application](https://ai-data-analyst-agent-one.vercel.app/) · [Architecture](#architecture) · [Local development](#local-development) · [Testing](#testing)
+[Live application](https://ai-data-analyst-agent-one.vercel.app/) · [Architecture](#architecture) · [Evaluation](#reproducible-benchmarks) · [Local development](#local-development) · [Testing](#testing)
 
 ![React](https://img.shields.io/badge/React-19-087ea4)
 ![TypeScript](https://img.shields.io/badge/TypeScript-6-3178c6)
@@ -18,15 +18,31 @@
 
 ## Overview
 
-Upload CSV, Excel or JSON data, ask questions in plain English, and explore the results as charts, tables and statistical summaries. Rather than relying on a language model to invent an answer from a sample, the agent generates analysis code, validates it against the schema and executes it locally in the browser.
+Upload CSV, Excel or JSON data, ask questions in plain English, and explore the results as charts, tables and statistical summaries. Rather than relying on a language model to invent an answer from a sample, the agent turns supported questions into structured analytical plans, validates them against the schema, compiles them to SQL and independently cross-checks the result. More complex questions use validated SQL or Python, executed locally in the browser.
 
 The application includes a **bundled sales dataset** (1,440 rows) for a quick demo without creating an account. The interactive sample charts and SQL examples use precomputed totals and consume no AI quota. Choose a suggested question to edit it, or attach your own file. Sending a question opens the workspace and runs the normal analysis pipeline, which can use model quota. Opening a dataset with an empty prompt skips the question. The file and draft pass between routes in memory.
+
+## Engineering highlights
+
+> Engineered an agentic data analysis system featuring structured analytical planning, deterministic SQL compilation, independent numerical verification for supported queries, self-correction, multi-provider LLM failover, and a reproducible evaluation framework with 346 passing automated tests.
+
+| Evidence | Result |
+|---|---:|
+| Automated tests | **346 / 346 passed** |
+| Offline numerical execution checks | **150 / 150 passed** |
+| Structured-plan gold-answer cases | **15 / 15 passed** |
+| Live, single-request AI evaluation (after contract fix) | **5 / 8 correct and independently verified** |
+
+The live run includes three HTTP 502 failures in its denominator. Offline results measure execution correctness, not AI understanding. See the [published methodology and both live runs](docs/benchmark.md).
 
 ## Highlights
 
 | Capability | Implementation |
 |---|---|
 | Natural-language analysis | SQL, Python, computed insights and local schema answers |
+| Structured analytical planning | Versioned JSON plan, schema/type validation, deterministic SQL compilation and conservative SQL recovery |
+| Independent numerical verification | A separate JavaScript calculation checks supported plans against real DuckDB results; mismatches block publication |
+| Reproducible evaluation | Version-controlled synthetic fixtures, gold answers, offline checks and published live-model outcomes |
 | Self-correcting execution | Up to three attempts with validation and execution feedback |
 | Provider resilience | Groq, Gemini, Mistral, Cerebras and Cohere; preferred provider then configured fallbacks |
 | Interactive workspace | Resizable schema sidebar, result-aware follow-ups, Stop control and a 90-second analysis deadline |
@@ -72,7 +88,16 @@ flowchart TD
     PARSE -->|Selected context| API
     API --> PROVIDERS["Preferred LLM + configured fallback chain"]
     PROVIDERS --> ROUTE{"Engine routing"}
-    ROUTE -->|SQL| VALIDATE["Validate generated code"]
+    ROUTE -->|Structured plan| PLAN["Validate plan and compile SQL"]
+    PLAN --> DUCK
+    PLAN --> CHECK["Independent JavaScript calculation"]
+    DUCK -->|Planned result| VERIFY{"Compare results"}
+    CHECK --> VERIFY
+    VERIFY -->|Agree| RESULT
+    VERIFY -->|Mismatch| BLOCK["Block result"]
+    VERIFY -->|Check unavailable| UNCHECKED["Result with verification limitation"]
+    UNCHECKED --> RESULT
+    ROUTE -->|Free-form SQL| VALIDATE["Validate generated code"]
     ROUTE -->|Python| VALIDATE
     VALIDATE -->|SQL| DUCK
     VALIDATE -->|Python| PY
@@ -80,7 +105,7 @@ flowchart TD
     DUCK -->|Error| RETRY
     PY -->|Error| RETRY
     RETRY --> API
-    DUCK -->|Result| RESULT
+    DUCK -->|Free-form result| RESULT
     PY -->|Result| RESULT
     ROUTE -->|Insights| STATS["Computed DuckDB statistics"]
     DUCK --> STATS
@@ -98,7 +123,7 @@ flowchart TD
 - **Insights** — computes real statistics and passes them to a model for narration.
 - **Meta** — answers schema and capability questions from local dataset metadata.
 
-Code validation and retries improve reliability, but neither the heuristic validators nor generated narratives guarantee absolute correctness. Inspect the result and generated query when the answer matters.
+Code validation and retries improve reliability. Independent verification applies only to supported structured plans and confirms the computation, not whether the model understood the question. Neither heuristic validators nor generated narratives guarantee absolute correctness. Inspect the result and generated query when the answer matters.
 
 ### Data and privacy
 
