@@ -35,7 +35,9 @@
     "benchmark:ai": "node eval/plan-benchmark.mjs --live",
     "benchmark:accuracy": "node eval/accuracy-benchmark.mjs",
     "benchmark:ablation": "node eval/ablation-benchmark.mjs",
-    "benchmark:llm-ablation": "node eval/llm-ablation.mjs"
+    "benchmark:llm-ablation": "node eval/llm-ablation.mjs",
+    "benchmark:release": "node eval/release-benchmark.mjs",
+    "eval:responsive": "node eval/responsive-browser.cjs"
   },
   "dependencies": {
     "@duckdb/duckdb-wasm": "^1.33.1-dev57.0",

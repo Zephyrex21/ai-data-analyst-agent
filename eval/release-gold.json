@@ -1,0 +1,251 @@
+{
+  "cases": [
+    {
+      "dataset": "wine",
+      "question": "How many rows?",
+      "expected": [
+        [
+          178
+        ]
+      ]
+    },
+    {
+      "dataset": "wine",
+      "question": "Average magnesium",
+      "expected": [
+        [
+          99.74157303370787
+        ]
+      ]
+    },
+    {
+      "dataset": "wine",
+      "question": "Maximum proline",
+      "expected": [
+        [
+          1680.0
+        ]
+      ]
+    },
+    {
+      "dataset": "wine",
+      "question": "Minimum malic_acid",
+      "expected": [
+        [
+          0.74
+        ]
+      ]
+    },
+    {
+      "dataset": "wine",
+      "question": "Average flavanoids by cultivar, highest to lowest",
+      "expected": [
+        [
+          "class_1",
+          2.982372881355932
+        ],
+        [
+          "class_2",
+          2.0808450704225354
+        ],
+        [
+          "class_3",
+          0.7814583333333334
+        ]
+      ]
+    },
+    {
+      "dataset": "wine",
+      "question": "Count rows where magnesium > 120",
+      "expected": [
+        [
+          13
+        ]
+      ]
+    },
+    {
+      "dataset": "wine",
+      "question": "Average alcohol where cultivar = 'class_2'",
+      "expected": [
+        [
+          12.278732394366196
+        ]
+      ]
+    },
+    {
+      "dataset": "wine",
+      "question": "Count distinct cultivar",
+      "expected": [
+        [
+          3
+        ]
+      ]
+    },
+    {
+      "dataset": "sales",
+      "question": "Total revenue",
+      "expected": [
+        [
+          1176456.37
+        ]
+      ]
+    },
+    {
+      "dataset": "sales",
+      "question": "Total units_sold by product, highest to lowest",
+      "expected": [
+        [
+          "Widget B",
+          13634.0
+        ],
+        [
+          "Widget C",
+          13221.0
+        ],
+        [
+          "Widget D",
+          13056.0
+        ],
+        [
+          "Widget A",
+          12834.0
+        ]
+      ]
+    },
+    {
+      "dataset": "sales",
+      "question": "Average revenue by region, highest to lowest",
+      "expected": [
+        [
+          "North",
+          1004.2783888888889
+        ],
+        [
+          "West",
+          821.5361666666666
+        ],
+        [
+          "South",
+          789.9972777777778
+        ],
+        [
+          "East",
+          652.1225277777778
+        ]
+      ]
+    },
+    {
+      "dataset": "sales",
+      "question": "Total revenue where region = 'East'",
+      "expected": [
+        [
+          234764.11
+        ]
+      ]
+    },
+    {
+      "dataset": "sales",
+      "question": "Count rows where revenue > 1000",
+      "expected": [
+        [
+          397
+        ]
+      ]
+    },
+    {
+      "dataset": "sales",
+      "question": "Count distinct product",
+      "expected": [
+        [
+          4
+        ]
+      ]
+    }
+  ],
+  "customers": [
+    {
+      "customer_id": "001",
+      "segment": "Enterprise"
+    },
+    {
+      "customer_id": "002",
+      "segment": "Retail"
+    },
+    {
+      "customer_id": "003",
+      "segment": "Enterprise"
+    }
+  ],
+  "orders": [
+    {
+      "customer_id": "001",
+      "revenue": "120"
+    },
+    {
+      "customer_id": "002",
+      "revenue": "80"
+    },
+    {
+      "customer_id": "001",
+      "revenue": "40"
+    },
+    {
+      "customer_id": "003",
+      "revenue": "60"
+    },
+    {
+      "customer_id": "004",
+      "revenue": "20"
+    }
+  ],
+  "customerShare": 68.75,
+  "series": [
+    {
+      "date": "2025-01-01",
+      "revenue": "100"
+    },
+    {
+      "date": "2025-02-01",
+      "revenue": "120"
+    },
+    {
+      "date": "2025-03-01",
+      "revenue": "140"
+    },
+    {
+      "date": "2025-04-01",
+      "revenue": "160"
+    },
+    {
+      "date": "2025-05-01",
+      "revenue": "180"
+    },
+    {
+      "date": "2025-06-01",
+      "revenue": "200"
+    },
+    {
+      "date": "2025-07-01",
+      "revenue": "220"
+    },
+    {
+      "date": "2025-08-01",
+      "revenue": "240"
+    },
+    {
+      "date": "2025-09-01",
+      "revenue": "260"
+    },
+    {
+      "date": "2025-10-01",
+      "revenue": "280"
+    }
+  ],
+  "forecast": [
+    300,
+    320,
+    340
+  ],
+  "trendMAE": 0,
+  "naiveMAE": 30
+}

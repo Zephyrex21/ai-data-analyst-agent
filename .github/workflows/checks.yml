@@ -19,4 +19,16 @@ jobs:
       - run: npm run benchmark:plans
       - run: npm run benchmark:accuracy
       - run: npm run benchmark:ablation
+      - run: npm run benchmark:release
       - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Responsive browser regression (no model calls)
+        run: |
+          npm run preview -- --host 127.0.0.1 --port 4173 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for attempt in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:4173/ >/dev/null; then break; fi
+            sleep 1
+          done
+          EVAL_BASE_URL=http://127.0.0.1:4173 npm run eval:responsive

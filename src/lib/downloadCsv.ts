@@ -1,16 +1,22 @@
 import type { QueryResult } from "./duckdb";
 
+/** Protect spreadsheet-facing exports, not the internal engine's input.
+ * Numeric literals cannot encode formulas; keep their original precision. */
 function csvEscape(value: unknown): string {
   if (value === null || value === undefined) return "";
-  const str = String(value);
+  let str = String(value);
+  const numeric = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(str);
+  let offset=0;
+  while (offset<str.length && (str.charCodeAt(offset)<32 || /\s/u.test(str[offset]))) offset++;
+  if (typeof value === "string" && !numeric && (/^[=+\-@＝＋－＠]/u.test(str.slice(offset)) || /^[\t\r\n]/.test(str))) str = "'" + str;
   // Quote any field containing a comma, quote, or newline, doubling internal quotes.
-  if (/[",\n]/.test(str)) {
+  if (/[",\r\n]/.test(str)) {
     return `"${str.replace(/"/g, '""')}"`;
   }
   return str;
 }
 
-function resultToCsvText(result: QueryResult): string {
+export function resultToCsvText(result: QueryResult): string {
   const header = result.columns.map(csvEscape).join(",");
   const rows = result.rows.map((row) =>
     result.columns.map((col) => csvEscape(row[col])).join(",")

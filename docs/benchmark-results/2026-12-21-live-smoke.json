@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "mode": "observed_production_browser_smoke",
+  "deploymentCommit": "a94aef4fc5d6791da96cae6c9787e5636cb210f6",
+  "dataset": "regional-revenue-demo.csv",
+  "syntheticRevenueValues": [120, 80, 60, 45],
+  "shareSampleValuesAndResults": false,
+  "numericCases": 2,
+  "numericCorrect": 2,
+  "conversationalCases": 1,
+  "results": [
+    {"question":"Could you calculate the combined amount of revenue for all four records?","provider":"Groq","expected":305,"observed":305,"verified":true,"displayedTimelineMs":2645},
+    {"question":"Please compute the mean of the revenue figures without filtering any regions.","provider":"Groq","expected":76.25,"observed":76.25,"verified":true,"displayedTimelineMs":679},
+    {"question":"Hello! What can you help me do with this dataset?","provider":"Groq","observed":"Dataset-aware greeting acknowledged four rows and suggested revenue/outlier questions.","outcome":"relevant","displayedTimelineMs":574}
+  ],
+  "limitations":"Three manually observed conversation turns, not raw API telemetry. Provider request counts, token usage and exact retry counts were not measured. Timings are UI execution timelines, not full page load or P95 latency. No claim of general accuracy."
+}

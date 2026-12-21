@@ -1,5 +1,5 @@
 import type { ParsedCsv } from "./csv";
-import { chartNumber } from "./chartSelection";
+import { chartNumber } from "./chartSelection.ts";
 
 export const ANALYSIS_VERSION = 1;
 export const MAX_PROFILE_COLUMNS = 32;

@@ -31,7 +31,9 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),path
   assert.equal(result.verification.status,"verified");assert.equal(result.result.preview[0].avg,90);assert.equal(result.memory.sourceTurnId,1);assert.match(result.dataset.sha256,/^[a-f0-9]{64}$/);
   await page.goto(base);
   await page.getByRole("button",{name:"Open workspace",exact:true}).click();
-  await page.locator('input[type=file]').setInputFiles({name:"measurements.csv",mimeType:"text/csv",buffer:Buffer.from("measurement\n12\n14\n15\n16\n17\n18\n19\n20\n72")});
+  await page.waitForURL("**/app");
+  await page.locator(".upload-welcome").waitFor();
+  await page.locator('.upload-welcome input[type=file]').setInputFiles({name:"measurements.csv",mimeType:"text/csv",buffer:Buffer.from("measurement\n12\n14\n15\n16\n17\n18\n19\n20\n72")});
   await page.getByText("First-pass discoveries").waitFor();
   await page.getByText("measurement has unusual observations").waitFor();
   await page.goto(base);

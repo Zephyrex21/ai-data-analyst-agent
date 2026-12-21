@@ -70,6 +70,11 @@ describe("buildConversationReport", () => {
     expect(report).toContain("South");
   });
 
+  it("contains multiline, pipe and HTML cell text safely within a table cell",()=>{
+    const report=buildConversationReport([makeTurn({result:{columns:["a|b"],rows:[{"a|b":"<img>\nnew|line"}]}})],"test.csv",false);
+    expect(report).toContain("| a\\|b |");
+    expect(report).toContain("&lt;img&gt; ↵ new\\|line");
+  });
   it("notes truncation when a result has more than 20 rows", () => {
     const rows = Array.from({ length: 25 }, (_, i) => ({ region: `R${i}`, revenue: i }));
     const report = buildConversationReport(

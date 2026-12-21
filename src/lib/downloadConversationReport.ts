@@ -9,14 +9,17 @@ const ENGINE_LABELS: Record<string, string> = {
   meta: "Info",
 };
 
+// Cells are data, not Markdown or HTML. Keep each value within its own column.
+const markdownCell=(value:unknown)=>formatDisplayValue(value).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/\\/g,"\\\\").replace(/\|/g,"\\|").replace(/\r\n|\r|\n/g," ↵ ");
+
 function formatResultAsMarkdownTable(turn: ConversationTurn): string | null {
   if (!turn.result || turn.result.rows.length === 0) return null;
   const { columns, rows } = turn.result;
   const preview = rows.slice(0, 20); // reports stay readable; full data is still a CSV download away
-  const header = `| ${columns.join(" | ")} |`;
+  const header = `| ${columns.map(markdownCell).join(" | ")} |`;
   const divider = `| ${columns.map(() => "---").join(" | ")} |`;
   const body = preview
-    .map((row) => `| ${columns.map((c) => formatDisplayValue(row[c])).join(" | ")} |`)
+    .map((row) => `| ${columns.map((c) => markdownCell(row[c])).join(" | ")} |`)
     .join("\n");
   const truncatedNote = rows.length > preview.length ? `\n\n*(showing ${preview.length} of ${rows.length} rows)*` : "";
   return `${header}\n${divider}\n${body}${truncatedNote}`;

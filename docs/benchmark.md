@@ -47,3 +47,7 @@ See [case studies](case-studies.md) for the dataset source, reproduction steps a
 On deployment commit `980d55c254295016bb0576a4fdef3ba4cb811bcf`, ran the first three fixed synthetic plan cases using the public API, `BENCH_LIMIT=3 BENCH_CORRECT=1 BENCH_PROVIDER=groq npm run benchmark:ai`, with no result caption and no raw rows sent. First-attempt correctness was **2/3 (66.7%)**, corrected correctness **3/3 (100%)**, four API requests total. Two final plans were native model output and one was recovered from SQL. The sample is far too small to establish a 90% general live-model success rate. Keep the previously published 5/8 retest visible.
 
 [Raw live retest report](benchmark-results/2026-12-21-hybrid-live.json) includes provider attempt statuses, elapsed times and reported token counts.
+
+## Release evaluation
+
+[17 fixed release cases](benchmark-results/2026-12-21-release-cases.json) passed with no model calls, including 14 real/synthetic dataset aggregate queries, one relationship/task-graph calculation, one controlled forecast and one IQR screen. The separate [browser smoke report](benchmark-results/2026-12-21-live-smoke.json) records two correct Groq numeric questions and a relevant conversational response. These do not establish general model accuracy. See [release readiness](release-readiness.md).

@@ -3,6 +3,7 @@ import { AdvancedAnalysis } from "./AdvancedAnalysis";
 import { aggregations, inspectQuality, planCleaning, summarizeGroups, type Aggregation } from "../lib/dataStudio";
 import type { ParsedCsv } from "../lib/csv";
 import { ResultPanel, type Snapshot } from "./ResultPanel";
+import { resultToCsvText } from "../lib/downloadCsv";
 import { WorkspaceIcon } from "./WorkspaceIcon";
 
 const fmt = (n: number) => n.toLocaleString("en-US");
@@ -44,7 +45,8 @@ export function DataStudio({data, busy, apply, pin, initialAdvanced=false}: {
       setCleanError("");
       if (action === "apply") apply(file);
       else {
-        const url = URL.createObjectURL(file), link = document.createElement("a");
+        const csv = resultToCsvText({columns:data.columns.map(c=>c.name),rows:plan.rows});
+        const url = URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8;"})), link = document.createElement("a");
         link.href = url; link.download = file.name; link.click(); setTimeout(() => URL.revokeObjectURL(url),1000);
       }
     } catch(e) { setCleanError(explanation(e)); }
@@ -82,7 +84,7 @@ export function DataStudio({data, busy, apply, pin, initialAdvanced=false}: {
         <div className="lab-stats"><span>Rows after cleaning<strong>{fmt(plan.rows.length)}</strong></span><span>Rows removed<strong>{fmt(plan.removedMissing+plan.removedDuplicates+plan.removedBlankRows)}</strong></span><span>Cells trimmed<strong>{fmt(plan.trimmedCells)}</strong></span></div>
         <p>{fmt(plan.removedMissing)} removed for missing values, {fmt(plan.removedDuplicates)} duplicates removed after trimming and missing-value filtering, {fmt(plan.removedBlankRows)} fully blank records excluded for CSV compatibility.</p>
         <div className="studio-actions"><button className="workspace-small-button" disabled={!plan.rows.length} onClick={() => finish("download")}>Download cleaned CSV</button><button className="workspace-small-button" disabled={busy || !plan.rows.length} onClick={() => finish("apply")}>Apply to workspace</button></div>
-        <p>Applying replaces the working dataset and clears the session.</p>
+        <p>Applying replaces the working dataset and clears the session. CSV downloads prefix formula-like text to reduce spreadsheet formula injection risk.</p>
       </>}
       {cleanError && <p role="alert">{cleanError}</p>}
     </div>

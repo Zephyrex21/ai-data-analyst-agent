@@ -24,20 +24,22 @@ The application includes a **bundled sales dataset** (1,440 rows) for a quick de
 
 ## Engineering highlights
 
-> Engineered an agentic data analysis system featuring structured analytical planning, deterministic SQL compilation, independent numerical verification for supported queries, self-correction, multi-provider LLM failover, and a reproducible evaluation framework with 394 passing automated tests.
+> Engineered an agentic data analysis system featuring structured analytical planning, deterministic SQL compilation, independent numerical verification for supported queries, self-correction, multi-provider LLM failover, and a reproducible evaluation framework with 397 passing automated tests.
 
 | Evidence | Result |
 |---|---:|
-| Automated tests | **394 / 394 passed** |
+| Automated tests | **397 / 397 passed** |
 | Offline numerical execution checks | **150 / 150 passed** |
 | Structured-plan gold-answer cases | **15 / 15 passed** |
 | Natural-language local planner → DuckDB → independent check | **116 / 116 first-attempt correct** (108 synthetic + 8 Iris) |
 | Live, single-request AI evaluation (after contract fix) | **5 / 8 correct and independently verified** |
 | Controlled semantic / graph ablation (22 numeric + 4 clarification cases) | **26 / 26** full graph, 8 / 26 exact baseline |
 | Injected incorrect numerical results blocked | **6 / 6** |
+| Additional release cases (wine chemistry, retail, customer join, forecast, anomalies) | **17 / 17 passed** |
+| Latest browser smoke test (Groq) | **2 / 2 numeric answers + 1 conversational response** |
 | Latest small live retest with format correction | **2/3 first attempt → 3/3 corrected** (4 requests) |
 
-The live run includes three HTTP 502 failures in its denominator. The local-language benchmark covers a deliberately constrained grammar, not unconstrained AI understanding. The fixed-plan benchmark measures calculation correctness. See the [published methodology and both live runs](docs/benchmark.md).
+The live run includes three HTTP 502 failures in its denominator. The local-language benchmark covers a deliberately constrained grammar, not unconstrained AI understanding. The fixed-plan benchmark measures calculation correctness. See the [published methodology and live runs](docs/benchmark.md), [release readiness](docs/release-readiness.md), and [recruiter guide](docs/recruiter-guide.md).
 
 ## Highlights
 
@@ -82,7 +84,7 @@ The chat and Lab now construct a dependency graph from supported composite quest
 - `share(count_above(revenue, average revenue), count rows)`
 - `difference(count_above(revenue, average revenue), count_below(revenue, average revenue))`
 
-The graph uses a maximum of 12 nodes and six dependency levels, rejects cycles, missing dependencies and grouped scalar operands, and runs in topological order. Invalid steps, zero denominators or numerical disagreements stop downstream execution and prevent publishing a final answer. Chat displays the verified graph and exports evidence; Analysis Lab also retains the cross-file context. The planner is a bounded deterministic grammar, not unrestricted model-generated autonomy or adaptive replanning. Unsupported ordinary questions still use the existing AI path; unsupported explicit graph expressions receive guidance.
+The graph uses a maximum of 12 nodes and six dependency levels, rejects cycles, missing dependencies and grouped scalar operands, and runs in topological order. Invalid steps, zero denominators or numerical disagreements stop downstream execution and prevent publishing a final answer. Chat displays the verified graph and exports evidence in Dev Mode; Analysis Lab also retains the cross-file context. The planner is a bounded deterministic grammar, not unrestricted model-generated autonomy or adaptive replanning. Unsupported ordinary questions still use the existing AI path; unsupported explicit graph expressions receive guidance.
 
 Schema resolution normalizes camelCase, underscores, whitespace and letter case. If “revenue” has only a potential unit-specific match or several candidates such as `gross_revenue_usd` and `net_revenue_eur`, the app asks for the exact field instead of assuming meaning or converting units. No model tokens are consumed on supported local requests or clarifications.
 
@@ -167,7 +169,7 @@ Code validation and retries improve reliability. Independent verification applie
 
 ### Data and privacy
 
-The uploaded file is parsed and queried locally. AI requests include questions and column names/types; prior questions and retry code may also be sent. By default, sample values, result summaries, detailed execution errors and computed statistics are withheld, and AI result captions are skipped. The session checkbox **Share sample values and results with AI** explicitly enables those additional disclosures (including to fallback providers). Account history is separately opt-in for signed-in users. Questions and schema can themselves contain sensitive information; do not submit confidential data without appropriate authorization.
+The uploaded file is parsed and queried locally. AI requests include questions and column names/types; prior questions and retry code may also be sent. By default, sample values, result summaries, detailed execution errors and computed statistics are withheld, and AI result captions are skipped. The session checkbox **Share sample values and results with AI** explicitly enables those additional disclosures (including to fallback providers). Account history is separately opt-in for signed-in users. Questions and schema can themselves contain sensitive information; do not submit confidential data without appropriate authorization. Spreadsheet-facing CSV exports prefix formula-like text with an apostrophe to reduce formula-injection risk; internal analysis values are unchanged.
 
 ## Technology stack
 

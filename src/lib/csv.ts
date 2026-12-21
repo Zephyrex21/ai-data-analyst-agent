@@ -62,10 +62,13 @@ export function assertIsCsvFile(file: File): void {
 }
 
 export function inferColumnType(values: string[]): ColumnType {
-  const nonEmpty = values.filter((v) => v !== undefined && v !== null && v !== "");
-  if (nonEmpty.length === 0) return "empty";
-
-  const sample = nonEmpty.slice(0, TYPE_SAMPLE_SIZE);
+  // Do not allocate a full filtered column for a bounded type-inference sample.
+  const sample: string[] = [];
+  for (const v of values) {
+    if (v !== undefined && v !== null && v !== "") sample.push(v);
+    if (sample.length === TYPE_SAMPLE_SIZE) break;
+  }
+  if (!sample.length) return "empty";
 
   if (sample.every((v) => v.trim().length > 0 && Number.isFinite(Number(v)) && !/^[-+]?0\d+$/.test(v.trim()))) {
     return "number";

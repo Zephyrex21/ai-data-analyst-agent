@@ -1,0 +1,340 @@
+{
+  "version": 1,
+  "mode": "fixed_release_cases_offline",
+  "attempted": 17,
+  "correct": 17,
+  "apiCalls": 0,
+  "results": [
+    {
+      "name": "wine: How many rows?",
+      "expected": [
+        [
+          178
+        ]
+      ],
+      "observed": [
+        [
+          178
+        ]
+      ],
+      "correct": true,
+      "ms": 77.71
+    },
+    {
+      "name": "wine: Average magnesium",
+      "expected": [
+        [
+          99.74157303370787
+        ]
+      ],
+      "observed": [
+        [
+          99.74157303370787
+        ]
+      ],
+      "correct": true,
+      "ms": 47.99
+    },
+    {
+      "name": "wine: Maximum proline",
+      "expected": [
+        [
+          1680
+        ]
+      ],
+      "observed": [
+        [
+          1680
+        ]
+      ],
+      "correct": true,
+      "ms": 19.99
+    },
+    {
+      "name": "wine: Minimum malic_acid",
+      "expected": [
+        [
+          0.74
+        ]
+      ],
+      "observed": [
+        [
+          0.74
+        ]
+      ],
+      "correct": true,
+      "ms": 11.88
+    },
+    {
+      "name": "wine: Average flavanoids by cultivar, highest to lowest",
+      "expected": [
+        [
+          "class_1",
+          2.982372881355932
+        ],
+        [
+          "class_2",
+          2.0808450704225354
+        ],
+        [
+          "class_3",
+          0.7814583333333334
+        ]
+      ],
+      "observed": [
+        [
+          "class_1",
+          2.982372881355932
+        ],
+        [
+          "class_2",
+          2.080845070422536
+        ],
+        [
+          "class_3",
+          0.7814583333333331
+        ]
+      ],
+      "correct": true,
+      "ms": 112.62
+    },
+    {
+      "name": "wine: Count rows where magnesium > 120",
+      "expected": [
+        [
+          13
+        ]
+      ],
+      "observed": [
+        [
+          13
+        ]
+      ],
+      "correct": true,
+      "ms": 64.38
+    },
+    {
+      "name": "wine: Average alcohol where cultivar = 'class_2'",
+      "expected": [
+        [
+          12.278732394366196
+        ]
+      ],
+      "observed": [
+        [
+          12.278732394366198
+        ]
+      ],
+      "correct": true,
+      "ms": 39.68
+    },
+    {
+      "name": "wine: Count distinct cultivar",
+      "expected": [
+        [
+          3
+        ]
+      ],
+      "observed": [
+        [
+          3
+        ]
+      ],
+      "correct": true,
+      "ms": 97.89
+    },
+    {
+      "name": "sales: Total revenue",
+      "expected": [
+        [
+          1176456.37
+        ]
+      ],
+      "observed": [
+        [
+          1176456.3699999987
+        ]
+      ],
+      "correct": true,
+      "ms": 11.67
+    },
+    {
+      "name": "sales: Total units_sold by product, highest to lowest",
+      "expected": [
+        [
+          "Widget B",
+          13634
+        ],
+        [
+          "Widget C",
+          13221
+        ],
+        [
+          "Widget D",
+          13056
+        ],
+        [
+          "Widget A",
+          12834
+        ]
+      ],
+      "observed": [
+        [
+          "Widget B",
+          13634
+        ],
+        [
+          "Widget C",
+          13221
+        ],
+        [
+          "Widget D",
+          13056
+        ],
+        [
+          "Widget A",
+          12834
+        ]
+      ],
+      "correct": true,
+      "ms": 16.08
+    },
+    {
+      "name": "sales: Average revenue by region, highest to lowest",
+      "expected": [
+        [
+          "North",
+          1004.2783888888889
+        ],
+        [
+          "West",
+          821.5361666666666
+        ],
+        [
+          "South",
+          789.9972777777778
+        ],
+        [
+          "East",
+          652.1225277777778
+        ]
+      ],
+      "observed": [
+        [
+          "North",
+          1004.2783888888893
+        ],
+        [
+          "West",
+          821.5361666666668
+        ],
+        [
+          "South",
+          789.9972777777782
+        ],
+        [
+          "East",
+          652.122527777778
+        ]
+      ],
+      "correct": true,
+      "ms": 22.28
+    },
+    {
+      "name": "sales: Total revenue where region = 'East'",
+      "expected": [
+        [
+          234764.11
+        ]
+      ],
+      "observed": [
+        [
+          234764.11000000007
+        ]
+      ],
+      "correct": true,
+      "ms": 7.21
+    },
+    {
+      "name": "sales: Count rows where revenue > 1000",
+      "expected": [
+        [
+          397
+        ]
+      ],
+      "observed": [
+        [
+          397
+        ]
+      ],
+      "correct": true,
+      "ms": 13.37
+    },
+    {
+      "name": "sales: Count distinct product",
+      "expected": [
+        [
+          4
+        ]
+      ],
+      "observed": [
+        [
+          4
+        ]
+      ],
+      "correct": true,
+      "ms": 17.13
+    },
+    {
+      "name": "Customer segment share, including unmatched primary row",
+      "expected": [
+        [
+          68.75
+        ]
+      ],
+      "observed": [
+        [
+          68.75
+        ]
+      ],
+      "correct": true,
+      "ms": 145.58
+    },
+    {
+      "name": "Linear synthetic monthly forecast and chronological holdout",
+      "expected": [
+        [
+          300,
+          320,
+          340
+        ],
+        0,
+        30
+      ],
+      "observed": [
+        [
+          300,
+          320,
+          340
+        ],
+        0,
+        30
+      ],
+      "correct": true,
+      "ms": 0.04
+    },
+    {
+      "name": "IQR screening",
+      "expected": [
+        1,
+        72
+      ],
+      "observed": [
+        1,
+        72
+      ],
+      "correct": true,
+      "ms": 0.41
+    }
+  ]
+}
