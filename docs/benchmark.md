@@ -40,3 +40,10 @@ Run `npm run benchmark:accuracy` (Node 24+) or use `BENCH_OUTPUT=result.json npm
 The browser regressions use real DuckDB-WASM (CDN assets served from the locked dependency), with provider requests blocked/mocked. `eval/relational-browser.cjs` checks two datasets, exact-key relationship detection, share decomposition, intermediate and final verification, source retention, and zero provider calls. `eval/case-study-browser.cjs` checks bundled sales and the team lookup against an independent decimal calculation. `eval/plan-browser.cjs` checks the AI plan route with a mocked API, new uploads and opt-in privacy.
 
 See [case studies](case-studies.md) for the dataset source, reproduction steps and independent-user pilot. No human usability ratings have been collected.
+
+
+### Production live retest with correction enabled
+
+On deployment commit `980d55c254295016bb0576a4fdef3ba4cb811bcf`, ran the first three fixed synthetic plan cases using the public API, `BENCH_LIMIT=3 BENCH_CORRECT=1 BENCH_PROVIDER=groq npm run benchmark:ai`, with no result caption and no raw rows sent. First-attempt correctness was **2/3 (66.7%)**, corrected correctness **3/3 (100%)**, four API requests total. Two final plans were native model output and one was recovered from SQL. The sample is far too small to establish a 90% general live-model success rate. Keep the previously published 5/8 retest visible.
+
+[Raw live retest report](benchmark-results/2026-12-21-hybrid-live.json) includes provider attempt statuses, elapsed times and reported token counts.

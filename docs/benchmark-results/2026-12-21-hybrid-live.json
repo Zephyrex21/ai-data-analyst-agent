@@ -1,0 +1,156 @@
+{
+  "version": 1,
+  "mode": "live_model",
+  "endpoint": "https://ai-data-analyst-agent-one.vercel.app",
+  "requestedProvider": "groq",
+  "runAt": "2026-12-21T11:45:30.531Z",
+  "suiteSize": 15,
+  "requestedCases": 3,
+  "nativePlans": 2,
+  "recoveredPlans": 1,
+  "attempted": 3,
+  "firstAttemptCorrect": 2,
+  "correctionEnabled": true,
+  "requests": 4,
+  "correct": 3,
+  "accuracyOverAttempted": 1,
+  "results": [
+    {
+      "id": "sales-total",
+      "outcome": "correct",
+      "firstOutcome": "correct",
+      "requestCount": 1,
+      "telemetry": [
+        {
+          "provider": "groq",
+          "ms": 381,
+          "status": 200,
+          "inputTokens": 3078,
+          "outputTokens": 66
+        }
+      ],
+      "actualProvider": "groq",
+      "planSource": "model",
+      "verification": "verified",
+      "plan": {
+        "version": 1,
+        "operation": "sum",
+        "column": "revenue",
+        "groupBy": [],
+        "filters": [],
+        "sort": "desc",
+        "limit": 5000
+      },
+      "expected": [
+        [
+          400
+        ]
+      ],
+      "observed": [
+        [
+          400
+        ]
+      ],
+      "ms": 10003
+    },
+    {
+      "id": "school-avg",
+      "outcome": "correct",
+      "firstOutcome": "structured_output_failure",
+      "requestCount": 2,
+      "telemetry": [
+        {
+          "provider": "groq",
+          "ms": 364,
+          "status": 200,
+          "inputTokens": 3076,
+          "outputTokens": 130
+        },
+        {
+          "provider": "groq",
+          "ms": 12,
+          "status": 429,
+          "inputTokens": null,
+          "outputTokens": null
+        },
+        {
+          "provider": "gemini",
+          "ms": 878,
+          "status": 200,
+          "inputTokens": 2784,
+          "outputTokens": 27
+        }
+      ],
+      "actualProvider": "gemini",
+      "planSource": "sql_recovery",
+      "verification": "verified",
+      "plan": {
+        "version": 1,
+        "operation": "avg",
+        "column": "score",
+        "groupBy": [],
+        "filters": [
+          {
+            "column": "score",
+            "op": "not_null"
+          }
+        ],
+        "sort": "desc",
+        "limit": 5000
+      },
+      "expected": [
+        [
+          70
+        ]
+      ],
+      "observed": [
+        [
+          70
+        ]
+      ],
+      "ms": 5274
+    },
+    {
+      "id": "stock-top",
+      "outcome": "correct",
+      "firstOutcome": "correct",
+      "requestCount": 1,
+      "telemetry": [
+        {
+          "provider": "groq",
+          "ms": 167,
+          "status": 200,
+          "inputTokens": 3089,
+          "outputTokens": 71
+        }
+      ],
+      "actualProvider": "groq",
+      "planSource": "model",
+      "verification": "verified",
+      "plan": {
+        "version": 1,
+        "operation": "sum",
+        "column": "quantity",
+        "groupBy": [
+          "warehouse"
+        ],
+        "filters": [],
+        "sort": "desc",
+        "limit": 1
+      },
+      "expected": [
+        [
+          "West",
+          10
+        ]
+      ],
+      "observed": [
+        [
+          "West",
+          10
+        ]
+      ],
+      "ms": 500
+    }
+  ]
+}

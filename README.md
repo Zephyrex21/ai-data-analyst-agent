@@ -33,6 +33,7 @@ The application includes a **bundled sales dataset** (1,440 rows) for a quick de
 | Structured-plan gold-answer cases | **15 / 15 passed** |
 | Natural-language local planner → DuckDB → independent check | **116 / 116 first-attempt correct** (108 synthetic + 8 Iris) |
 | Live, single-request AI evaluation (after contract fix) | **5 / 8 correct and independently verified** |
+| Latest small live retest with format correction | **2/3 first attempt → 3/3 corrected** (4 requests) |
 
 The live run includes three HTTP 502 failures in its denominator. The local-language benchmark covers a deliberately constrained grammar, not unconstrained AI understanding. The fixed-plan benchmark measures calculation correctness. See the [published methodology and both live runs](docs/benchmark.md).
 
@@ -297,7 +298,7 @@ The check tests arithmetic and grouping **for the interpreted plan**, not whethe
 - `npm run benchmark:plans`: 15 fixed, manually specified gold-answer cases across synthetic sales, school and inventory datasets, using the plan compiler, real DuckDB-WASM and independent calculation (no model).
 - `BENCH_LIMIT=8 npm run benchmark:ai`: opt-in live test of actual AI-generated structured plans against the same gold answers. One API request per case, synthetic schema only, no captions or retries by default (set `BENCH_CORRECT=1` to measure a single malformed-format compatibility retry); provider failover may use additional upstream calls. Set `BENCH_URL`, `BENCH_PROVIDER`, and `BENCH_OUTPUT` to choose endpoint, provider, and JSON report path. Requires Node 24+. API errors, incorrect plans, and non-plan responses count as failures; rate limiting stops the run. This assesses the supported plan subset, not arbitrary SQL/Python model accuracy.
 
-See [benchmark methodology and published results](docs/benchmark.md) for scope and reproducibility. The initial live run returned no structured plans (0/8); after improving the contract, 5/8 live cases were correct and independently verified, with three HTTP 502 failures. The browser now performs one compatibility retry only for explicitly malformed model responses; this was not included in the one-request benchmark.
+See [benchmark methodology and published results](docs/benchmark.md) for scope and reproducibility. The initial live run returned no structured plans (0/8); after improving the contract, 5/8 live cases were correct and independently verified, with three HTTP 502 failures. The browser now performs one compatibility retry only for explicitly malformed model responses; this was not included in the one-request benchmark. A later three-case production retest with correction enabled achieved 2/3 first-attempt and 3/3 final correctness (four API requests). This is encouraging but not statistically sufficient to establish a 90% general live-model success rate.
 
 ## Security and performance hardening
 
